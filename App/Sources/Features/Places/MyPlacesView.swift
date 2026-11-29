@@ -20,7 +20,7 @@ struct MyPlacesView: View {
             }
             Section {
                 if places.places.isEmpty {
-                    ContentUnavailableView(t("Make Metro yours", "مترو را شخصی کنید"), systemImage: "house.and.flag", description: Text(t("Add Home, Work, or any place you visit often.", "خانه، محل کار یا هر مقصد همیشگی را اضافه کنید.")))
+                    EmptyStateView(systemImage: "house.and.flag", message: t("Make Metro yours", "مترو را شخصی کنید"), description: t("Add Home, Work, or any place you visit often.", "خانه، محل کار یا هر مقصد همیشگی را اضافه کنید."))
                 }
                 ForEach(places.places) { place in
                     if let station = model.station(place.stationID) {

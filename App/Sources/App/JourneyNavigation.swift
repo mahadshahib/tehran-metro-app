@@ -45,8 +45,7 @@ struct JourneyLaunchView: View {
                 }
             } else if unavailable {
                 NavigationStack {
-                    ContentUnavailableView(ProCopy.text("Install this network first", "ابتدا این شبکه را اضافه کنید", settings.language), systemImage: "square.and.arrow.down",
-                                           description: Text(link.networkID))
+                    EmptyStateView(systemImage: "square.and.arrow.down", message: ProCopy.text("Install this network first", "ابتدا این شبکه را اضافه کنید", settings.language), description: link.networkID)
                         .toolbar { NavigationLink { NetworkLibraryView() } label: { Text(ProCopy.text("Network library", "شبکه‌های آفلاین", settings.language)) } }
                 }
             } else { ProgressView() }

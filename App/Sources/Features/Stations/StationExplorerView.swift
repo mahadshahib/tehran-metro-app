@@ -32,7 +32,7 @@ struct StationExplorerView: View {
             }
             Section(t("Stations · ", "ایستگاه‌ها · ") + Numerals.string(results.count, language: lang)) {
                 if results.isEmpty {
-                    ContentUnavailableView.search(text: query)
+                    EmptyStateView(systemImage: "magnifyingglass", message: t("No results", "نتیجه‌ای پیدا نشد"), description: query.isEmpty ? nil : "“\(query)”")
                     Button(t("Clear search and filters", "پاک‌کردن جست‌وجو و فیلترها")) { query = ""; filter = StationFilter() }
                 }
                 ForEach(results) { station in

@@ -75,12 +75,17 @@ struct StationRow: View {
     }
 }
 
-/// A small empty-state view.
+/// The app's empty state. ContentUnavailableView's built-in text ignores the app font, so its slots are filled here.
 struct EmptyStateView: View {
     let systemImage: String
     let message: String
+    var description: String? = nil
     var body: some View {
-        ContentUnavailableView(message, systemImage: systemImage)
+        ContentUnavailableView {
+            Label { Text(message).font(.app(.title3, weight: .bold)) } icon: { Image(systemName: systemImage) }
+        } description: {
+            if let description { Text(description).font(.app(.subheadline)) }
+        }
     }
 }
 

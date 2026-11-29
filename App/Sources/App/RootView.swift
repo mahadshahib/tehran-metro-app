@@ -35,11 +35,7 @@ struct RootView: View {
     @ViewBuilder
     private var content: some View {
         if let error = model.loadError {
-            ContentUnavailableView {
-                Label("Data failed to load", systemImage: "exclamationmark.triangle")
-            } description: {
-                Text(error).font(.app(.footnote))
-            }
+            EmptyStateView(systemImage: "exclamationmark.triangle", message: "Data failed to load", description: error)
         } else {
             TabView {
                 // Ordered by how often a commuter reaches for them.

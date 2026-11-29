@@ -30,7 +30,7 @@ struct TripHistoryView: View {
             }
             Section(t("Completed journeys", "سفرهای انجام‌شده")) {
                 if visibleHistory.isEmpty {
-                    ContentUnavailableView(t("Your journeys start here", "سفرهای شما از اینجا شروع می‌شوند"), systemImage: "tram.fill", description: Text(t("Complete a guided trip to build your personal travel history.", "با پایان یک سفر همراه، سابقه سفر شما اینجا ثبت می‌شود.")))
+                    EmptyStateView(systemImage: "tram.fill", message: t("Your journeys start here", "سفرهای شما از اینجا شروع می‌شوند"), description: t("Complete a guided trip to build your personal travel history.", "با پایان یک سفر همراه، سابقه سفر شما اینجا ثبت می‌شود."))
                 }
                 ForEach(visibleHistory) { trip in
                     NavigationLink { detail(trip) } label: {

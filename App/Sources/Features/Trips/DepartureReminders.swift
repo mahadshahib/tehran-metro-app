@@ -65,8 +65,7 @@ struct DepartureRemindersView: View {
     var body: some View {
         List {
             if reminders.scheduled.isEmpty {
-                ContentUnavailableView(ProCopy.text("No departure reminders", "یادآوری حرکتی ثبت نشده", settings.language), systemImage: "bell.badge",
-                                       description: Text(ProCopy.text("Set an arrival time in a journey's Pro tools, then add a departure reminder.", "در ابزارهای پروِ سفر، زمان رسیدن را تعیین و یادآوری حرکت را اضافه کنید.", settings.language)))
+                EmptyStateView(systemImage: "bell.badge", message: ProCopy.text("No departure reminders", "یادآوری حرکتی ثبت نشده", settings.language), description: ProCopy.text("Set an arrival time in a journey's Pro tools, then add a departure reminder.", "در ابزارهای پروِ سفر، زمان رسیدن را تعیین و یادآوری حرکت را اضافه کنید.", settings.language))
             }
             ForEach(reminders.scheduled) { reminder in
                 VStack(alignment: .leading, spacing: 8) {

@@ -332,11 +332,7 @@ struct JourneyPlannerView: View {
         let favoriteStations = favorites.compactMap { model.station($0.stationID) }
 
         if savedPairs.isEmpty && favoriteStations.isEmpty {
-            ContentUnavailableView {
-                Label(Loc.planJourney.string(for: lang), systemImage: "tram.fill")
-            } description: {
-                Text(Loc.quickPlanHint.string(for: lang))
-            }
+            EmptyStateView(systemImage: "tram.fill", message: Loc.planJourney.string(for: lang), description: Loc.quickPlanHint.string(for: lang))
             .padding(.top, DS.Spacing.xl)
         } else {
             VStack(alignment: .leading, spacing: DS.Spacing.l) {

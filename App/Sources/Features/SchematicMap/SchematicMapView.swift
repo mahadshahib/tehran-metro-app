@@ -54,7 +54,6 @@ struct SchematicMapView: View {
                     if layout == nil {
                         ProgressView().controlSize(.large)
                     }
-                    legend
                 }
                 .task(id: plan) {
                     mapSize = size
@@ -65,10 +64,13 @@ struct SchematicMapView: View {
             // The map runs under the tab bar; the credit must sit above it, so the inset comes after.
             .ignoresSafeArea(edges: .bottom)
             .safeAreaInset(edge: .bottom) {
-                if model.activeNetwork?.license.contains("OpenStreetMap") == true {
-                    Link("© OpenStreetMap contributors · ODbL", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
-                        .font(.app(.caption2)).padding(.horizontal, 10).padding(.vertical, 4).background(.regularMaterial, in: Capsule())
-                }
+                VStack(spacing: 4) {
+                    legend
+                    if model.activeNetwork?.license.contains("OpenStreetMap") == true {
+                        Link("© OpenStreetMap contributors · ODbL", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
+                            .font(.app(.caption2)).padding(.horizontal, 10).padding(.vertical, 4).background(.regularMaterial, in: Capsule())
+                    }
+                }.padding(.bottom, 4)
             }
             .navigationTitle(Loc.tabMap.string(for: settings.language))
             .navigationBarTitleDisplayMode(.inline)
