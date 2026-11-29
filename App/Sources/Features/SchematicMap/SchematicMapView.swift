@@ -159,29 +159,36 @@ struct SchematicMapView: View {
         // 3) Labels — interchanges + terminals always; others when zoomed in.
         let showAll = zoom >= 2.2
         let terminals = Set(model.network.sortedLines.flatMap(\.terminals))
-        for station in model.network.stations.values {
-            let important = station.isInterchange || terminals.contains(station.id)
+        func rank(_ station: Station) -> Int { station.isInterchange ? 0 : terminals.contains(station.id) || routeStations.contains(station.id) ? 1 : 2 }
+        // Most important names claim space first; a label that would overlap one already drawn is skipped.
+        let ordered = model.network.stations.values.sorted { (rank($0), $0.id) < (rank($1), $1.id) }
+        var placed: [CGRect] = []
+        for station in ordered {
+            let important = rank(station) < 2
             if plan != nil && !routeStations.contains(station.id) { continue }
             if let selectedLine, !station.lines.contains(selectedLine) { continue }
-            guard showAll || important || routeStations.contains(station.id) else { continue }
+            guard showAll || important else { continue }
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
             guard p.x > -40, p.x < size.width + 40, p.y > 0, p.y < size.height else { continue }
             drawLabel(&ctx, text: settings.stationName(station), at: p,
-                      emphasized: station.isInterchange)
+                      emphasized: station.isInterchange, placed: &placed)
         }
     }
 
-    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool) {
+    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, placed: inout [CGRect]) {
         let resolved = ctx.resolve(
             Text(text).font(.app(size: emphasized ? 11 : 10, weight: emphasized ? .semibold : .regular))
         )
         let textSize = resolved.measure(in: CGSize(width: 200, height: 40))
-        let anchor = CGPoint(x: point.x + 9, y: point.y)
-        let pill = CGRect(x: anchor.x - 4, y: anchor.y - textSize.height / 2 - 2,
-                          width: textSize.width + 8, height: textSize.height + 4)
+        // Try the right of the dot, then the left.
+        let candidates = [point.x + 9, point.x - 9 - textSize.width].map {
+            CGRect(x: $0 - 4, y: point.y - textSize.height / 2 - 2, width: textSize.width + 8, height: textSize.height + 4)
+        }
+        guard let pill = candidates.first(where: { c in !placed.contains { $0.intersects(c) } }) else { return }
+        placed.append(pill)
         ctx.fill(Path(roundedRect: pill, cornerRadius: 4),
                  with: .color(Color(.systemBackground).opacity(0.7)))
-        ctx.draw(resolved, at: CGPoint(x: anchor.x, y: anchor.y), anchor: .leading)
+        ctx.draw(resolved, at: CGPoint(x: pill.minX + 4, y: point.y), anchor: .leading)
     }
 
     // MARK: - Legend
