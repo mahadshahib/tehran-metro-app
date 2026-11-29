@@ -19,7 +19,7 @@ struct TripHistoryView: View {
     var body: some View {
         List {
             if trips.active != nil { Section { ResumeTripBanner().listRowInsets(EdgeInsets()) } }
-            Section(t("This month", "این ماه")) {
+            Section(header: SectionHeaderLabel(t("This month", "این ماه"))) {
                 HStack {
                     metric(Numerals.string(monthTrips.count, language: lang), t("Trips", "سفر"))
                     metric(Numerals.string(monthTrips.reduce(0) { $0 + $1.plan.totalStops }, language: lang), t("Stops", "ایستگاه"))
@@ -28,7 +28,7 @@ struct TripHistoryView: View {
                 Text(t("Summaries include the last 100 completed guided trips stored on this device. Time is measured between starting and finishing a trip.", "خلاصه بر اساس ۱۰۰ سفر همراه اخیر ذخیره‌شده در این دستگاه است. زمان از شروع تا پایان ثبت‌شده سفر محاسبه می‌شود."))
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
-            Section(t("Completed journeys", "سفرهای انجام‌شده")) {
+            Section(header: SectionHeaderLabel(t("Completed journeys", "سفرهای انجام‌شده"))) {
                 if visibleHistory.isEmpty {
                     EmptyStateView(systemImage: "tram.fill", message: t("Your journeys start here", "سفرهای شما از اینجا شروع می‌شوند"), description: t("Complete a guided trip to build your personal travel history.", "با پایان یک سفر همراه، سابقه سفر شما اینجا ثبت می‌شود."))
                 }

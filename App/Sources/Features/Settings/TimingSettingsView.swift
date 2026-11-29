@@ -14,13 +14,13 @@ struct TimingSettingsView: View {
                 Text(t("These assumptions power travel estimates, departure planning and the Pro quickest-estimate route. They are saved separately for each network.", "این فرض‌ها مبنای زمان تقریبی سفر، برنامه‌ریزی حرکت و مسیر کمترین زمان تخمینی پرو هستند و برای هر شبکه جدا ذخیره می‌شوند."))
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
             }
-            Section(t("Per stop", "به‌ازای هر ایستگاه")) {
+            Section(header: SectionHeaderLabel(t("Per stop", "به‌ازای هر ایستگاه"))) {
                 Stepper(value: $stopSeconds, in: 30...600, step: 30) {
                     Text(Numerals.string(Int(stopSeconds), language: settings.language) + t(" seconds", " ثانیه"))
                 }
                 Text(t("Include average movement and station dwell time.", "میانگین حرکت و توقف کوتاه در ایستگاه را در نظر بگیرید.")).font(.app(.caption)).foregroundStyle(.secondary)
             }
-            Section(t("Per transfer", "به‌ازای هر تعویض خط")) {
+            Section(header: SectionHeaderLabel(t("Per transfer", "به‌ازای هر تعویض خط"))) {
                 Stepper(value: $transferSeconds, in: 0...900, step: 60) {
                     Text(Numerals.string(Int(transferSeconds), language: settings.language) + t(" seconds", " ثانیه"))
                 }

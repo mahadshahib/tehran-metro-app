@@ -30,7 +30,7 @@ struct StationExplorerView: View {
                     }
                 }
             }
-            Section(t("Stations · ", "ایستگاه‌ها · ") + Numerals.string(results.count, language: lang)) {
+            Section(header: SectionHeaderLabel(t("Stations · ", "ایستگاه‌ها · ") + Numerals.string(results.count, language: lang))) {
                 if results.isEmpty {
                     EmptyStateView(systemImage: "magnifyingglass", message: t("No results", "نتیجه‌ای پیدا نشد"), description: query.isEmpty ? nil : "“\(query)”")
                     Button(t("Clear search and filters", "پاک‌کردن جست‌وجو و فیلترها")) { query = ""; filter = StationFilter() }
@@ -67,7 +67,7 @@ struct StationExplorerView: View {
     private var filterSheet: some View {
         NavigationStack {
             Form {
-                Section(t("Network", "شبکه")) {
+                Section(header: SectionHeaderLabel(t("Network", "شبکه"))) {
                     Picker(Loc.lines.string(for: lang), selection: $filter.line) {
                         Text(t("All lines", "همه خطوط")).tag(Optional<LineID>.none)
                         ForEach(model.network.sortedLines) { line in Text(Loc.lineName(line.id, language: lang)).tag(Optional(line.id)) }
@@ -75,7 +75,7 @@ struct StationExplorerView: View {
                     Toggle(t("Interchange stations only", "فقط ایستگاه‌های تقاطعی"), isOn: $filter.interchangesOnly)
                     Toggle(t("In-service stations only", "فقط ایستگاه‌های فعال در داده‌ها"), isOn: $filter.inServiceOnly)
                 }
-                Section(t("Must have all selected amenities", "همه امکانات انتخاب‌شده موجود باشد")) {
+                Section(header: SectionHeaderLabel(t("Must have all selected amenities", "همه امکانات انتخاب‌شده موجود باشد"))) {
                     ForEach(StationAmenity.allCases, id: \.self) { amenity in
                         Toggle(isOn: Binding(get: { filter.amenities.contains(amenity) }, set: { on in
                             if on { filter.amenities.insert(amenity) } else { filter.amenities.remove(amenity) }

@@ -21,7 +21,7 @@ struct NetworkLibraryView: View {
     private func city(_ metadata: TransitPack.Metadata) -> String { lang == .farsi ? metadata.cityFA : metadata.cityEN }
     var body: some View {
         List {
-            Section(t("Active network", "شبکه فعال")) {
+            Section(header: SectionHeaderLabel(t("Active network", "شبکه فعال"))) {
                 Label(model.activeNetwork.map(city) ?? t("Tehran", "تهران"), systemImage: model.activeNetwork?.mode == .brt ? "bus.fill" : "tram.fill").font(.app(.headline))
                 Text(Loc.stopsLabel(model.network.stations.count, language: lang) + " · " + Numerals.string(model.network.lines.count, language: lang) + t(" lines", " خط"))
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
@@ -32,7 +32,7 @@ struct NetworkLibraryView: View {
                     Text(t("Bundled dataset · not live service status", "داده همراه برنامه · بدون وضعیت زنده خطوط")).font(.app(.caption)).foregroundStyle(.secondary)
                 }
             }
-            Section(t("Offline networks", "شبکه‌های آفلاین")) {
+            Section(header: SectionHeaderLabel(t("Offline networks", "شبکه‌های آفلاین"))) {
                 Button { do { try model.useBundled() } catch { self.error = true } } label: {
                     HStack { Label(t("Tehran Metro · bundled", "مترو تهران · همراه برنامه"), systemImage: "tram.fill"); Spacer(); if model.activeNetwork == nil { Image(systemName: "checkmark.circle.fill") } }
                 }
@@ -69,7 +69,7 @@ struct NetworkLibraryView: View {
                 }
                 Button { importing = true } label: { Label(t("Import city / BRT pack", "افزودن بسته شهر یا BRT"), systemImage: "square.and.arrow.down") }
             }
-            Section(t("Download an OpenStreetMap city", "دریافت شهر از OpenStreetMap")) {
+            Section(header: SectionHeaderLabel(t("Download an OpenStreetMap city", "دریافت شهر از OpenStreetMap"))) {
                 Picker(t("City", "شهر"), selection: $citySelection) {
                     ForEach(OpenTransitCity.allCases) { city in Text(lang == .farsi ? city.nameFA : city.nameEN).tag(city) }
                 }
@@ -93,7 +93,7 @@ struct NetworkLibraryView: View {
                     .font(.app(.caption)).foregroundStyle(.secondary)
                 Link("© OpenStreetMap contributors · ODbL", destination: URL(string: "https://www.openstreetmap.org/copyright")!).font(.app(.caption))
             }
-            Section(t("Check a dataset URL", "بررسی آدرس به‌روزرسانی")) {
+            Section(header: SectionHeaderLabel(t("Check a dataset URL", "بررسی آدرس به‌روزرسانی"))) {
                 TextField("https://…/network.json", text: $sourceURL).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .font(.app(.footnote)).environment(\.layoutDirection, .leftToRight)
                 Button {
@@ -159,7 +159,7 @@ struct NetworkLibraryView: View {
                 }
                 if pack.metadata.id == model.activeNetworkID, let new = try? pack.scopedNetwork() {
                     let changes = NetworkChangeSummary(old: model.network, new: new)
-                    Section(t("Changes to active network", "تغییرات شبکه فعلی")) {
+                    Section(header: SectionHeaderLabel(t("Changes to active network", "تغییرات شبکه فعلی"))) {
                         Text(t("Added: ", "اضافه‌شده: ") + Numerals.string(changes.added, language: lang))
                         Text(t("Removed: ", "حذف‌شده: ") + Numerals.string(changes.removed, language: lang))
                         Text(t("Updated: ", "تغییریافته: ") + Numerals.string(changes.changed, language: lang))
