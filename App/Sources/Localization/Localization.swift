@@ -32,11 +32,13 @@ enum Numerals {
     static func distance(meters: Double, language: AppLanguage) -> String {
         let formatter = MeasurementFormatter()
         formatter.locale = locale(for: language)
-        formatter.unitOptions = .naturalScale
+        // Always metric (en_US would give feet and miles); pick m or km ourselves.
+        formatter.unitOptions = .providedUnit
         // Persian's medium style drops the space ("۱۴متر"); the long style keeps it.
         if language == .farsi { formatter.unitStyle = .long }
         formatter.numberFormatter.maximumFractionDigits = meters >= 1000 ? 1 : 0
-        return formatter.string(from: Measurement(value: meters, unit: UnitLength.meters))
+        let measurement = Measurement(value: meters, unit: UnitLength.meters)
+        return formatter.string(from: meters >= 1000 ? measurement.converted(to: .kilometers) : measurement)
     }
 
     /// Approximate walking time for a straight-line distance, in whole minutes.

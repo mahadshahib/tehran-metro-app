@@ -171,20 +171,20 @@ struct SchematicMapView: View {
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
             guard p.x > -40, p.x < size.width + 40, p.y > 0, p.y < size.height else { continue }
             drawLabel(&ctx, text: settings.stationName(station), at: p,
-                      emphasized: station.isInterchange, placed: &placed)
+                      emphasized: station.isInterchange, placed: &placed, width: size.width)
         }
     }
 
-    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, placed: inout [CGRect]) {
+    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, placed: inout [CGRect], width: CGFloat) {
         let resolved = ctx.resolve(
             Text(text).font(.app(size: emphasized ? 11 : 10, weight: emphasized ? .semibold : .regular))
         )
         let textSize = resolved.measure(in: CGSize(width: 200, height: 40))
-        // Try the right of the dot, then the left.
+        // Try the right of the dot, then the left; a label must not run off screen.
         let candidates = [point.x + 9, point.x - 9 - textSize.width].map {
             CGRect(x: $0 - 4, y: point.y - textSize.height / 2 - 2, width: textSize.width + 8, height: textSize.height + 4)
         }
-        guard let pill = candidates.first(where: { c in !placed.contains { $0.intersects(c) } }) else { return }
+        guard let pill = candidates.first(where: { c in c.minX >= 0 && c.maxX <= width && !placed.contains { $0.intersects(c) } }) else { return }
         placed.append(pill)
         ctx.fill(Path(roundedRect: pill, cornerRadius: 4),
                  with: .color(Color(.systemBackground).opacity(0.7)))
