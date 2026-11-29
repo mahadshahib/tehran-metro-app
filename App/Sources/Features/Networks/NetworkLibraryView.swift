@@ -60,6 +60,13 @@ struct NetworkLibraryView: View {
                         Button(t("Remove downloaded network", "حذف شبکه دانلودشده"), systemImage: "trash", role: .destructive) { removal = metadata }
                     }
                 }
+                ForEach(TransitLibrary.bundled.filter { pack in !library.installed.contains { $0.id == pack.metadata.id } }, id: \.metadata.id) { pack in
+                    Button {
+                        do { try library.install(pack); try model.use(pack) } catch { self.error = true }
+                    } label: {
+                        Label(city(pack.metadata) + " · " + (pack.metadata.mode == .brt ? "BRT" : t("Metro", "مترو")), systemImage: pack.metadata.mode == .brt ? "bus.fill" : "tram.fill")
+                    }.accessibilityIdentifier("network.bundled.\(pack.metadata.id)")
+                }
                 Button { importing = true } label: { Label(t("Import city / BRT pack", "افزودن بسته شهر یا BRT"), systemImage: "square.and.arrow.down") }
             }
             Section(t("Download an OpenStreetMap city", "دریافت شهر از OpenStreetMap")) {
@@ -102,8 +109,9 @@ struct NetworkLibraryView: View {
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
             Section {
-                Text(t("Additional cities and BRT need a complete, source-attributed network pack. Imported data is not operator-verified. No unverified cities or bus routes are included as working networks.", "شهرهای دیگر و BRT به بسته شبکه کامل با ذکر منبع نیاز دارند. داده واردشده تأییدشده توسط بهره‌بردار نیست. شهر یا خط اتوبوس تأییدنشده به‌عنوان شبکه آماده استفاده اضافه نشده است."))
+                Text(t("Other cities come from OpenStreetMap and are not operator-verified. Only lines with complete stop order in both directions are included. Tehran and Shiraz BRT are not mapped in open data yet.", "شهرهای دیگر از OpenStreetMap آمده‌اند و توسط بهره‌بردار تأیید نشده‌اند. فقط خطوطی که ترتیب کامل ایستگاه‌ها در هر دو جهت را دارند اضافه شده‌اند. BRT تهران و شیراز هنوز در داده‌های باز ثبت نشده است."))
                     .font(.app(.footnote)).foregroundStyle(.secondary)
+                Link("© OpenStreetMap contributors · ODbL", destination: URL(string: "https://www.openstreetmap.org/copyright")!).font(.app(.caption))
             }
         }.navigationTitle(t("Cities & network updates", "شهرها و به‌روزرسانی شبکه"))
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in

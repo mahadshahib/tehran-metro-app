@@ -21,11 +21,12 @@ public enum OpenTransitCity: String, CaseIterable, Sendable, Identifiable {
     }
     public func query(mode: TransitPack.Metadata.Mode) -> String {
         let routes: String
-        if mode == .metro { routes = "rel[\"type\"=\"route\"][\"route\"=\"subway\"](\(bbox))" }
+        // Some Iranian lines (e.g. Mashhad line 1) are mapped as light rail.
+        if mode == .metro { routes = "rel[\"type\"=\"route\"][\"route\"~\"^(subway|light_rail)$\"](\(bbox))" }
         else {
             routes = "(rel[\"type\"=\"route\"][\"route\"=\"bus\"][\"network\"~\"BRT|تندرو|تند رو\",i](\(bbox));rel[\"type\"=\"route\"][\"route\"=\"bus\"][\"name\"~\"BRT|تندرو|تند رو\",i](\(bbox));)"
         }
-        return "[out:json][timeout:35][maxsize:16777216];\(routes)->.routes;node(r.routes)->.stops;rel(bn.stops)[\"public_transport\"=\"stop_area\"]->.areas;(.routes;.stops;.areas;node(r.areas););out body center;"
+        return "[out:json][timeout:90][maxsize:16777216];\(routes)->.routes;node(r.routes)->.stops;rel(bn.stops)[\"public_transport\"=\"stop_area\"]->.areas;(.routes;.stops;.areas;node(r.areas););out body center;"
     }
 }
 
@@ -51,7 +52,7 @@ public enum OpenTransitImporter {
         let members: [Member]?
         let tags: [String: String]?
     }
-    private struct RouteRecord { let lineKey: String; let color: String; let stops: [String] }
+    private struct RouteRecord { let lineKey: String; let color: String; let stops: [String]; let roundtrip: Bool }
     private struct StopRecord { let id: String; let nameEN: String; let nameFA: String; let coordinate: Coordinate; let facilities: Facilities }
 
     public static func decode(_ data: Data, city: OpenTransitCity, mode: TransitPack.Metadata.Mode) throws -> Result {
@@ -72,7 +73,7 @@ public enum OpenTransitImporter {
                 if !ambiguousAreas.contains(member.ref) { areaForNode[member.ref] = area }
             }
         }
-        let relations = document.elements.filter { $0.type == "relation" && $0.tags?["type"] == "route" && $0.tags?["route"] == (mode == .metro ? "subway" : "bus") }.sorted { $0.id < $1.id }
+        let relations = document.elements.filter { $0.type == "relation" && $0.tags?["type"] == "route" && (mode == .metro ? ["subway", "light_rail"] : ["bus"]).contains($0.tags?["route"] ?? "") }.sorted { $0.id < $1.id }
         var stops: [String: StopRecord] = [:]
         var records: [RouteRecord] = []
         for relation in relations {
@@ -84,31 +85,37 @@ public enum OpenTransitImporter {
             }
             let members = relation.members ?? []
             let positions = members.filter { $0.type == "node" && ["stop", "stop_entry_only", "stop_exit_only"].contains($0.role) }
-            let selected = positions.count >= 2 ? positions : members.filter { $0.type == "node" && ["platform", "platform_entry_only", "platform_exit_only"].contains($0.role) }
-            guard selected.count >= 2 else { continue }
-            var ordered: [String] = []
-            var routeStops: [StopRecord] = []
-            var invalid = false
-            for member in selected {
-                guard let node = nodes[member.ref], !inactive(node.tags ?? [:]), let lat = node.lat, let lon = node.lon else { invalid = true; break }
-                let area = areaForNode[node.id]
-                let sourceTags = (area?.tags ?? [:]).merging(node.tags ?? [:]) { area, _ in area }
-                guard let display = sourceTags["name"] ?? sourceTags["name:fa"] ?? sourceTags["name:en"], !display.isEmpty else { invalid = true; break }
-                let id = area.map { "area-\($0.id)" } ?? "node-\(node.id)"
-                if ordered.last == id { continue }
-                ordered.append(id)
-                func flag(_ value: String?) -> Bool? { value == "yes" ? true : value == "no" ? false : nil }
-                routeStops.append(StopRecord(id: id, nameEN: sourceTags["name:en"] ?? display, nameFA: sourceTags["name:fa"] ?? display,
-                                              coordinate: Coordinate(latitude: area?.center?.lat ?? lat, longitude: area?.center?.lon ?? lon),
-                                              facilities: Facilities(restroom: flag(sourceTags["toilets"]), tactilePaving: flag(sourceTags["tactile_paving"]))))
+            let platforms = members.filter { $0.type == "node" && ["platform", "platform_entry_only", "platform_exit_only"].contains($0.role) }
+            /// Ordered stops from one member list, or nil if any stop is unusable (never bridged over).
+            func extract(_ selected: [Member]) -> (ordered: [String], stops: [StopRecord])? {
+                guard selected.count >= 2 else { return nil }
+                var ordered: [String] = []
+                var routeStops: [StopRecord] = []
+                for member in selected {
+                    guard let node = nodes[member.ref], !inactive(node.tags ?? [:]), let lat = node.lat, let lon = node.lon else { return nil }
+                    let area = areaForNode[node.id]
+                    let sourceTags = (area?.tags ?? [:]).merging(node.tags ?? [:]) { area, _ in area }
+                    guard let display = sourceTags["name"] ?? sourceTags["name:fa"] ?? sourceTags["name:en"], !display.isEmpty else { return nil }
+                    let id = area.map { "area-\($0.id)" } ?? "node-\(node.id)"
+                    if ordered.last == id { continue }
+                    // An explicit round trip may list its first stop again at the end; the closing edge is added below.
+                    if tags["roundtrip"] == "yes", ordered.count > 1, ordered.first == id { continue }
+                    ordered.append(id)
+                    func flag(_ value: String?) -> Bool? { value == "yes" ? true : value == "no" ? false : nil }
+                    routeStops.append(StopRecord(id: id, nameEN: stationName(sourceTags["name:en"] ?? display), nameFA: stationName(sourceTags["name:fa"] ?? display),
+                                                  coordinate: Coordinate(latitude: area?.center?.lat ?? lat, longitude: area?.center?.lon ?? lon),
+                                                  facilities: Facilities(restroom: flag(sourceTags["toilets"]), tactilePaving: flag(sourceTags["tactile_paving"]))))
+                }
+                // Circular routes repeat a stop and are skipped rather than guessed.
+                return ordered.count >= 2 && Set(ordered).count == ordered.count ? (ordered, routeStops) : nil
             }
-            // Incomplete relations are rejected wholesale, never bridged over a missing stop.
-            guard !invalid, ordered.count >= 2, Set(ordered).count == ordered.count else { continue }
+            // Bus stop positions are often unnamed while their platforms are named.
+            guard let (ordered, routeStops) = extract(positions) ?? extract(platforms) else { continue }
             for stop in routeStops { stops[stop.id] = stop }
             guard let reference = tags["ref"], let number = lineNumber(reference) else { continue }
             let key = String(number)
-            let color = hexColor(tags["colour"] ?? tags["color"])
-            records.append(RouteRecord(lineKey: key, color: color, stops: ordered))
+            let color = hexColor(tags["colour"] ?? tags["color"], line: number)
+            records.append(RouteRecord(lineKey: key, color: color, stops: ordered, roundtrip: tags["roundtrip"] == "yes"))
         }
         guard !records.isEmpty else { throw ImportError.noUsableRoutes }
         let keys = Set(records.map(\.lineKey)).sorted()
@@ -123,6 +130,7 @@ public enum OpenTransitImporter {
             for record in variants {
                 for stop in record.stops { stationLines[stop, default: []].insert(lineID) }
                 for (from, to) in zip(record.stops, record.stops.dropFirst()) { neighbors[from, default: []].insert(to) }
+                if record.roundtrip, let last = record.stops.last, let first = record.stops.first { neighbors[last, default: []].insert(first) }
             }
             let trunk = variants[0].stops
             let branches = variants.dropFirst().map(\.stops).filter { $0 != trunk && $0 != Array(trunk.reversed()) }
@@ -139,9 +147,21 @@ public enum OpenTransitImporter {
         _ = try pack.network()
         return Result(pack: pack, includedRoutes: records.count, skippedRoutes: relations.count - records.count)
     }
+    /// OSM names often repeat the obvious ("ایستگاه مترو X", "X Metro Station"); the app already says it's a station.
+    static func stationName(_ name: String) -> String {
+        var value = name.trimmingCharacters(in: .whitespaces)
+        for prefix in ["ایستگاه متروی ", "ایستگاه مترو ", "ایستگاه قطار شهری ", "ایستگاه "] where value.hasPrefix(prefix) {
+            value = String(value.dropFirst(prefix.count)); break
+        }
+        for suffix in [" metro station", " bus station", " brt station", " station"] where value.lowercased().hasSuffix(suffix) {
+            value = String(value.dropLast(suffix.count)); break
+        }
+        value = value.trimmingCharacters(in: .whitespaces)
+        return value.isEmpty ? name : value
+    }
     private static func lineNumber(_ reference: String) -> Int? {
         var value = reference.trimmingCharacters(in: .whitespacesAndNewlines)
-        for prefix in ["BRT", "Line ", "خط "] where value.lowercased().hasPrefix(prefix.lowercased()) {
+        for prefix in ["BRT", "EXP-", "EXP", "Line ", "خط "] where value.lowercased().hasPrefix(prefix.lowercased()) {
             value = String(value.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
             break
         }
@@ -155,9 +175,12 @@ public enum OpenTransitImporter {
             || ["construction", "disused", "abandoned"].contains(tags["railway"] ?? "")
             || tags["construction"] == "yes" || tags["disused"] == "yes" || tags["proposed"] == "yes"
     }
-    private static func hexColor(_ value: String?) -> String {
-        guard let value else { return "#64748B" }
+    /// Lines without an OSM colour still need to be told apart on the map.
+    private static let palette = ["#E0001F", "#2F4389", "#007E46", "#F59E0B", "#7F0B74", "#0EA5E9", "#DB2777", "#65A30D", "#EA580C", "#6366F1"]
+    private static func hexColor(_ value: String?, line: Int) -> String {
+        let fallback = palette[(line - 1) % palette.count]
+        guard let value else { return fallback }
         if value.count == 7 && value.first == "#" && value.dropFirst().allSatisfy(\.isHexDigit) { return value }
-        return ["red": "#E0001F", "blue": "#2F4389", "green": "#007E46", "yellow": "#F8E100", "purple": "#7F0B74", "orange": "#F97316" ][value.lowercased()] ?? "#64748B"
+        return ["red": "#E0001F", "blue": "#2F4389", "green": "#007E46", "yellow": "#F8E100", "purple": "#7F0B74", "orange": "#F97316" ][value.lowercased()] ?? fallback
     }
 }

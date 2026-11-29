@@ -3,13 +3,19 @@ import MetroDomain
 @testable import MetroData
 
 final class OpenTransitImporterTests: XCTestCase {
-    private func document(reverse: Bool = false, missingName: Bool = false, version: String = "2", brt: Bool = false) throws -> Data {
+    private func document(reverse: Bool = false, missingName: Bool = false, version: String = "2", brt: Bool = false, route: String = "subway", ref: String = "1", unnamedStops: Bool = false, roundtrip: Bool = false) throws -> Data {
         var nodes: [[String: Any]] = [
             ["type": "node", "id": 1, "lat": 36.1, "lon": 59.5, "tags": missingName ? [:] : ["name": "الف", "name:en": "Alpha"]],
             ["type": "node", "id": 2, "lat": 36.2, "lon": 59.5, "tags": ["name": "ب", "name:en": "Beta"]]
         ]
-        let tags = ["type": "route", "route": brt ? "bus" : "subway", "public_transport:version": version, "ref": "1", "network": brt ? "Tehran BRT" : "Metro", "colour": "#123456"]
-        nodes.append(["type": "relation", "id": 10, "tags": tags, "members": [["type": "node", "ref": 1, "role": "stop"], ["type": "node", "ref": 2, "role": "stop"]]])
+        let tags = ["type": "route", "route": brt ? "bus" : route, "public_transport:version": version, "ref": ref, "network": brt ? "Tehran BRT" : "Metro", "colour": "#123456", "roundtrip": roundtrip ? "yes" : "no"]
+        if unnamedStops {
+            nodes += [["type": "node", "id": 3, "lat": 36.1, "lon": 59.5], ["type": "node", "id": 4, "lat": 36.2, "lon": 59.5]]
+            nodes.append(["type": "relation", "id": 10, "tags": tags, "members": [["type": "node", "ref": 3, "role": "stop"], ["type": "node", "ref": 1, "role": "platform"],
+                                                                                  ["type": "node", "ref": 4, "role": "stop"], ["type": "node", "ref": 2, "role": "platform"]]])
+        } else {
+            nodes.append(["type": "relation", "id": 10, "tags": tags, "members": [["type": "node", "ref": 1, "role": "stop"], ["type": "node", "ref": 2, "role": "stop"]]])
+        }
         if reverse { nodes.append(["type": "relation", "id": 11, "tags": tags, "members": [["type": "node", "ref": 2, "role": "stop"], ["type": "node", "ref": 1, "role": "stop"]]]) }
         return try JSONSerialization.data(withJSONObject: ["elements": nodes, "osm3s": ["timestamp_osm_base": "2026-01-01T00:00:00Z"]])
     }
@@ -28,6 +34,26 @@ final class OpenTransitImporterTests: XCTestCase {
         XCTAssertEqual(result.pack.lines.count, 1)
         XCTAssertEqual(result.pack.lines[0].id, 1)
         XCTAssertTrue(result.pack.metadata.license.contains("OpenStreetMap"))
+    }
+    func testLightRailCountsAsMetroButTramDoesNot() throws {
+        XCTAssertEqual(try OpenTransitImporter.decode(document(route: "light_rail"), city: .mashhad, mode: .metro).includedRoutes, 1)
+        XCTAssertThrowsError(try OpenTransitImporter.decode(document(route: "tram"), city: .mashhad, mode: .metro))
+        XCTAssertTrue(OpenTransitCity.mashhad.query(mode: .metro).contains("light_rail"))
+    }
+    func testBRTWithExpressRefsAndUnnamedStopPositionsUsesNamedPlatforms() throws {
+        let result = try OpenTransitImporter.decode(document(brt: true, ref: "EXP-3", unnamedStops: true), city: .mashhad, mode: .brt)
+        XCTAssertEqual(result.pack.lines.map(\.id), [3])
+        XCTAssertEqual(Set(result.pack.stations.map(\.nameEN)), ["Alpha", "Beta"])
+    }
+    func testExplicitRoundTripClosesTheLoopButPlainRoutesDoNot() throws {
+        let loop = try OpenTransitImporter.decode(document(roundtrip: true), city: .mashhad, mode: .metro).pack.scopedNetwork()
+        XCTAssertNoThrow(try RoutingEngine(network: loop).route(from: "mashhad-metro-osm::node-2", to: "mashhad-metro-osm::node-1", mode: .fewestStops))
+    }
+    func testStationNamesDropRedundantStationWords() {
+        XCTAssertEqual(OpenTransitImporter.stationName("ایستگاه مترو امام حسین"), "امام حسین")
+        XCTAssertEqual(OpenTransitImporter.stationName("Jaber metro station"), "Jaber")
+        XCTAssertEqual(OpenTransitImporter.stationName("ایستگاه میدان شهدا"), "میدان شهدا")
+        XCTAssertEqual(OpenTransitImporter.stationName("ایستگاه"), "ایستگاه")
     }
     func testIncompleteAndUnorderedRoutesAreRejected() throws {
         XCTAssertThrowsError(try OpenTransitImporter.decode(document(missingName: true), city: .mashhad, mode: .metro))

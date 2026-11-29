@@ -20,7 +20,9 @@ final class AppModel {
     @MainActor func schematicLayout() async -> SchematicLayout {
         if let task = mapLayoutTask { return await task.value }
         let network = self.network
-        let task = Task.detached(priority: .userInitiated) { SchematicLayout(network: network) }
+        // Imported OSM cities (BRT especially, with a platform per direction) read best as real geography.
+        let schematic = activeNetwork == nil
+        let task = Task.detached(priority: .userInitiated) { SchematicLayout(network: network, schematic: schematic) }
         mapLayoutTask = task
         return await task.value
     }

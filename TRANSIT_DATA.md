@@ -19,9 +19,29 @@ for offline use. Updates retain one previous version for rollback. Packs can be 
 with source and license intact. No app-owned server, background crawler, account, or deployment
 is involved. Imports are capped at 10 MB, 5,000 stations, 100 lines and 20 installed packs.
 
-No additional city's current network was downloaded or verified in this workspace: the public
-Overpass endpoint was inaccessible here. The downloader is implemented and its conversion is
-covered by synthetic source-format fixtures; coverage must be checked on a connected device.
+### Bundled cities (offline, no download)
+
+`App/Resources/Networks/*.json` ships with the app and appears in **Cities & network updates**.
+Built 2026-11-29 from OpenStreetMap with `scripts/osm-packs` (`swift run osm-packs <city> <metro|brt> <out.json>`):
+
+| Pack | Lines | Stations |
+| --- | --- | --- |
+| Mashhad Metro | 1 (light rail), 2, 3 | 40 |
+| Mashhad BRT | 2, 3, 4, 8 (loop), 9 (loop) | 216 |
+| Shiraz Metro | 1, 2 | 27 |
+| Isfahan Metro | 1 | 20 |
+| Tabriz Metro | 1 | 18 |
+| Karaj Metro | 2 (operating section) | 4 |
+
+The generator writes a pack only if every line can be ridden end to end in both directions.
+A newer bundled pack replaces an older installed copy at launch; a newer download is kept.
+Not available in open data: Tehran and Shiraz BRT (not mapped as ordered routes), Isfahan and
+Tabriz BRT (no usable stop order). Shiraz lines 1 and 2 have no mapped shared interchange.
+
+Tehran stays on the bundled dataset: compared with OSM on 2026-11-29 it has the same or more
+stations on every line (OSM lacks Line 5, Vavan, Chaharbagh and the south of Line 6).
+
+The in-app downloader falls back to the maps.mail.ru Overpass mirror when overpass-api.de fails.
 
 ## Format
 

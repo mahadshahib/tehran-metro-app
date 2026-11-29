@@ -24,7 +24,7 @@ struct SchematicLayout: Sendable {
     /// Per-line ordered point sequences (trunk + branches) for drawing strokes.
     let polylines: [Polyline]
 
-    init(network: MetroNetwork) {
+    init(network: MetroNetwork, schematic: Bool = true) {
         let ids = network.stations.keys.sorted()   // sorted ⇒ deterministic
         let n = ids.count
         var indexOf: [StationID: Int] = [:]
@@ -32,7 +32,7 @@ struct SchematicLayout: Sendable {
 
         var pos = Self.seedFromGeography(ids: ids, network: network)
         let edges = Self.edges(ids: ids, indexOf: indexOf, network: network)
-        Self.relax(&pos, edges: edges, count: n)
+        if schematic { Self.relax(&pos, edges: edges, count: n) }
 
         // Build dictionary + bounds.
         var dict: [StationID: CGPoint] = [:]

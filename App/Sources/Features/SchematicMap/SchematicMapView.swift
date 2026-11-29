@@ -62,13 +62,14 @@ struct SchematicMapView: View {
                     if plan != nil { fitRoute(in: size) }
                 }
             }
+            // The map runs under the tab bar; the credit must sit above it, so the inset comes after.
+            .ignoresSafeArea(edges: .bottom)
             .safeAreaInset(edge: .bottom) {
                 if model.activeNetwork?.license.contains("OpenStreetMap") == true {
                     Link("© OpenStreetMap contributors · ODbL", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
-                        .font(.app(.caption2)).padding(6).frame(maxWidth: .infinity).background(.regularMaterial)
+                        .font(.app(.caption2)).padding(.horizontal, 10).padding(.vertical, 4).background(.regularMaterial, in: Capsule())
                 }
             }
-            .ignoresSafeArea(edges: .bottom)
             .navigationTitle(Loc.tabMap.string(for: settings.language))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

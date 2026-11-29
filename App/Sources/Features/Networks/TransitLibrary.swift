@@ -8,6 +8,12 @@ import MetroData
     init(directory: URL? = nil) {
         self.directory = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TransitNetworks", isDirectory: true)
         reload()
+        // A city installed from an older app version gets the newer bundled data; a newer download is kept.
+        for pack in Self.bundled {
+            if let current = installed.first(where: { $0.id == pack.metadata.id }), current.version < pack.metadata.version {
+                try? install(pack)
+            }
+        }
     }
     enum LibraryError: Error { case maximumNetworks, noBackup, invalidURL, oversizedDownload }
     func reload() {
@@ -62,13 +68,26 @@ import MetroData
         let data = try await downloadedData(request)
         return try await Task.detached(priority: .utility) { try decodeImport(data) }.value
     }
+    /// City packs built by scripts/osm-packs and shipped in the app, so they work offline with no download.
+    nonisolated static let bundled: [TransitPack] = (Bundle.main.urls(forResourcesWithExtension: "json", subdirectory: nil) ?? [])
+        .filter { $0.lastPathComponent.hasSuffix("-metro.json") || $0.lastPathComponent.hasSuffix("-brt.json") }
+        .compactMap { try? decodeImport(Data(contentsOf: $0)) }
+        .sorted { ($0.metadata.cityEN, $0.metadata.mode.rawValue) < ($1.metadata.cityEN, $1.metadata.mode.rawValue) }
+
     static func downloadCity(_ city: OpenTransitCity, mode: TransitPack.Metadata.Mode) async throws -> OpenTransitImporter.Result {
-        var components = URLComponents(string: "https://overpass-api.de/api/interpreter")!
-        components.queryItems = [URLQueryItem(name: "data", value: city.query(mode: mode))]
-        var request = URLRequest(url: components.url!); request.timeoutInterval = 50
-        request.setValue("MetroHamrah/1.0 (on-demand public transport download)", forHTTPHeaderField: "User-Agent")
-        let data = try await downloadedData(request)
-        return try await Task.detached(priority: .utility) { try OpenTransitImporter.decode(data, city: city, mode: mode) }.value
+        // The main Overpass server is often overloaded (502) or slow; the mirror answered when it did not.
+        var lastError: Error = LibraryError.invalidURL
+        for server in ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"] {
+            var components = URLComponents(string: server)!
+            components.queryItems = [URLQueryItem(name: "data", value: city.query(mode: mode))]
+            var request = URLRequest(url: components.url!); request.timeoutInterval = 120
+            request.setValue("MetroHamrah/1.0 (on-demand public transport download)", forHTTPHeaderField: "User-Agent")
+            do {
+                let data = try await downloadedData(request)
+                return try await Task.detached(priority: .utility) { try OpenTransitImporter.decode(data, city: city, mode: mode) }.value
+            } catch { lastError = error }
+        }
+        throw lastError
     }
     func export(_ id: String) throws -> URL {
         let pack = try load(id)

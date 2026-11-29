@@ -44,7 +44,7 @@ struct LinesView: View {
                     }
                 }
             }
-            .navigationTitle(Loc.appName.string(for: settings.language))
+            .navigationTitle(model.activeNetwork.map { (settings.language == .farsi ? $0.cityFA : $0.cityEN) + ($0.mode == .brt ? " · BRT" : "") } ?? Loc.appName.string(for: settings.language))
             .searchable(text: $searchText, prompt: Loc.searchStations.string(for: settings.language))
             .navigationDestination(for: NavTarget.self) { $0.destination }
         }
