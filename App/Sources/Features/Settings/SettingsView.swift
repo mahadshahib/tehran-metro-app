@@ -95,6 +95,8 @@ struct SettingsView: View {
                 }
 
             }
+            // The list on screen during a live language switch keeps mirrored cells unless it is rebuilt.
+            .id(lang)
             .navigationTitle(Loc.tabSettings.string(for: lang))
             .fullScreenCover(isPresented: $showOnboarding) {
                 OnboardingView { showOnboarding = false }
