@@ -1,10 +1,12 @@
 import SwiftUI
 import MetroDomain
+import MetroData
 
 /// Overview of all lines plus a global station search entry point.
 struct LinesView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
+    @Environment(TransitLibrary.self) private var library
     @State private var searchText = ""
 
     var body: some View {
@@ -45,9 +47,32 @@ struct LinesView: View {
                 }
             }
             .navigationTitle(model.activeNetwork.map { (settings.language == .farsi ? $0.cityFA : $0.cityEN) + ($0.mode == .brt ? " · BRT" : "") } ?? Loc.appName.string(for: settings.language))
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { cityMenu } }
             .searchable(text: $searchText, prompt: Loc.searchStations.string(for: settings.language))
             .navigationDestination(for: NavTarget.self) { $0.destination }
         }
+    }
+
+    /// One tap to another city; the same actions as Settings › Cities.
+    private var cityMenu: some View {
+        let lang = settings.language
+        func name(_ m: TransitPack.Metadata) -> String {
+            (lang == .farsi ? m.cityFA : m.cityEN) + " · " + (m.mode == .brt ? "BRT" : ProCopy.text("Metro", "مترو", lang))
+        }
+        func icon(_ m: TransitPack.Metadata) -> String { model.activeNetwork?.id == m.id ? "checkmark" : m.mode == .brt ? "bus.fill" : "tram.fill" }
+        return Menu {
+            Button(ProCopy.text("Tehran · Metro", "تهران · مترو", lang), systemImage: model.activeNetwork == nil ? "checkmark" : "tram.fill") { try? model.useBundled() }
+            ForEach(library.installed, id: \.id) { m in
+                Button(name(m), systemImage: icon(m)) { if let pack = try? library.load(m.id) { try? model.use(pack) } }
+            }
+            ForEach(TransitLibrary.bundled.filter { p in !library.installed.contains { $0.id == p.metadata.id } }, id: \.metadata.id) { pack in
+                Button(name(pack.metadata), systemImage: icon(pack.metadata)) { try? library.install(pack); try? model.use(pack) }
+            }
+        } label: {
+            Image(systemName: "building.2")
+        }
+        .accessibilityLabel(ProCopy.text("Switch city", "تغییر شهر", lang))
+        .accessibilityIdentifier("lines.cityMenu")
     }
 }
 

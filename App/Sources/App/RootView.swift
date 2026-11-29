@@ -7,6 +7,8 @@ struct RootView: View {
     @Environment(TripStore.self) private var trips
     @Environment(JourneyNavigation.self) private var navigation
     @State private var showIncomingJourney = false
+    // Lives outside the per-network TabView so switching city keeps you on the same tab.
+    @State private var tab = 0
 
     var body: some View {
         @Bindable var subscription = subscription
@@ -37,18 +39,18 @@ struct RootView: View {
         if let error = model.loadError {
             EmptyStateView(systemImage: "exclamationmark.triangle", message: "Data failed to load", description: error)
         } else {
-            TabView {
+            TabView(selection: $tab) {
                 // Ordered by how often a commuter reaches for them.
                 JourneyPlannerView()
-                    .tabItem { Label(Loc.tabJourney.string(for: settings.language), systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill") }
+                    .tabItem { Label(Loc.tabJourney.string(for: settings.language), systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill") }.tag(0)
                 NearbyView()
-                    .tabItem { Label(Loc.tabNearby.string(for: settings.language), systemImage: "location.fill") }
+                    .tabItem { Label(Loc.tabNearby.string(for: settings.language), systemImage: "location.fill") }.tag(1)
                 SchematicMapView()
-                    .tabItem { Label(Loc.tabMap.string(for: settings.language), systemImage: "map.fill") }
+                    .tabItem { Label(Loc.tabMap.string(for: settings.language), systemImage: "map.fill") }.tag(2)
                 LinesView()
-                    .tabItem { Label(Loc.tabLines.string(for: settings.language), systemImage: "tram.fill") }
+                    .tabItem { Label(Loc.tabLines.string(for: settings.language), systemImage: "tram.fill") }.tag(3)
                 SettingsView()
-                    .tabItem { Label(Loc.tabSettings.string(for: settings.language), systemImage: "gearshape.fill") }
+                    .tabItem { Label(Loc.tabSettings.string(for: settings.language), systemImage: "gearshape.fill") }.tag(4)
             }.id(model.networkRevision)
         }
     }
