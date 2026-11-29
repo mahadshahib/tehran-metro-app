@@ -66,6 +66,8 @@ struct TehranMetroApp: App {
                     }
                 }
                 .environment(\.locale, settings.language.swiftUILocale)
+                // Date pickers follow the environment calendar, not the locale's default; Iranians read Solar Hijri dates.
+                .environment(\.calendar, settings.language.calendar)
                 .preferredColorScheme(settings.colorScheme)
                 .tint(.accentColor)
         }

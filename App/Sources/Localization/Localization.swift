@@ -56,4 +56,10 @@ extension AppLanguage {
     var arrow: String { self == .farsi ? " ← " : " → " }
     var layoutDirection: LayoutDirection { isRTL ? .rightToLeft : .leftToRight }
     var swiftUILocale: Locale { Numerals.locale(for: self) }
+    /// A calendar without a locale formats with Latin digits, so it carries the language's locale.
+    var calendar: Calendar {
+        var calendar = Calendar(identifier: self == .farsi ? .persian : .gregorian)
+        calendar.locale = swiftUILocale
+        return calendar
+    }
 }
