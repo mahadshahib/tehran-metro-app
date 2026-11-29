@@ -33,6 +33,8 @@ enum Numerals {
         let formatter = MeasurementFormatter()
         formatter.locale = locale(for: language)
         formatter.unitOptions = .naturalScale
+        // Persian's medium style drops the space ("۱۴متر"); the long style keeps it.
+        if language == .farsi { formatter.unitStyle = .long }
         formatter.numberFormatter.maximumFractionDigits = meters >= 1000 ? 1 : 0
         return formatter.string(from: Measurement(value: meters, unit: UnitLength.meters))
     }

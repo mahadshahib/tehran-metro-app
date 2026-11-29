@@ -250,8 +250,11 @@ private struct NearbyRow: View {
                 let meters = station.coordinate.distance(to: reference)
                 HStack(spacing: DS.Spacing.m) {
                     Label(Numerals.distance(meters: meters, language: lang), systemImage: "ruler")
-                    Label(Loc.walkMinutes(Numerals.walkingMinutes(meters: meters), language: lang),
-                          systemImage: "figure.walk")
+                    // Beyond about an hour on foot a walking time is noise, not advice.
+                    if meters <= 5_000 {
+                        Label(Loc.walkMinutes(Numerals.walkingMinutes(meters: meters), language: lang),
+                              systemImage: "figure.walk")
+                    }
                 }
                 .font(.app(.caption)).foregroundStyle(.secondary)
             }
