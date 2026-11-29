@@ -25,3 +25,6 @@ __pycache__/
 /BuildOutput/
 
 Config/SibApp.local.xcconfig
+
+# Exported IPAs embed the SibApp token
+dist/
