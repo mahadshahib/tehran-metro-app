@@ -66,10 +66,16 @@ private struct LineRow: View {
                     .font(.app(.headline))
                 if let first = line.terminals.first, let last = line.terminals.dropFirst().first,
                    let a = model.station(first), let b = model.station(last) {
-                    Text("\(settings.stationName(a)) — \(settings.stationName(b))")
-                        .font(.app(.subheadline))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    // Long terminal names get a line each instead of breaking mid-name.
+                    ViewThatFits(in: .horizontal) {
+                        Text("\(settings.stationName(a)) — \(settings.stationName(b))").lineLimit(1)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(settings.stationName(a)).lineLimit(1)
+                            Text(settings.stationName(b)).lineLimit(1)
+                        }
+                    }
+                    .font(.app(.subheadline))
+                    .foregroundStyle(.secondary)
                 }
             }
             Spacer()
