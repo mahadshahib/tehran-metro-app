@@ -42,6 +42,7 @@ struct LineDetailView: View {
                                             otherLines: station.lines.filter { $0 != lineID }
                                         )
                                     }
+                                    .listRowInsets(EdgeInsets(top: 0, leading: DS.Spacing.l, bottom: 0, trailing: DS.Spacing.l))
                                 }
                             }
                         }
@@ -97,13 +98,15 @@ private struct StationLineRow: View {
                         .font(.app(.caption2)).foregroundStyle(.secondary)
                 }
             }
+            // The track spans the whole row; padding lives on the text so the line has no gaps.
+            .padding(.vertical, DS.Spacing.xs)
+            .frame(minHeight: DS.Size.tapTarget)
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             Spacer()
             HStack(spacing: DS.Spacing.xs) {
                 ForEach(otherLines, id: \.self) { LineBadge(lineID: $0, compact: true) }
             }
         }
-        .padding(.vertical, DS.Spacing.xs)
-        .frame(minHeight: DS.Size.tapTarget)
         .accessibilityElement(children: .combine)
     }
 }

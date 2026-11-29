@@ -265,6 +265,8 @@ struct JourneyPlannerView: View {
                 Button { useNearestOrigin(vm) } label: {
                     Label(Loc.nearestToMe.string(for: lang), systemImage: "location.fill")
                 }.buttonStyle(ChipButtonStyle())
+            } else {
+                stopoverButton(vm)
             }
             Spacer()
             if vm.originID != nil || vm.destinationID != nil {
@@ -278,31 +280,30 @@ struct JourneyPlannerView: View {
         }
     }
 
-    private func stopoverControl(_ vm: JourneyViewModel) -> some View {
-        @Bindable var vm = vm
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Button {
-                    if subscription.isPro { picking = .via } else { showPro = true }
-                } label: {
-                    Label(vm.viaID.flatMap { model.station($0) }.map { settings.stationName($0) }
-                          ?? ProCopy.text("Add a stopover", "افزودن توقف بین راه", lang), systemImage: "plus.circle")
-                }.font(.app(.subheadline))
-                Spacer()
-                if vm.viaID != nil {
-                    Button { vm.viaID = nil; vm.plan() } label: { Image(systemName: "xmark.circle.fill") }
-                        .accessibilityLabel(ProCopy.text("Remove stopover", "حذف توقف", lang))
-                }
-            }
-            if vm.viaID != nil {
-                Stepper(value: $vm.stopoverMinutes, in: 0...240, step: 5) {
-                    Text(ProCopy.text("Stop for ", "مدت توقف: ", lang) + Numerals.minutes(vm.stopoverMinutes, language: lang)).font(.app(.subheadline))
-                }.onChange(of: vm.stopoverMinutes) { _, _ in vm.plan() }
-            }
+    /// Shares the "Start over" row so the planner has one row of actions instead of two half-empty ones.
+    @ViewBuilder
+    private func stopoverButton(_ vm: JourneyViewModel) -> some View {
+        Button {
+            if subscription.isPro { picking = .via } else { showPro = true }
+        } label: {
+            Label(vm.viaID.flatMap { model.station($0) }.map { settings.stationName($0) }
+                  ?? ProCopy.text("Add a stopover", "افزودن توقف بین راه", lang), systemImage: "plus.circle")
+        }.font(.app(.subheadline))
+        if vm.viaID != nil {
+            Button { vm.viaID = nil; vm.plan() } label: { Image(systemName: "xmark.circle.fill") }
+                .accessibilityLabel(ProCopy.text("Remove stopover", "حذف توقف", lang))
         }
     }
 
-    // MARK: - Mode
+    @ViewBuilder
+    private func stopoverControl(_ vm: JourneyViewModel) -> some View {
+        @Bindable var vm = vm
+        if vm.viaID != nil {
+            Stepper(value: $vm.stopoverMinutes, in: 0...240, step: 5) {
+                Text(ProCopy.text("Stop for ", "مدت توقف: ", lang) + Numerals.minutes(vm.stopoverMinutes, language: lang)).font(.app(.subheadline))
+            }.onChange(of: vm.stopoverMinutes) { _, _ in vm.plan() }
+        }
+    }
 
     private func modePicker(_ vm: JourneyViewModel) -> some View {
         @Bindable var vm = vm
