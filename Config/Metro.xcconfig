@@ -1,0 +1,6 @@
+// Public IDs are safe here. Put the SibApp token in the ignored local include.
+SIBAPP_APPLICATION_ID = d9804bd9-0439-4392-bbc2-66a6e9df3202
+SIBAPP_ANNUAL_PACKAGE_ID = 19735ced-46ec-48d7-a519-f5a90323e21e
+SIBAPP_MONTHLY_PACKAGE_ID = c37637af-bed3-4351-a872-148a77dd85ca
+SIBAPP_SECRET_KEY =
+#include? "SibApp.local.xcconfig"

@@ -7,16 +7,31 @@ import MetroData
 /// once at launch from the bundled data. Everything is offline.
 @Observable
 final class AppModel {
-    let network: MetroNetwork
-    let engine: RoutingEngine
+    private(set) var network: MetroNetwork
+    private(set) var engine: RoutingEngine
+    private(set) var timing = RouteTiming()
+    private(set) var activeNetwork: TransitPack.Metadata?
+    private(set) var networkRevision = UUID()
+    var activeNetworkID: String { activeNetwork?.id ?? "tehran-metro" }
     /// Non-nil if data loading failed (shown as an error state).
-    let loadError: String?
+    private(set) var loadError: String?
+    @ObservationIgnored private var mapLayoutTask: Task<SchematicLayout, Never>?
+
+    @MainActor func schematicLayout() async -> SchematicLayout {
+        if let task = mapLayoutTask { return await task.value }
+        let network = self.network
+        let task = Task.detached(priority: .userInitiated) { SchematicLayout(network: network) }
+        mapLayoutTask = task
+        return await task.value
+    }
 
     init() {
         do {
             let network = try MetroDataLoader.loadBundledNetwork()
             self.network = network
-            self.engine = RoutingEngine(network: network)
+            let timing = Self.readTiming("tehran-metro")
+            self.timing = timing
+            self.engine = RoutingEngine(network: network, timing: timing)
             self.loadError = nil
         } catch {
             // Construct an empty network so the app can still launch and show an
@@ -26,6 +41,35 @@ final class AppModel {
             self.engine = RoutingEngine(network: empty)
             self.loadError = String(describing: error)
         }
+    }
+
+    func use(_ pack: TransitPack) throws {
+        let newNetwork = try pack.scopedNetwork()
+        let timing = Self.readTiming(pack.metadata.id)
+        self.timing = timing
+        network = newNetwork; engine = RoutingEngine(network: newNetwork, timing: timing)
+        activeNetwork = pack.metadata; networkRevision = UUID(); mapLayoutTask = nil; loadError = nil
+        UserDefaults.standard.set(pack.metadata.id, forKey: "networks.active")
+    }
+    func useBundled() throws {
+        let network = try MetroDataLoader.loadBundledNetwork()
+        let timing = Self.readTiming("tehran-metro")
+        self.timing = timing
+        self.network = network; self.engine = RoutingEngine(network: network, timing: timing)
+        activeNetwork = nil; networkRevision = UUID(); mapLayoutTask = nil; loadError = nil
+        UserDefaults.standard.set("bundled", forKey: "networks.active")
+    }
+    private static func readTiming(_ id: String) -> RouteTiming {
+        UserDefaults.standard.data(forKey: "timing." + id).flatMap { try? JSONDecoder().decode(RouteTiming.self, from: $0) } ?? RouteTiming()
+    }
+    func updateTiming(_ timing: RouteTiming) {
+        self.timing = timing
+        engine = RoutingEngine(network: network, timing: timing)
+        if let data = try? JSONEncoder().encode(timing) { UserDefaults.standard.set(data, forKey: "timing." + activeNetworkID) }
+    }
+
+    func canDisplay(_ plan: JourneyPlan) -> Bool {
+        plan.rides.allSatisfy { network.station($0.origin) != nil && network.station($0.destination) != nil }
     }
 
     func station(_ id: StationID?) -> Station? {

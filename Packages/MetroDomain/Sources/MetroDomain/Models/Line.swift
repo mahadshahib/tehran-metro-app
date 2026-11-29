@@ -5,7 +5,7 @@ public typealias LineID = Int
 
 /// A metro line. Colors and ordering are derived from the source data, which is
 /// the single source of truth — no hardcoded line lists.
-public struct Line: Identifiable, Hashable, Sendable {
+public struct Line: Identifiable, Hashable, Sendable, Codable {
     public let id: LineID
     /// Exact hex color string from the data, e.g. "#E0001F".
     public let colorHex: String

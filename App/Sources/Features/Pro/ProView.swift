@@ -1,0 +1,163 @@
+import SwiftUI
+import MetroDomain
+import MetroCommerce
+
+struct ProView: View {
+    @Environment(SubscriptionStore.self) private var store
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var phone = ""
+    private var lang: AppLanguage { settings.language }
+    private func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    hero
+                    if store.isPro { activeCard } else { purchaseCard }
+                    if let message = store.message {
+                        Label(message, systemImage: store.isPro ? "checkmark.circle.fill" : "info.circle")
+                            .font(.app(.footnote)).foregroundStyle(store.isPro ? .green : .secondary)
+                            .accessibilityIdentifier("subscription.message")
+                    }
+                    Text(t("Everything in Pro", "همه امکانات پرو")).font(.app(.title3, weight: .bold)).padding(.top, 4)
+                    VStack(alignment: .leading, spacing: 18) {
+                        feature("lock.iphone", .teal, t("Live trip on your Lock Screen", "سفر زنده روی صفحه قفل"), t("See your current and next station on the Lock Screen and Dynamic Island, and mark each stop without opening the app.", "ایستگاه فعلی و بعدی را روی صفحه قفل و Dynamic Island ببینید و بدون بازکردن برنامه، ایستگاه‌ها را علامت بزنید."))
+                        feature("figure.walk.motion", .green, t("A companion for every stop", "همراه شما در هر ایستگاه"), t("Resume your trip after closing the app, follow every stop, and optionally hear spoken prompts.", "پس از بستن برنامه سفر را ادامه دهید، ایستگاه‌ها را دنبال کنید و در صورت تمایل راهنمای صوتی بشنوید."))
+                        feature("arrow.triangle.branch", .blue, t("Compare your options", "بهترین مسیر را انتخاب کنید"), t("Compare stops, transfers and estimated travel time side by side.", "تعداد ایستگاه، تعویض خط و زمان تقریبی مسیرها را مقایسه کنید."))
+                        feature("line.3.horizontal.decrease.circle", .purple, t("Choose the lines you ride", "خطوط مسیر را خودتان انتخاب کنید"), t("Exclude a line and find another way using the offline network.", "یک خط را کنار بگذارید و با شبکه آفلاین مسیر جایگزین پیدا کنید."))
+                        feature("point.3.connected.trianglepath.dotted", .orange, t("Stop along the way", "توقف بین راه"), t("Add an intermediate station and a stopover duration. Get separate boarding directions for each ride.", "ایستگاه میانی و مدت توقف اضافه کنید و برای هر بخش، راهنمای سوارشدن جدا بگیرید."))
+                        feature("clock.badge.checkmark", .pink, t("Plan when to leave", "به‌موقع راه بیفتید"), t("Choose an arrival time and buffer, then save a local departure reminder.", "زمان رسیدن و حاشیه اطمینان را تعیین کنید و یادآوری محلی حرکت بگیرید."))
+                    }.metroCard()
+                    Text(t("Maps, station search, favorites and basic route planning remain free. Travel times are estimates; train schedules are not available.", "نقشه، جست‌وجوی ایستگاه، علاقه‌مندی‌ها و مسیریابی پایه رایگان هستند. زمان سفر تخمینی است؛ جدول حرکت قطارها در دسترس نیست."))
+                        .font(.app(.footnote)).foregroundStyle(.secondary)
+                }.padding(20)
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle(t("Metro Pro", "مترو پرو"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "تمام")) { dismiss() } } }
+            .onAppear { store.paywallAppeared() }
+            .onDisappear { store.paywallDisappeared() }
+            .task { await store.load(language: lang) }
+        }
+    }
+
+    private var hero: some View {
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(t("METRO PRO", "مترو پرو")).font(.app(.caption, weight: .bold)).tracking(lang == .farsi ? 0 : 3).opacity(0.85)
+                Text(t("Your everyday commute,\na little easier.", "رفت‌وآمد هر روز،\nکمی آسوده‌تر."))
+                    .font(.app(.title, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "tram.fill").font(.system(size: 34, weight: .semibold))
+                .padding(16).background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 22))
+        }
+        .foregroundStyle(.white).padding(22)
+        .background(LinearGradient(colors: [Color(hex: "#0E302D"), Color(hex: "#247566"), Color(hex: "#3BA58C")], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 28))
+    }
+    private func feature(_ icon: String, _ tint: Color, _ title: String, _ subtitle: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: icon).font(.body.weight(.semibold)).foregroundStyle(.white)
+                .frame(width: 38, height: 38).background(tint.gradient, in: RoundedRectangle(cornerRadius: 11))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.app(.headline))
+                Text(subtitle).font(.app(.subheadline)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+    private var activeCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(t("Pro is active", "اشتراک پرو فعال است"), systemImage: "checkmark.seal.fill").font(.app(.headline)).foregroundStyle(.green)
+            if let expiry = store.entitlement?.expiresAt {
+                Text(t("Valid until ", "معتبر تا ") + expiry.formatted(.dateTime.year().month().day().locale(lang.swiftUILocale)))
+            }
+            Text(t("Manage renewal in SibApp. Use the same number to restore on another device.", "تمدید اشتراک را در سیب‌اپ مدیریت کنید. برای بازیابی در دستگاه دیگر همین شماره را وارد کنید."))
+                .font(.app(.footnote)).foregroundStyle(.secondary)
+            accountActions
+        }.metroCard()
+    }
+    private var purchaseCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            productChoices
+            if !store.isConfigured {
+                Label(t("Subscriptions are being prepared. All free features are ready to use.", "خرید اشتراک در حال آماده‌سازی است. همه امکانات رایگان در دسترس هستند."), systemImage: "clock")
+                    .font(.app(.subheadline)).foregroundStyle(.secondary)
+            } else if !store.isSignedIn {
+                Text(t("Your SibApp mobile number", "شماره موبایل حساب سیب‌اپ")).font(.app(.subheadline, weight: .semibold))
+                TextField("0912 345 6789", text: $phone).keyboardType(.phonePad).textContentType(.telephoneNumber)
+                    .font(.app(.title3)).padding(14)
+                    .background(Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                    .environment(\.layoutDirection, .leftToRight)
+                    .accessibilityIdentifier("subscription.phone")
+                primary(t("Continue", "ادامه")) { await store.usePhone(phone, language: lang) }
+                Text(t("Already subscribed? The same number restores Pro on any device.", "قبلاً خریده‌اید؟ با همین شماره، پرو روی هر دستگاهی بازیابی می‌شود."))
+                    .font(.app(.footnote)).foregroundStyle(.secondary)
+            } else {
+                primary(t("Subscribe in SibApp", "خرید اشتراک در سیب‌اپ")) {
+                    if let url = store.purchaseURL() {
+                        openURL(url) { success in if !success { store.couldNotOpen(language: lang) } }
+                    }
+                }
+                accountActions
+            }
+            Label(t("Secure payment in SibApp. Renewal is managed there.", "پرداخت امن در سیب‌اپ. تمدید هم همان‌جا مدیریت می‌شود."), systemImage: "lock.shield")
+                .font(.app(.caption)).foregroundStyle(.secondary)
+        }.metroCard()
+    }
+    private func price(_ toman: Int) -> String {
+        let f = NumberFormatter(); f.numberStyle = .decimal; f.locale = Numerals.locale(for: lang)
+        return (f.string(from: NSNumber(value: toman)) ?? String(toman)) + t(" toman", " تومان")
+    }
+    private var productChoices: some View {
+        @Bindable var store = store
+        return VStack(spacing: 10) {
+            ForEach(store.products) { product in
+                let selected = store.selectedProductID == product.id
+                let info = store.prices[product.id]
+                Button { store.selectedProductID = product.id; Haptics.selection() } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.title3)
+                            .foregroundStyle(selected ? Color.accentColor : .secondary)
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                Text(product.annual ? t("Yearly", "سالانه") : t("Monthly", "ماهانه")).font(.app(.headline))
+                                if product.annual, let saving = store.annualSaving {
+                                    Text(t("Save ", "") + Numerals.string(saving, language: lang) + t("%", "٪ صرفه‌جویی"))
+                                        .font(.app(.caption2, weight: .bold)).foregroundStyle(.white)
+                                        .padding(.horizontal, 7).padding(.vertical, 3).background(Color.orange.gradient, in: Capsule())
+                                }
+                            }
+                            if product.annual, let info, info.lengthDays > 0 {
+                                Text(price(info.priceToman * 30 / info.lengthDays) + t(" / month", " در ماه"))
+                                    .font(.app(.caption)).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Text(info.map { price($0.priceToman) } ?? t("Price in SibApp", "قیمت در سیب‌اپ"))
+                            .font(.app(.subheadline, weight: .bold))
+                    }.padding(14).foregroundStyle(.primary)
+                        .background(selected ? Color.accentColor.opacity(0.10) : Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5))
+                }.buttonStyle(.plain).disabled(store.busy)
+                    .accessibilityIdentifier(product.annual ? "subscription.annual" : "subscription.monthly")
+            }
+        }
+    }
+
+    private var accountActions: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let phone = store.phone { Text(phone).font(.app(.caption)).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight) }
+            Button { Task { await store.restore(language: lang) } } label: { Label(t("Restore purchases", "بازیابی خریدها"), systemImage: "arrow.clockwise") }.disabled(store.busy)
+            Button(t("Change phone number", "تغییر شماره موبایل"), role: .destructive) { store.signOut() }.disabled(store.busy)
+        }.font(.app(.subheadline))
+    }
+    private func primary(_ title: String, action: @escaping () async -> Void) -> some View {
+        Button { Task { await action() } } label: {
+            HStack { Spacer(); if store.busy { ProgressView().tint(.white) }; Text(title).font(.app(.headline)); Spacer() }.padding(.vertical, 8)
+        }.buttonStyle(.borderedProminent).disabled(store.busy).accessibilityIdentifier("subscription.continue")
+    }
+}

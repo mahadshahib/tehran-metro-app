@@ -22,6 +22,38 @@ bilingual (Farsi / English) with first-class RTL support. A product of **Cheetah
 - **Personalization** — favorites, saved routes, recents (SwiftData); language,
   theme, and name-display settings; route sharing.
 
+### Commuter features
+
+- **Stopover journeys**: an intermediate station, a pause duration and separate boarding directions.
+- **Trip companion**: offline manual stop progress, automatic recovery after closing the app,
+  optional spoken guidance, transfer prompts, completion history and monthly summaries.
+- **Live Activity (Pro)**: the guided trip on the Lock Screen and Dynamic Island, with an
+  "Arrived" button that advances the trip without opening the app.
+- **Journey maps**: highlight the entire route on an offline schematic or a geographic map.
+- **Home, Work and named places**: saved station shortcuts for regular destinations.
+- **Station explorer**: combine line, interchange and amenity filters with proximity ordering.
+- **Sharing**: openable `metro://journey` links, full text directions and paginated PDF itineraries.
+- **Departure reminders**: local, one-time notifications based on the planned departure.
+- **Network library**: review and install JSON updates, switch offline city/transport packs,
+  export packs and roll back to the previous version.
+- **OpenStreetMap downloads**: on-demand searches for Metro/BRT routes in selected Iranian cities.
+  Only complete PTv2 sequences are accepted. Actual coverage depends on the public source and
+  has not been verified live in this workspace. No additional city is advertised as preinstalled.
+
+### Metro Pro and SibApp
+
+Pro includes stopovers, line avoidance, three-way route comparison, quickest-estimate routing,
+guided trips and departure planning/reminders. Core maps, search, favorites, named places,
+network management and itinerary exports remain free. Time assumptions are editable per network.
+All travel times remain estimates; there is no live timetable or disruption feed.
+
+Purchases, restore by phone, validation and expiry checks talk **directly to SibApp**. No backend,
+account service or SMS deployment is required. Monthly (۹۹٬۰۰۰ تومان) and yearly (۹۹۹٬۰۰۰ تومان)
+plans are configured; the paywall shows live prices from SibApp.
+
+See [SibApp configuration](SIBAPP_SETUP.md), [network data format](TRANSIT_DATA.md), and
+[implementation and validation notes](DEVELOPMENT_CHECKPOINT.md).
+
 ### Build & run
 ```bash
 brew install xcodegen          # one-time
@@ -31,8 +63,10 @@ open TehranMetro.xcodeproj      # build the "TehranMetro" scheme (iPhone, iOS 17
 ```
 Run the engine/data tests without Xcode:
 ```bash
+swift test --package-path Packages/MetroCommerce
 swift test --package-path Packages/MetroDomain
 swift test --package-path Packages/MetroData
+./scripts/check-app-state.sh   # macOS: persistence, data migration and offline pack checks
 ```
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the design and

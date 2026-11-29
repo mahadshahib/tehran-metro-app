@@ -18,7 +18,7 @@ struct NearbyView: View {
     @State private var reachability = ReachabilityMonitor()
 
     @State private var mode: Mode = .myLocation
-    @State private var cameraPosition: MapCameraPosition = .region(Self.tehranRegion)
+    @State private var cameraPosition: MapCameraPosition = .automatic
     @State private var mapCenter: Coordinate?
     @State private var selected: StationID?
     @State private var activeSheet: ActiveSheet?
@@ -60,11 +60,16 @@ struct NearbyView: View {
             .navigationDestination(for: NavTarget.self) { $0.destination }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { reachabilityBadge }
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink { StationExplorerView(startNearMe: true) } label: {
+                        Label(ProCopy.text("Find amenities", "امکانات ایستگاه‌ها", lang), systemImage: "line.3.horizontal.decrease.circle")
+                    }
+                }
             }
             .sheet(item: $activeSheet, onDismiss: { selected = nil }) { sheet in
                 switch sheet {
                 case .detail(let id):
-                    NavigationStack { StationDetailView(stationID: id) }
+                    NavigationStack { StationDetailView(stationID: id).navigationDestination(for: NavTarget.self) { $0.destination } }
                         .presentationDetents([.medium, .large])
                 case .plan(let id):
                     JourneyPlannerView(presetOrigin: id)
@@ -84,12 +89,12 @@ struct NearbyView: View {
         case .myLocation:
             location.startTracking()
             // Live-follow the user; falls back to Tehran until a fix arrives.
-            cameraPosition = .userLocation(fallback: .region(Self.tehranRegion))
+            cameraPosition = .userLocation(fallback: .region(networkRegion))
         case .exploreMap:
             // Freeze to a pannable region so the crosshair can explore freely.
             let center = mapCenter.map {
                 CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
-            } ?? Self.tehranRegion.center
+            } ?? networkRegion.center
             cameraPosition = .region(MKCoordinateRegion(
                 center: center,
                 span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
@@ -208,10 +213,15 @@ struct NearbyView: View {
         .labelStyle(.titleAndIcon)
     }
 
-    private static let tehranRegion = MKCoordinateRegion(
-        center: CLLocationCoordinate2D(latitude: 35.7, longitude: 51.4),
-        span: MKCoordinateSpan(latitudeDelta: 0.25, longitudeDelta: 0.25)
-    )
+    private var networkRegion: MKCoordinateRegion {
+        let stations = model.network.serviceStations
+        let latitudes = stations.map { $0.coordinate.latitude }
+        let longitudes = stations.map { $0.coordinate.longitude }
+        let minLat = latitudes.min() ?? 35.6, maxLat = latitudes.max() ?? 35.8
+        let minLon = longitudes.min() ?? 51.3, maxLon = longitudes.max() ?? 51.5
+        return MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
+                                  span: MKCoordinateSpan(latitudeDelta: max(0.05, (maxLat - minLat) * 1.2), longitudeDelta: max(0.05, (maxLon - minLon) * 1.2)))
+    }
 }
 
 private struct NearbyRow: View {

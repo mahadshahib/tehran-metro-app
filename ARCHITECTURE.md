@@ -5,21 +5,13 @@ daily-driver commuter app. Clean three-layer separation with the domain layer
 kept free of any Apple UI frameworks so the routing engine and data logic are
 unit-testable in isolation.
 
-```
-┌──────────────────────────────────────────────────────────────┐
-│ Presentation (App/Sources)                                     │
-│   SwiftUI views + @Observable view models (MVVM)               │
-│   DesignSystem · Localization · Persistence (SwiftData)        │
-└───────────────▲───────────────────────────▲──────────────────┘
-                │ depends on                 │ depends on
-┌───────────────┴───────────┐   ┌────────────┴───────────────────┐
-│ MetroData (SPM)            │   │ MetroDomain (SPM)               │
-│   StationDTO + decoder     │──▶│   Station, Line, Coordinate     │
-│   MetroDataLoader          │   │   MetroNetwork (graph)          │
-│   LineBuilder              │   │   RoutingEngine (Dijkstra)      │
-│   bundles stations.json    │   │   PersianNormalizer, estimates  │
-└────────────────────────────┘   └─────────────────────────────────┘
-        knows the file format          pure Swift, framework-free
+```mermaid
+flowchart TD
+  App["SwiftUI app"] --> Domain["MetroDomain"]
+  App --> Data["MetroData"]
+  App --> Commerce["MetroCommerce"]
+  Data --> Domain
+  Commerce --> SibApp["SibApp API"]
 ```
 
 ## Layers
@@ -28,11 +20,12 @@ unit-testable in isolation.
 - **Models**: `Station`, `Line`, `Coordinate`, `Facilities`, `AppLanguage`.
 - **`MetroNetwork`**: immutable graph container; search + nearest-station queries.
 - **`RoutingEngine`**: line-aware Dijkstra over `(station, line)` states with a
-  transfer penalty; two modes (`fewestTransfers`, `fewestStops`); produces
+  transfer penalty; three modes (`fewestTransfers`, `fewestStops`, `fastestEstimated`); produces
   `Route` → `RouteLeg`s with "board line X toward terminal Y" directions.
 - **`PersianNormalizer`**: yeh/kaf normalization, ZWNJ, digits, diacritics.
 - **`TravelEstimate`**: assumption-based time (no timetable exists), clearly
-  flagged approximate.
+  flagged approximate. `RouteTiming` stores per-network timing assumptions. `JourneyPlan`
+  composes independent rides around a stopover; `TripSession` validates and serializes progress.
 
 ### Data — `Packages/MetroData` (knows the JSON shape; nothing above it does)
 - **`StationDTO`**: `Decodable` mirror of the raw file (string coords, `disabled`,
@@ -50,12 +43,26 @@ unit-testable in isolation.
 - `Localization`: bilingual `Loc` strings + locale-aware `Numerals`.
 - `Persistence`: SwiftData models (`FavoriteStation`, `SavedRoute`,
   `RecentStation`) + `UserDataStore`.
-- `Features`: Lines, SchematicMap, Journey, Nearby, Settings, Favorites.
+- `Features`: Lines, SchematicMap, Journey, Nearby, Settings, Favorites, Places, Trips,
+  Networks and Export. Trip snapshots/places use local preferences; station bookmarks and
+  saved journeys use SwiftData. Existing data migration is exercised by the native test script.
+- `TransitLibrary`: bounded JSON downloads/imports, validated city packs, offline storage,
+  source attribution, export and rollback. OSM conversion preserves explicit direction and stop areas.
+- `DepartureReminders`: system-scheduled local notifications; taps open a validated journey link.
+- `JourneyPDF`: a bilingual, paginated itinerary rendered locally using UIKit.
+
+### Commerce — `Packages/MetroCommerce`
+- Direct SibApp requests using the documented Secret-Key header. No Metro backend.
+- Phone-based purchase lookup with pagination; application/package checks; validate and
+  subscription endpoints; cache only the returned expiry. Network errors never become
+  a fabricated "no subscription" result. Keychain holds the phone and validated cache.
+- The token comes from a Git-ignored Xcode configuration. See `SIBAPP_SETUP.md`.
 
 ## Key decisions
 - **Offline-first**: all core features (browse, search, schematic map, routing)
   run with zero network. Only the external-maps handoff (Neshan → Apple → Google)
-  and live MapKit tiles use the network.
+  and MapKit tiles use the network. SibApp checks and optional data downloads also require a
+  connection; downloaded network packs and validated, unexpired access remain usable offline.
 - **Per-app language override** independent of the system language; numerals and
   calendars go through locale-aware system formatters.
 - **Color is data-driven** (read from each station's `colors` array) and always
@@ -65,14 +72,13 @@ unit-testable in isolation.
 
 ## Project generation & CI
 - The Xcode project is generated from `project.yml` via **XcodeGen** (no fragile
-  `.pbxproj` in git). The two SPM packages are referenced as local packages.
+  `.pbxproj` in git). The three SPM packages are referenced as local packages.
 - **GitHub Actions** (`.github/workflows/ios-ci.yml`):
-  - `package-tests`: `swift test` for `MetroDomain` and `MetroData`, plus a check
-    that the bundled data matches `data/stations.json`.
+  - `package-tests`: `swift test` for `MetroDomain`, `MetroData` and `MetroCommerce`, plus a check
+    that the bundled data matches `data/stations.json`, along with native app-state/migration checks.
   - `ios-build`: `xcodegen generate` then `xcodebuild` for the iOS Simulator.
 
 ## Testing
 - Routing (synthetic network + several known real routes incl. multi-transfer),
   data decoding (150 stations, connectivity, symmetry, line/color consistency),
   Persian search normalization, and numeral formatting.
-```

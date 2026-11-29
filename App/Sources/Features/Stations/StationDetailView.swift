@@ -8,7 +8,9 @@ struct StationDetailView: View {
     @Environment(\.modelContext) private var context
     let stationID: StationID
 
+    @Environment(PlacesStore.self) private var places
     @State private var isFavorite = false
+    @State private var placeMessage: String?
 
     private var station: Station? { model.station(stationID) }
 
@@ -100,10 +102,26 @@ struct StationDetailView: View {
 
     private func actionSection(_ station: Station) -> some View {
         Section {
+            if station.isInService {
             NavigationLink {
                 JourneyPlannerView(presetOrigin: stationID)
             } label: {
                 Label(Loc.findRoute.string(for: settings.language), systemImage: "figure.walk")
+            }
+            NavigationLink { JourneyPlannerView(presetDestination: stationID) } label: {
+                Label(ProCopy.text("Plan a journey here", "مسیریابی به این ایستگاه", settings.language), systemImage: "flag.fill")
+            }
+            Button {
+                places.set(stationID, as: .home)
+                placeMessage = ProCopy.text("Home station updated", "ایستگاه خانه ذخیره شد", settings.language)
+                Haptics.success()
+            } label: { Label(ProCopy.text("Set as Home station", "انتخاب به‌عنوان ایستگاه خانه", settings.language), systemImage: "house") }
+            Button {
+                places.set(stationID, as: .work)
+                placeMessage = ProCopy.text("Work station updated", "ایستگاه محل کار ذخیره شد", settings.language)
+                Haptics.success()
+            } label: { Label(ProCopy.text("Set as Work station", "انتخاب به‌عنوان ایستگاه محل کار", settings.language), systemImage: "briefcase") }
+            if let placeMessage { Label(placeMessage, systemImage: "checkmark.circle.fill").font(.app(.caption)).foregroundStyle(.green) }
             }
             Button {
                 ExternalMaps.openDirections(to: station, name: settings.stationName(station))

@@ -36,10 +36,20 @@ enum UserDataStore {
         pruneRecents(context: context)
     }
 
-    static func saveRoute(origin: String, destination: String, context: ModelContext) {
-        let route = SavedRoute(originID: origin, destinationID: destination)
-        context.insert(route)   // @Attribute(.unique) upserts on the composite id
-        try? context.save()
+    @discardableResult
+    static func saveRoute(origin: String, destination: String, via: String? = nil, stopoverMinutes: Int = 0, context: ModelContext) -> Bool {
+        let id = "\(origin)->\(destination)" + (via.map { " via " + $0 } ?? "")
+        let descriptor = FetchDescriptor<SavedRoute>(predicate: #Predicate { $0.id == id })
+        do {
+            if let route = try context.fetch(descriptor).first {
+                route.savedAt = .now
+                route.stopoverMinutes = stopoverMinutes
+            } else {
+                context.insert(SavedRoute(originID: origin, destinationID: destination, viaID: via, stopoverMinutes: stopoverMinutes))
+            }
+            try context.save()
+            return true
+        } catch { return false }
     }
 
     static func delete<T: PersistentModel>(_ object: T, context: ModelContext) {

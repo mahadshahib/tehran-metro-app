@@ -136,16 +136,6 @@ enum Loc {
     static let nameFarsi = LocalizedText(en: "Persian", fa: "فارسی")
     static let about = LocalizedText(en: "About", fa: "درباره")
     static let howToUse = LocalizedText(en: "How to use", fa: "راهنمای استفاده")
-
-    // CheetahTeam credit + promoted apps
-    static let moreFromCheetah = LocalizedText(en: "More from CheetahTeam", fa: "بیشتر از تیم چیتا")
-    static let madeByCheetah = LocalizedText(en: "Made with care by CheetahTeam", fa: "ساخته‌شده با علاقه توسط تیم چیتا")
-    static let getApp = LocalizedText(en: "Get", fa: "دریافت")
-    static let muviName = LocalizedText(en: "Muvi", fa: "مووی")
-    static let muviTagline = LocalizedText(en: "Movies & TV — streaming", fa: "پخش آنلاین فیلم و سریال")
-    static let cheetahName = LocalizedText(en: "Cheetah Download Manager", fa: "دانلود منیجر چیتا")
-    static let cheetahTagline = LocalizedText(en: "Background, multi-part downloads", fa: "دانلود چندبخشی در پس‌زمینه")
-
     // Onboarding
     static let onboardWelcomeTitle = LocalizedText(en: "Metro Hamrah", fa: "مترو همراه")
     static let onboardWelcomeBody = LocalizedText(

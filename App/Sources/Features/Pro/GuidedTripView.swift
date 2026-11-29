@@ -1,0 +1,140 @@
+import SwiftUI
+import MetroDomain
+
+struct GuidedTripView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppSettings.self) private var settings
+    @Environment(SubscriptionStore.self) private var subscription
+    @Environment(TripStore.self) private var trips
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmEnd = false
+    @State private var showStops = false
+    @State private var showMap = false
+    private var lang: AppLanguage { settings.language }
+    private func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
+    private func name(_ id: StationID) -> String { model.station(id).map { settings.stationName($0) } ?? id }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                if let session = trips.active { content(session).padding(20) }
+            }.background(Color(.systemGroupedBackground))
+                .navigationTitle(t("Your journey", "سفر شما")).navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button(t("Minimize", "کوچک‌کردن")) { dismiss() } }
+                    ToolbarItem(placement: .topBarTrailing) { Button(t("End", "پایان")) { confirmEnd = true } }
+                }
+                .confirmationDialog(t("End this guided trip?", "سفر همراه پایان یابد؟"), isPresented: $confirmEnd, titleVisibility: .visible) {
+                    if trips.active?.isAtDestination == true {
+                        Button(t("Finish and save trip", "پایان و ثبت سفر")) { trips.finish() }
+                    }
+                    Button(t("Discard this trip", "حذف سفر در حال انجام"), role: .destructive) { trips.discard() }
+                    Button(t("Keep travelling", "ادامه سفر"), role: .cancel) {}
+                }
+                .sheet(isPresented: $showMap) { if let plan = trips.active?.plan { JourneyMapView(plan: plan) } }
+                .onChange(of: subscription.isPro) { _, active in if !active { dismiss() } }
+                .onChange(of: trips.active) { _, _ in announceCurrent() }
+                .onAppear { if !subscription.isPro { dismiss() } else { announceCurrent() } }
+                .onDisappear { trips.silence() }
+        }
+    }
+
+    private func content(_ session: TripSession) -> some View {
+        @Bindable var trips = trips
+        let stop = session.stop
+        return VStack(spacing: 24) {
+            HStack {
+                Text(name(session.plan.origin) + lang.arrow + name(session.plan.destination)).font(.app(.subheadline, weight: .semibold)).lineLimit(2)
+                Spacer()
+                if session.plan.rides.count > 1 {
+                    Text(t("Part ", "بخش ") + Numerals.string(session.rideIndex + 1, language: lang) + "/" + Numerals.string(session.plan.rides.count, language: lang)).font(.app(.caption))
+                }
+            }
+            VStack(spacing: 16) {
+                Image(systemName: session.isAtDestination ? "checkmark.circle.fill" : session.isAtRideEnd ? "cup.and.saucer.fill" : "tram.fill")
+                    .font(.system(size: 48)).foregroundStyle(session.isAtDestination ? .green : Color(hex: model.line(stop.line)?.colorHex ?? "#247566"))
+                Text(session.isAtDestination ? t("You have arrived", "به مقصد رسیدید") : session.isAtRideEnd ? t("Your stopover", "توقف بین راه") : t("Current station", "ایستگاه فعلی"))
+                    .font(.app(.subheadline)).foregroundStyle(.secondary)
+                Text(name(stop.stationID)).font(.app(.largeTitle, weight: .bold)).multilineTextAlignment(.center)
+                if let line = stop.transferTo {
+                    Label(t("Change to ", "تعویض به ") + Loc.lineName(line, language: lang), systemImage: "arrow.triangle.swap")
+                        .font(.app(.headline)).foregroundStyle(.orange)
+                    if let nextLeg = session.ride.legs.first(where: { $0.line == line && $0.from == stop.stationID }) {
+                        Text(Loc.toward.string(for: lang) + " " + name(nextLeg.towardTerminal)).font(.app(.subheadline))
+                    }
+                }
+                ProgressView(value: Double(session.completedStops), total: Double(max(1, session.plan.totalStops))).tint(.accentColor)
+                Text(t("Stops remaining: ", "ایستگاه باقی‌مانده: ") + Numerals.string(session.remainingStops, language: lang))
+                    .font(.app(.subheadline)).foregroundStyle(.secondary)
+                if !session.isAtDestination {
+                    Text("≈ " + Numerals.minutes(Int(session.plan.remainingSeconds(rideIndex: session.rideIndex, stopIndex: session.stopIndex) / 60), language: lang))
+                        .font(.app(.title3, weight: .semibold))
+                    Text(t("Remaining travel estimate", "زمان تقریبی باقی‌مانده")).font(.app(.caption)).foregroundStyle(.secondary)
+                }
+            }.padding(24).frame(maxWidth: .infinity).background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 28))
+            if session.isAtDestination {
+                Button { trips.finish(); Haptics.success() } label: {
+                    Label(t("Finish and save journey", "پایان و ثبت سفر"), systemImage: "checkmark.seal.fill").frame(maxWidth: .infinity).padding(.vertical, 12)
+                }.buttonStyle(.borderedProminent)
+            } else {
+                nextStep(session)
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { trips.advance() }
+                    if trips.active?.isAtDestination == true { Haptics.success() } else { Haptics.selection() }
+                } label: {
+                    Label(session.isAtRideEnd ? t("Continue after stopover", "ادامه مسیر پس از توقف") : t("Reached next station", "به ایستگاه بعدی رسیدم"), systemImage: session.isAtRideEnd ? "play.fill" : "checkmark")
+                        .font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 12)
+                }.buttonStyle(.borderedProminent).accessibilityIdentifier("trip.nextStop")
+            }
+            if session.completedStops > 0 || session.rideIndex > 0 {
+                Button(t("Go back one step", "بازگشت به مرحله قبل")) { trips.goBack(); Haptics.selection() }.font(.app(.subheadline))
+            }
+            Button { showMap = true } label: { Label(t("Journey map", "نقشه سفر"), systemImage: "map.fill").frame(maxWidth: .infinity) }.buttonStyle(.bordered)
+            VStack(spacing: 14) {
+                Toggle(isOn: $trips.voiceEnabled) {
+                    Label(t("Spoken guidance", "راهنمای صوتی"), systemImage: "speaker.wave.2.fill")
+                }.font(.app(.subheadline)).onChange(of: trips.voiceEnabled) { _, enabled in if enabled { announceCurrent() } }
+                Text(t("Uses system voices available on your device. Prompts play while the trip screen is open.", "از صداهای موجود در دستگاه استفاده می‌کند. راهنما هنگام باز بودن صفحه سفر پخش می‌شود."))
+                    .font(.app(.caption)).foregroundStyle(.secondary)
+                DisclosureGroup(t("All stops on this ride", "همه ایستگاه‌های این بخش"), isExpanded: $showStops) {
+                    ForEach(session.ride.journeyStops) { item in
+                        HStack {
+                            Image(systemName: item.id < session.stopIndex ? "checkmark.circle.fill" : item.id == session.stopIndex ? "location.circle.fill" : "circle")
+                                .foregroundStyle(item.id <= session.stopIndex ? Color.accentColor : .secondary)
+                            Text(name(item.stationID)).font(.app(.subheadline))
+                            Spacer()
+                            if item.transferTo != nil { Image(systemName: "arrow.triangle.swap").foregroundStyle(.orange) }
+                        }.padding(.vertical, 6)
+                    }
+                }.font(.app(.subheadline))
+            }.metroCard()
+            Label(t("Manual progress · Saved automatically · Offline", "پیشرفت دستی · ذخیره خودکار · آفلاین"), systemImage: "hand.tap")
+                .font(.app(.caption)).foregroundStyle(.secondary)
+            Text(t("Confirm each stop yourself. You can minimize this screen or close the app and resume later. No background or GPS arrival alerts are sent.", "رسیدن به هر ایستگاه را خودتان تأیید کنید. می‌توانید صفحه را کوچک کنید یا برنامه را ببندید و بعداً ادامه دهید. اعلان رسیدن بر اساس GPS یا در پس‌زمینه ارسال نمی‌شود."))
+                .font(.app(.footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+    }
+    @ViewBuilder private func nextStep(_ session: TripSession) -> some View {
+        if session.isAtRideEnd {
+            Text(t("Planned stopover: ", "توقف برنامه‌ریزی‌شده: ") + Numerals.minutes(session.plan.stopoverMinutes, language: lang)).font(.app(.subheadline))
+            if let leg = session.plan.rides.dropFirst(session.rideIndex + 1).first?.legs.first {
+                HStack { LineBadge(lineID: leg.line); Text(Loc.toward.string(for: lang) + " " + name(leg.towardTerminal)).font(.app(.subheadline)) }
+            }
+        } else if let next = session.ride.journeyStops.dropFirst(session.stopIndex + 1).first {
+            VStack(spacing: 6) {
+                Text(t("Next station", "ایستگاه بعدی")).font(.app(.caption)).foregroundStyle(.secondary)
+                Text(name(next.stationID)).font(.app(.title2, weight: .semibold))
+                if next.transferTo != nil { Text(t("Transfer at the next stop", "تعویض خط در ایستگاه بعدی")).font(.app(.subheadline)).foregroundStyle(.orange) }
+            }
+        }
+    }
+    private func announceCurrent() {
+        guard let session = trips.active else { return }
+        var text = name(session.stop.stationID)
+        if session.isAtDestination { text += ". " + t("You have arrived at your destination.", "به مقصد رسیدید.") }
+        else if let line = session.stop.transferTo { text += ". " + t("Change to ", "تعویض به ") + Loc.lineName(line, language: lang) }
+        else if session.isAtRideEnd { text += ". " + t("Your planned stopover.", "محل توقف بین راه.") }
+        else if let next = session.ride.journeyStops.dropFirst(session.stopIndex + 1).first { text += ". " + t("Next station: ", "ایستگاه بعدی: ") + name(next.stationID) }
+        trips.speak(text, language: lang)
+    }
+}

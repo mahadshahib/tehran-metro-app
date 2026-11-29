@@ -9,11 +9,15 @@ final class JourneyViewModel {
     var originID: StationID?
     var destinationID: StationID?
     var mode: RouteMode = .fewestTransfers
-    var route: Route?
+    var excludedLines: Set<LineID> = []
+    var viaID: StationID?
+    var stopoverMinutes = 15
+    var itinerary: JourneyPlan?
+    var route: Route? { itinerary?.rides.first }
     var errorMessage: String?
 
-    private let engine: RoutingEngine
-    private let language: AppLanguage
+    private var engine: RoutingEngine
+    var language: AppLanguage
 
     init(engine: RoutingEngine, language: AppLanguage, origin: StationID? = nil, destination: StationID? = nil) {
         self.engine = engine
@@ -24,6 +28,8 @@ final class JourneyViewModel {
 
     var canPlan: Bool { originID != nil && destinationID != nil }
 
+    func updateEngine(_ engine: RoutingEngine) { self.engine = engine; plan() }
+
     func swap() {
         let o = originID
         originID = destinationID
@@ -31,12 +37,22 @@ final class JourneyViewModel {
         plan()
     }
 
+    func clear() {
+        originID = nil
+        destinationID = nil
+        excludedLines = []
+        viaID = nil
+        stopoverMinutes = 15
+        itinerary = nil
+        errorMessage = nil
+    }
+
     func plan() {
         errorMessage = nil
-        route = nil
+        itinerary = nil
         guard let origin = originID, let destination = destinationID else { return }
         do {
-            route = try engine.route(from: origin, to: destination, mode: mode)
+            itinerary = try engine.plan(from: origin, to: destination, via: viaID, stopoverMinutes: stopoverMinutes, mode: mode, excludingLines: excludedLines)
         } catch let error as RoutingEngine.RoutingError {
             errorMessage = message(for: error)
         } catch {

@@ -135,7 +135,7 @@ struct RouteResultView: View {
             }
             Spacer()
         }
-        .frame(height: rowHeight)
+        .frame(minHeight: rowHeight)
     }
 
     private var arriveRow: some View {

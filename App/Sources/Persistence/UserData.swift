@@ -20,9 +20,14 @@ final class SavedRoute {
     var originID: String
     var destinationID: String
     var savedAt: Date
+    var viaID: String? = nil
+    var stopoverMinutes: Int = 0
+    var customName: String? = nil
 
-    init(originID: String, destinationID: String, savedAt: Date = .now) {
-        self.id = "\(originID)->\(destinationID)"
+    init(originID: String, destinationID: String, viaID: String? = nil, stopoverMinutes: Int = 0, savedAt: Date = .now) {
+        self.id = "\(originID)->\(destinationID)" + (viaID.map { " via " + $0 } ?? "")
+        self.viaID = viaID
+        self.stopoverMinutes = stopoverMinutes
         self.originID = originID
         self.destinationID = destinationID
         self.savedAt = savedAt

@@ -7,6 +7,10 @@ struct FavoritesView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.modelContext) private var context
 
+    @State private var renaming: SavedRoute?
+    @State private var routeName = ""
+    @State private var renameError = false
+
     @Query(sort: \FavoriteStation.addedAt, order: .reverse) private var favorites: [FavoriteStation]
     @Query(sort: \SavedRoute.savedAt, order: .reverse) private var savedRoutes: [SavedRoute]
 
@@ -37,13 +41,22 @@ struct FavoritesView: View {
                 ForEach(savedRoutes) { route in
                     if let origin = model.station(route.originID), let dest = model.station(route.destinationID) {
                         NavigationLink {
-                            JourneyPlannerView(presetOrigin: route.originID, presetDestination: route.destinationID)
+                            JourneyPlannerView(presetOrigin: route.originID, presetDestination: route.destinationID, presetVia: route.viaID, presetStopoverMinutes: route.stopoverMinutes)
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("\(settings.stationName(origin)) → \(settings.stationName(dest))")
+                                Text(route.customName ?? "\(settings.stationName(origin))\(lang.arrow)\(settings.stationName(dest))")
                                     .font(.app(.body, weight: .medium))
+                                if let via = route.viaID.flatMap({ model.station($0) }) {
+                                    Text(ProCopy.text("Via ", "توقف در ", lang) + settings.stationName(via))
+                                        .font(.app(.caption)).foregroundStyle(.secondary)
+                                }
                                 Text(Loc.tabJourney.string(for: lang))
                                     .font(.app(.caption)).foregroundStyle(.secondary)
+                            }
+                        }
+                        .contextMenu {
+                            Button(ProCopy.text("Rename journey", "تغییر نام سفر", lang), systemImage: "pencil") {
+                                routeName = route.customName ?? ""; renaming = route
                             }
                         }
                     }
@@ -52,6 +65,19 @@ struct FavoritesView: View {
                     for index in indexSet { UserDataStore.delete(savedRoutes[index], context: context) }
                 }
             }
+        }
+        .alert(ProCopy.text("Rename journey", "تغییر نام سفر", lang), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField(ProCopy.text("Journey name", "نام سفر", lang), text: $routeName)
+            Button(ProCopy.text("Save", "ذخیره", lang)) {
+                let name = String(routeName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+                renaming?.customName = name.isEmpty ? nil : name
+                do { try context.save() } catch { renameError = true }
+                renaming = nil
+            }
+            Button(Loc.cancel.string(for: lang), role: .cancel) { renaming = nil }
+        } message: { Text(ProCopy.text("Leave blank to use station names.", "برای استفاده از نام ایستگاه‌ها، خالی بگذارید.", lang)) }
+        .alert(ProCopy.text("Could not save the name", "نام ذخیره نشد", lang), isPresented: $renameError) {
+            Button(ProCopy.text("OK", "باشه", lang), role: .cancel) {}
         }
         .navigationTitle(Loc.favorites.string(for: lang))
         .navigationDestination(for: NavTarget.self) { $0.destination }

@@ -11,9 +11,11 @@ import Foundation
 /// Out-of-service (`disabled`) stations are excluded from routing.
 public struct RoutingEngine: Sendable {
     private let network: MetroNetwork
+    private let timing: RouteTiming
 
-    public init(network: MetroNetwork) {
+    public init(network: MetroNetwork, timing: RouteTiming = RouteTiming()) {
         self.network = network
+        self.timing = RouteTiming(secondsPerStop: timing.secondsPerStop, secondsPerTransfer: timing.secondsPerTransfer)
     }
 
     public enum RoutingError: Error, Equatable, Sendable {
@@ -31,7 +33,7 @@ public struct RoutingEngine: Sendable {
     // MARK: - Public API
 
     /// Plan a route from `origin` to `destination` under the given mode.
-    public func route(from origin: StationID, to destination: StationID, mode: RouteMode) throws -> Route {
+    public func route(from origin: StationID, to destination: StationID, mode: RouteMode, excludingLines: Set<LineID> = []) throws -> Route {
         guard let originStation = network.station(origin) else { throw RoutingError.unknownStation(origin) }
         guard let destStation = network.station(destination) else { throw RoutingError.unknownStation(destination) }
         guard origin != destination else { throw RoutingError.sameStation }
@@ -45,7 +47,7 @@ public struct RoutingEngine: Sendable {
         var heap = MinHeap<State>()
 
         // Boarding any line the origin serves is free (no initial transfer cost).
-        for line in originStation.lines {
+        for line in originStation.lines where !excludingLines.contains(line) {
             let s = State(station: origin, line: line)
             dist[s] = 0
             heap.push(s, priority: 0)
@@ -75,7 +77,7 @@ public struct RoutingEngine: Sendable {
 
             // Transfer edges: change line at the same (interchange) station.
             if station.lines.count > 1 {
-                for otherLine in station.lines where otherLine != current.line {
+                for otherLine in station.lines where otherLine != current.line && !excludingLines.contains(otherLine) {
                     relax(
                         to: State(station: current.station, line: otherLine),
                         weight: transferWeight,
@@ -91,7 +93,7 @@ public struct RoutingEngine: Sendable {
         return buildRoute(origin: origin, destination: destination, path: path, mode: mode)
     }
 
-    /// Plan both supported modes; returns whichever are computable.
+    /// Plan all supported modes; returns whichever are computable.
     public func routes(from origin: StationID, to destination: StationID) -> [Route] {
         RouteMode.allCases.compactMap { try? route(from: origin, to: destination, mode: $0) }
     }
@@ -100,6 +102,8 @@ public struct RoutingEngine: Sendable {
 
     private func weights(for mode: RouteMode) -> (ride: Double, transfer: Double) {
         switch mode {
+        case .fastestEstimated:
+            return (timing.secondsPerStop, max(0.001, timing.secondsPerTransfer))
         case .fewestStops:
             // Stops dominate; transfers act only as a near-zero tiebreak.
             return (1.0, 0.001)
@@ -173,7 +177,7 @@ public struct RoutingEngine: Sendable {
         }
         closeLeg()
 
-        return Route(origin: origin, destination: destination, legs: legs, mode: mode)
+        return Route(origin: origin, destination: destination, legs: legs, mode: mode, timing: timing)
     }
 
     /// Determine which terminal the train heads toward for a leg, using

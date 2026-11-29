@@ -23,6 +23,10 @@ final class AppSettings {
         didSet { defaults.set(hasCompletedOnboarding, forKey: Keys.onboarding) }
     }
 
+    var preferredRouteMode: RouteMode {
+        didSet { defaults.set(preferredRouteMode.rawValue, forKey: "settings.routeMode") }
+    }
+
     private let defaults: UserDefaults
 
     private enum Keys {
@@ -34,6 +38,7 @@ final class AppSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        self.preferredRouteMode = defaults.string(forKey: "settings.routeMode").flatMap(RouteMode.init) ?? .fewestTransfers
         // Default language follows the system on first launch, then is sticky.
         if let raw = defaults.string(forKey: Keys.language), let lang = AppLanguage(rawValue: raw) {
             self.language = lang

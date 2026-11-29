@@ -10,6 +10,17 @@ struct LinesView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    NavigationLink { StationExplorerView() } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "magnifyingglass.circle.fill").font(.largeTitle).foregroundStyle(.tint)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(ProCopy.text("Find the station you need", "ایستگاه موردنیازتان را پیدا کنید", settings.language)).font(.app(.headline))
+                                Text(ProCopy.text("Filter by line, elevator, restroom, ATM and more", "فیلتر بر اساس خط، آسانسور، سرویس بهداشتی و بیشتر", settings.language)).font(.app(.caption)).foregroundStyle(.secondary)
+                            }
+                        }.padding(.vertical, 8)
+                    }
+                }
                 if searchText.isEmpty {
                     Section(header: SectionHeaderLabel(Loc.lines.string(for: settings.language))) {
                         ForEach(model.network.sortedLines) { line in

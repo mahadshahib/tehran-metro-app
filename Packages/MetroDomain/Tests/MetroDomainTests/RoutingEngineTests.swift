@@ -65,6 +65,41 @@ final class RoutingEngineTests: XCTestCase {
         }
     }
 
+    func testAvoidedLineIsNeverBoardedOrUsedAsTransfer() throws {
+        let engine = RoutingEngine(network: SyntheticNetwork.make())
+        let route = try engine.route(from: "A", to: "E", mode: .fewestTransfers, excludingLines: [1])
+        XCTAssertEqual(route.legs.map(\.line), [2, 3])
+        XCTAssertFalse(route.legs.contains { $0.line == 1 })
+        let reverse = try engine.route(from: "E", to: "A", mode: .fewestStops, excludingLines: [3])
+        XCTAssertEqual(reverse.legs.map(\.line), [1])
+    }
+
+    func testAvoidingAllOriginLinesReturnsNoRoute() {
+        let engine = RoutingEngine(network: SyntheticNetwork.make())
+        XCTAssertThrowsError(try engine.route(from: "A", to: "E", mode: .fewestStops, excludingLines: [1, 2])) { error in
+            XCTAssertEqual(error as? RoutingEngine.RoutingError, .noRouteFound)
+        }
+    }
+
+    func testQuickestEstimateBalancesTransfersAgainstStops() throws {
+        let network = SyntheticNetwork.make()
+        let standard = try RoutingEngine(network: network).route(from: "A", to: "E", mode: .fastestEstimated)
+        XCTAssertEqual(standard.totalStops, 4)
+        XCTAssertEqual(standard.transferCount, 0)
+        XCTAssertEqual(standard.estimate.totalMinutes, 8)
+        let quickTransfer = try RoutingEngine(network: network, timing: RouteTiming(secondsPerStop: 120, secondsPerTransfer: 30))
+            .route(from: "A", to: "E", mode: .fastestEstimated)
+        XCTAssertEqual(quickTransfer.totalStops, 3)
+        XCTAssertEqual(quickTransfer.transferCount, 1)
+        XCTAssertEqual(quickTransfer.estimate.totalSeconds, 390)
+        XCTAssertEqual(quickTransfer.journeyStops.last?.elapsedSeconds, quickTransfer.estimate.totalSeconds)
+    }
+    func testTimingAssumptionsAreBounded() {
+        let timing = RouteTiming(secondsPerStop: -.infinity, secondsPerTransfer: -100)
+        XCTAssertEqual(timing.secondsPerStop, 120)
+        XCTAssertEqual(timing.secondsPerTransfer, 0)
+    }
+
     func testTravelEstimateApproximate() throws {
         let engine = RoutingEngine(network: SyntheticNetwork.make())
         let route = try engine.route(from: "A", to: "E", mode: .fewestStops)

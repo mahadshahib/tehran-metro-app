@@ -4,15 +4,13 @@ import UIKit
 
 /// Resolves the Persian font family to use and maps weights to **real, existing
 /// face names**, so SwiftUI never silently falls back to the system font for a
-/// missing weight. Auto-discovers IRANSans / IRANYekan if present, else uses the
-/// bundled Vazirmatn.
+/// missing weight. Uses the bundled Yekan Bakh.
 enum AppFont {
     struct Face { let regular: String; let medium: String; let bold: String }
 
     /// Family-name fragments to look for, in priority order.
     private static let preferred = [
-        "iransansx", "iranyekanx", "iransans", "iranyekan",
-        "vazirmatn", "vazir", "shabnam", "sahel"
+        "yekan bakh", "iransansx", "iranyekanx", "iransans", "iranyekan"
     ]
 
     private(set) static var face: Face?

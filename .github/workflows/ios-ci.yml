@@ -26,11 +26,17 @@ jobs:
       - name: Show Swift version
         run: swift --version
 
+      - name: Test MetroCommerce
+        run: swift test --package-path Packages/MetroCommerce
+
       - name: Test MetroDomain
         run: swift test --package-path Packages/MetroDomain
 
       - name: Test MetroData
         run: swift test --package-path Packages/MetroData
+
+      - name: Verify persistent app state and data migration
+        run: ./scripts/check-app-state.sh
 
   # Build the SwiftUI iOS app for the simulator (no signing required).
   ios-build:

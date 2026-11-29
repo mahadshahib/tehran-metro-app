@@ -15,13 +15,23 @@ struct SchematicMapView: View {
     @State private var pan: CGSize = .zero
     @State private var lastPan: CGSize = .zero
     @State private var selected: StationID?
+    @State private var selectedLine: LineID?
+    @State private var mapSize: CGSize = .zero
+    var plan: JourneyPlan? = nil
+    var embedded = false
+    private var routeStations: Set<StationID> { Set(plan?.rides.flatMap { $0.legs.flatMap(\.stations) } ?? []) }
 
     private let padding: CGFloat = 26
     // Built once and cached — rebuilding the projection every frame caused jank.
     @State private var layout: SchematicLayout?
 
     var body: some View {
-        NavigationStack {
+        Group {
+            if embedded { content } else { NavigationStack { content } }
+        }
+    }
+
+    private var content: some View {
             GeometryReader { geo in
                 let size = geo.size
                 ZStack(alignment: .bottom) {
@@ -46,33 +56,48 @@ struct SchematicMapView: View {
                     }
                     legend
                 }
-                .task { await buildLayoutIfNeeded() }
+                .task(id: plan) {
+                    mapSize = size
+                    await buildLayoutIfNeeded()
+                    if plan != nil { fitRoute(in: size) }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if model.activeNetwork?.license.contains("OpenStreetMap") == true {
+                    Link("© OpenStreetMap contributors · ODbL", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
+                        .font(.app(.caption2)).padding(6).frame(maxWidth: .infinity).background(.regularMaterial)
+                }
             }
             .ignoresSafeArea(edges: .bottom)
             .navigationTitle(Loc.tabMap.string(for: settings.language))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink { StationExplorerView() } label: { Image(systemName: "list.bullet") }
+                        .accessibilityLabel(ProCopy.text("Browse stations as a list", "نمایش فهرست ایستگاه‌ها", settings.language))
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        withAnimation(.spring(duration: 0.35)) { resetView() }
+                        withAnimation(.spring(duration: 0.35)) {
+                            if plan != nil { fitRoute(in: mapSize) } else { resetView(); selectedLine = nil }
+                        }
                     } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                     .accessibilityLabel(Loc.recenter.string(for: settings.language))
                 }
             }
             .sheet(item: Binding(get: { selected.map(Wrapped.init) }, set: { selected = $0?.id })) { w in
-                NavigationStack { StationDetailView(stationID: w.id) }
+                NavigationStack {
+                    StationDetailView(stationID: w.id)
+                        .navigationDestination(for: NavTarget.self) { $0.destination }
+                }
                     .presentationDetents([.medium, .large])
             }
-        }
     }
 
     /// Compute the (heavy) force-directed layout once, off the main thread.
     private func buildLayoutIfNeeded() async {
         guard layout == nil else { return }
-        let network = model.network
-        let computed = await Task.detached(priority: .userInitiated) {
-            SchematicLayout(network: network)
-        }.value
+        let computed = await model.schematicLayout()
         layout = computed
     }
 
@@ -94,13 +119,28 @@ struct SchematicMapView: View {
                 guard let p = layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
                 if started { path.addLine(to: p) } else { path.move(to: p); started = true }
             }
-            ctx.stroke(path, with: .color(Color(hex: poly.colorHex)),
+            let opacity = plan != nil ? 0.15 : (selectedLine == nil || selectedLine == poly.line ? 1.0 : 0.12)
+            ctx.stroke(path, with: .color(Color(hex: poly.colorHex).opacity(opacity)),
                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+        }
+
+        // Draw each actual ride over the dimmed network, preserving branch geometry.
+        for ride in plan?.rides ?? [] {
+            for leg in ride.legs {
+                var routePath = Path()
+                for (index, id) in leg.stations.enumerated() {
+                    guard let point = layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
+                    if index == 0 { routePath.move(to: point) } else { routePath.addLine(to: point) }
+                }
+                ctx.stroke(routePath, with: .color(Color(hex: leg.colorHex)), style: StrokeStyle(lineWidth: lineWidth + 2, lineCap: .round, lineJoin: .round))
+            }
         }
 
         // 2) Station nodes.
         for station in model.network.stations.values {
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
+            let isHighlighted = plan != nil ? routeStations.contains(station.id) : selectedLine.map { station.lines.contains($0) } ?? true
+            ctx.opacity = isHighlighted ? 1 : 0.18
             let interchange = station.isInterchange
             let r: CGFloat = interchange ? min(max(5 * zoom, 4.5), 9) : min(max(3 * zoom, 2.5), 6)
             let rect = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
@@ -112,12 +152,15 @@ struct SchematicMapView: View {
                        lineWidth: interchange ? 3 : 2.2)
         }
 
+        ctx.opacity = 1
         // 3) Labels — interchanges + terminals always; others when zoomed in.
         let showAll = zoom >= 2.2
         let terminals = Set(model.network.sortedLines.flatMap(\.terminals))
         for station in model.network.stations.values {
             let important = station.isInterchange || terminals.contains(station.id)
-            guard showAll || important else { continue }
+            if plan != nil && !routeStations.contains(station.id) { continue }
+            if let selectedLine, !station.lines.contains(selectedLine) { continue }
+            guard showAll || important || routeStations.contains(station.id) else { continue }
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
             guard p.x > -40, p.x < size.width + 40, p.y > 0, p.y < size.height else { continue }
             drawLabel(&ctx, text: settings.stationName(station), at: p,
@@ -144,6 +187,9 @@ struct SchematicMapView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: DS.Spacing.s) {
                 ForEach(model.network.sortedLines) { line in
+                    Button {
+                        if plan == nil { withAnimation { selectedLine = selectedLine == line.id ? nil : line.id } }
+                    } label: {
                     HStack(spacing: DS.Spacing.xs) {
                         Circle().fill(Color(hex: line.colorHex)).frame(width: 10, height: 10)
                         Text(Loc.lineName(line.id, language: settings.language))
@@ -152,6 +198,9 @@ struct SchematicMapView: View {
                     .padding(.horizontal, DS.Spacing.s)
                     .padding(.vertical, 6)
                     .background(.regularMaterial, in: Capsule())
+                    .overlay(Capsule().stroke(selectedLine == line.id ? Color.accentColor : .clear, lineWidth: 2))
+                    }.buttonStyle(.plain)
+                    .accessibilityAddTraits(selectedLine == line.id ? .isSelected : [])
                 }
             }
             .padding(.horizontal, DS.Spacing.l)
@@ -191,6 +240,18 @@ struct SchematicMapView: View {
                 lastPan = pan
             }
         }
+    }
+
+    private func fitRoute(in size: CGSize) {
+        guard let layout, !routeStations.isEmpty, size.width > 0, size.height > 0 else { resetView(); return }
+        let points = routeStations.compactMap { layout.screenPoint($0, in: size, zoom: 1, pan: .zero, padding: padding) }
+        guard let minX = points.map(\.x).min(), let maxX = points.map(\.x).max(),
+              let minY = points.map(\.y).min(), let maxY = points.map(\.y).max() else { return }
+        let fit = min(8, max(1, min((size.width - 80) / max(40, maxX - minX), (size.height - 120) / max(40, maxY - minY))))
+        zoom = fit; lastZoom = fit
+        pan = CGSize(width: (size.width / 2 - (minX + maxX) / 2) * fit,
+                     height: (size.height / 2 - (minY + maxY) / 2) * fit)
+        lastPan = pan
     }
 
     private func resetView() {

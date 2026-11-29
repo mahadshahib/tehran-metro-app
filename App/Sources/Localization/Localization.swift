@@ -52,6 +52,8 @@ enum Numerals {
 }
 
 extension AppLanguage {
+    /// "A → B" separator; an unmirrored → points back at the origin in right-to-left text.
+    var arrow: String { self == .farsi ? " ← " : " → " }
     var layoutDirection: LayoutDirection { isRTL ? .rightToLeft : .leftToRight }
     var swiftUILocale: Locale { Numerals.locale(for: self) }
 }

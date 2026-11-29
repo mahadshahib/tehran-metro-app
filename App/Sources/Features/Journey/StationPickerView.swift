@@ -9,6 +9,7 @@ struct StationPickerView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(LocationManager.self) private var location
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
 
     @Query(sort: \FavoriteStation.addedAt, order: .reverse) private var favorites: [FavoriteStation]
     @Query(sort: \RecentStation.visitedAt, order: .reverse) private var recents: [RecentStation]
@@ -29,7 +30,7 @@ struct StationPickerView: View {
                         ForEach(model.network.serviceStations) { row($0) }
                     }
                 } else {
-                    let results = model.network.search(searchText)
+                    let results = model.network.search(searchText).filter(\.isInService)
                     if results.isEmpty {
                         Text(Loc.noResults.string(for: settings.language)).foregroundStyle(.secondary)
                     }
@@ -67,7 +68,7 @@ struct StationPickerView: View {
 
     @ViewBuilder
     private func quickSection(_ titleText: LocalizedText, ids: [StationID]) -> some View {
-        let stations = ids.compactMap { model.station($0) }
+        let stations = ids.compactMap { model.station($0) }.filter(\.isInService)
         if !stations.isEmpty {
             Section(header: SectionHeaderLabel(titleText.string(for: settings.language))) {
                 ForEach(stations) { row($0) }
@@ -77,6 +78,7 @@ struct StationPickerView: View {
 
     private func row(_ station: Station) -> some View {
         Button {
+            UserDataStore.recordRecent(station.id, context: context)
             onSelect(station.id)
             dismiss()
         } label: {

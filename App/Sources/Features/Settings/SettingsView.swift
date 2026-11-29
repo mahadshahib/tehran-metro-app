@@ -3,6 +3,7 @@ import MetroDomain
 
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(SubscriptionStore.self) private var subscription
     @State private var showOnboarding = false
 
     var body: some View {
@@ -11,6 +12,47 @@ struct SettingsView: View {
         return NavigationStack {
             List {
                 Section {
+                    Button { subscription.showPaywall = true } label: {
+                        HStack(spacing: 14) {
+                            Image(systemName: "sparkles").font(.title2).foregroundStyle(subscription.isPro ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(ProCopy.text("Metro Pro", "مترو پرو", lang)).font(.app(.headline))
+                                Text(subscription.isPro
+                                     ? ProCopy.text("Your subscription is active", "اشتراک شما فعال است", lang)
+                                     : ProCopy.text("Live trip on your Lock Screen, route comparison and more", "سفر زنده روی صفحه قفل، مقایسه مسیرها و امکانات بیشتر", lang))
+                                    .font(.app(.caption)).opacity(subscription.isPro ? 0.6 : 0.85)
+                            }
+                            Spacer()
+                            if subscription.isPro {
+                                Image(systemName: "chevron.forward").foregroundStyle(.secondary)
+                            } else {
+                                Text(ProCopy.text("Upgrade", "ارتقا", lang)).font(.app(.subheadline, weight: .bold))
+                                    .foregroundStyle(Color(hex: "#123B38")).padding(.horizontal, 12).padding(.vertical, 6).background(.white, in: Capsule())
+                            }
+                        }.padding(.vertical, 8).foregroundStyle(subscription.isPro ? Color.primary : .white)
+                    }.buttonStyle(.plain)
+                    .listRowBackground(subscription.isPro ? nil : LinearGradient(colors: [Color(hex: "#0E302D"), Color(hex: "#247566"), Color(hex: "#3BA58C")], startPoint: .leading, endPoint: .trailing))
+                    #if DEBUG
+                    Toggle("Debug: force Pro", isOn: Binding(get: { subscription.debugForcePro }, set: { subscription.debugForcePro = $0 })).accessibilityIdentifier("debug.forcePro")
+                    #endif
+                }
+
+                Section {
+                    NavigationLink { NetworkLibraryView() } label: {
+                        Label(ProCopy.text("Cities & network updates", "شهرها و به‌روزرسانی شبکه", lang), systemImage: "square.stack.3d.up")
+                    }
+                    NavigationLink { MyPlacesView() } label: {
+                        Label(ProCopy.text("My places", "مکان‌های من", lang), systemImage: "house.and.flag")
+                    }
+                    NavigationLink { TimingSettingsView() } label: {
+                        Label(ProCopy.text("Travel time assumptions", "فرض‌های زمان سفر", lang), systemImage: "clock.badge.questionmark")
+                    }
+                    NavigationLink { DepartureRemindersView() } label: {
+                        Label(ProCopy.text("Departure reminders", "یادآوری حرکت", lang), systemImage: "bell.badge")
+                    }
+                    NavigationLink { TripHistoryView().tripPresentation() } label: {
+                        Label(ProCopy.text("My journeys", "سفرهای من", lang), systemImage: "clock.arrow.circlepath")
+                    }
                     NavigationLink {
                         FavoritesView()
                     } label: {
@@ -52,8 +94,6 @@ struct SettingsView: View {
                         .font(.app(.footnote)).foregroundStyle(.secondary)
                 }
 
-                // CheetahTeam credit + other apps — below everything.
-                CheetahPromoSection()
             }
             .navigationTitle(Loc.tabSettings.string(for: lang))
             .fullScreenCover(isPresented: $showOnboarding) {

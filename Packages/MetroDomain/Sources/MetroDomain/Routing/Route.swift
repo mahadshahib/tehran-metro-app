@@ -6,10 +6,12 @@ public enum RouteMode: String, Sendable, CaseIterable, Codable {
     case fewestTransfers
     /// Minimize total number of stops ridden.
     case fewestStops
+    /// Minimize travel time under the network's explicit timing assumptions.
+    case fastestEstimated
 }
 
 /// One leg of a journey: ride a single line from `from` to `to`.
-public struct RouteLeg: Hashable, Sendable, Identifiable {
+public struct RouteLeg: Hashable, Sendable, Identifiable, Codable {
     public let id: Int
     public let line: LineID
     public let colorHex: String
@@ -33,17 +35,19 @@ public struct RouteLeg: Hashable, Sendable, Identifiable {
 }
 
 /// A complete planned journey from origin to destination.
-public struct Route: Hashable, Sendable {
+public struct Route: Hashable, Sendable, Codable {
     public let origin: StationID
     public let destination: StationID
     public let legs: [RouteLeg]
     public let mode: RouteMode
+    public let timing: RouteTiming?
 
-    public init(origin: StationID, destination: StationID, legs: [RouteLeg], mode: RouteMode) {
+    public init(origin: StationID, destination: StationID, legs: [RouteLeg], mode: RouteMode, timing: RouteTiming? = nil) {
         self.origin = origin
         self.destination = destination
         self.legs = legs
         self.mode = mode
+        self.timing = timing
     }
 
     /// Total stops ridden across all legs.

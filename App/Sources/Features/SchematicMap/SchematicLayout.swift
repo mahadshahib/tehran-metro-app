@@ -89,10 +89,12 @@ struct SchematicLayout: Sendable {
 
     /// Fruchterman–Reingold relaxation toward uniform edge lengths.
     private static func relax(_ pos: inout [CGPoint], edges: [(Int, Int)], count n: Int) {
-        guard n > 1 else { return }
+        guard n > 1, n <= 500 else { return }
+        // Larger imported networks retain the geographic seed instead of an
+        // unbounded O(n²) force simulation. They remain pannable and zoomable.
         let ideal = 1.1 * sqrt(1.0 / Double(n))     // target spacing in unit area
         var temp = 0.10
-        let iterations = 350
+        let iterations = min(350, max(60, 80_000 / n))
 
         for _ in 0..<iterations {
             var dispX = [Double](repeating: 0, count: n)

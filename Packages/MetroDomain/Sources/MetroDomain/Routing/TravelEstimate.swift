@@ -13,9 +13,10 @@ public struct TravelEstimate: Sendable, Hashable {
     /// Always true for this data set — there is no real timetable.
     public let isApproximate: Bool
 
-    public init(stops: Int, transfers: Int) {
-        self.totalSeconds = Double(stops) * Self.secondsPerStop
-            + Double(transfers) * Self.secondsPerTransfer
+    public init(stops: Int, transfers: Int, timing: RouteTiming = RouteTiming()) {
+        let safe = RouteTiming(secondsPerStop: timing.secondsPerStop, secondsPerTransfer: timing.secondsPerTransfer)
+        self.totalSeconds = Double(max(0, stops)) * safe.secondsPerStop
+            + Double(max(0, transfers)) * safe.secondsPerTransfer
         self.isApproximate = true
     }
 
@@ -25,6 +26,16 @@ public struct TravelEstimate: Sendable, Hashable {
 public extension Route {
     /// Approximate travel-time estimate for this route.
     var estimate: TravelEstimate {
-        TravelEstimate(stops: totalStops, transfers: transferCount)
+        TravelEstimate(stops: totalStops, transfers: transferCount, timing: timing ?? RouteTiming())
+    }
+}
+
+/// User-editable assumptions, not a timetable or real-time prediction.
+public struct RouteTiming: Codable, Hashable, Sendable {
+    public let secondsPerStop: Double
+    public let secondsPerTransfer: Double
+    public init(secondsPerStop: Double = 120, secondsPerTransfer: Double = 240) {
+        self.secondsPerStop = secondsPerStop.isFinite ? min(1800, max(15, secondsPerStop)) : 120
+        self.secondsPerTransfer = secondsPerTransfer.isFinite ? min(1800, max(0, secondsPerTransfer)) : 240
     }
 }
