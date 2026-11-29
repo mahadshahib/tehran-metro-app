@@ -90,7 +90,8 @@ struct ProView: View {
                 Text(t("Your SibApp mobile number", "شماره موبایل حساب سیب‌اپ")).font(.app(.subheadline, weight: .semibold))
                 TextField("0912 345 6789", text: $phone).keyboardType(.phonePad).textContentType(.telephoneNumber)
                     .font(.app(.title3)).padding(14)
-                    .background(Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(.separator)))
                     .environment(\.layoutDirection, .leftToRight)
                     .accessibilityIdentifier("subscription.phone")
                 primary(t("Continue", "ادامه")) { await store.usePhone(phone, language: lang) }
@@ -124,10 +125,10 @@ struct ProView: View {
                             .foregroundStyle(selected ? Color.accentColor : .secondary)
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
-                                Text(product.annual ? t("Yearly", "سالانه") : t("Monthly", "ماهانه")).font(.app(.headline))
+                                Text(product.annual ? t("Yearly", "سالانه") : t("Monthly", "ماهانه")).font(.app(.headline)).fixedSize()
                                 if product.annual, let saving = store.annualSaving {
                                     Text(t("Save ", "") + Numerals.string(saving, language: lang) + t("%", "٪ صرفه‌جویی"))
-                                        .font(.app(.caption2, weight: .bold)).foregroundStyle(.white)
+                                        .font(.app(.caption2, weight: .bold)).foregroundStyle(.white).lineLimit(1).fixedSize()
                                         .padding(.horizontal, 7).padding(.vertical, 3).background(Color.orange.gradient, in: Capsule())
                                 }
                             }
@@ -138,7 +139,7 @@ struct ProView: View {
                         }
                         Spacer()
                         Text(info.map { price($0.priceToman) } ?? t("Price in SibApp", "قیمت در سیب‌اپ"))
-                            .font(.app(.subheadline, weight: .bold))
+                            .font(.app(.subheadline, weight: .bold)).fixedSize()
                     }.padding(14).foregroundStyle(.primary)
                         .background(selected ? Color.accentColor.opacity(0.10) : Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
                         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5))
