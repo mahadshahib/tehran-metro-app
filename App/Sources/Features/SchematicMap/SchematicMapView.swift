@@ -162,6 +162,11 @@ struct SchematicMapView: View {
         func rank(_ station: Station) -> Int { station.isInterchange ? 0 : terminals.contains(station.id) || routeStations.contains(station.id) ? 1 : 2 }
         // Most important names claim space first; a label that would overlap one already drawn is skipped.
         let ordered = model.network.stations.values.sorted { (rank($0), $0.id) < (rank($1), $1.id) }
+        // Dots count as taken space for ordinary names, so they never sit on their line's next stops.
+        // Interchange names skip that check: in a dense centre they would find no room at all.
+        let dots: [CGRect] = model.network.stations.keys.compactMap { id in
+            layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding).map { CGRect(x: $0.x - 3, y: $0.y - 3, width: 6, height: 6) }
+        }
         var placed: [CGRect] = []
         for station in ordered {
             let important = rank(station) < 2
@@ -171,24 +176,28 @@ struct SchematicMapView: View {
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
             guard p.x > -40, p.x < size.width + 40, p.y > 0, p.y < size.height else { continue }
             drawLabel(&ctx, text: settings.stationName(station), at: p,
-                      emphasized: station.isInterchange, placed: &placed, width: size.width)
+                      emphasized: station.isInterchange, placed: &placed, dots: station.isInterchange ? [] : dots, width: size.width)
         }
     }
 
-    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, placed: inout [CGRect], width: CGFloat) {
+    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, placed: inout [CGRect], dots: [CGRect], width: CGFloat) {
         let resolved = ctx.resolve(
             Text(text).font(.app(size: emphasized ? 11 : 10, weight: emphasized ? .semibold : .regular))
         )
         let textSize = resolved.measure(in: CGSize(width: 200, height: 40))
-        // Try the right of the dot, then the left; a label must not run off screen.
-        let candidates = [point.x + 9, point.x - 9 - textSize.width].map {
-            CGRect(x: $0 - 4, y: point.y - textSize.height / 2 - 2, width: textSize.width + 8, height: textSize.height + 4)
-        }
-        guard let pill = candidates.first(where: { c in c.minX >= 0 && c.maxX <= width && !placed.contains { $0.intersects(c) } }) else { return }
+        // Try right of the dot, left, above, then below; a label must not run off screen.
+        let w = textSize.width + 8, h = textSize.height + 4
+        let candidates = [
+            CGRect(x: point.x + 5, y: point.y - h / 2, width: w, height: h),
+            CGRect(x: point.x - 5 - w, y: point.y - h / 2, width: w, height: h),
+            CGRect(x: point.x - w / 2, y: point.y - 7 - h, width: w, height: h),
+            CGRect(x: point.x - w / 2, y: point.y + 7, width: w, height: h),
+        ]
+        guard let pill = candidates.first(where: { c in c.minX >= 0 && c.maxX <= width && !(placed + dots).contains { $0.intersects(c) } }) else { return }
         placed.append(pill)
         ctx.fill(Path(roundedRect: pill, cornerRadius: 4),
                  with: .color(Color(.systemBackground).opacity(0.7)))
-        ctx.draw(resolved, at: CGPoint(x: pill.minX + 4, y: point.y), anchor: .leading)
+        ctx.draw(resolved, at: CGPoint(x: pill.minX + 4, y: pill.midY), anchor: .leading)
     }
 
     // MARK: - Legend
