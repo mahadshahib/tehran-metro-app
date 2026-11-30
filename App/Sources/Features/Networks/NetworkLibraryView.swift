@@ -18,6 +18,11 @@ struct NetworkLibraryView: View {
     @State private var exported: ExportFile?
     private var lang: AppLanguage { settings.language }
     private func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
+    /// Imported packs are versioned by their OpenStreetMap timestamp; show that as a local date.
+    private func versionText(_ version: String) -> String {
+        guard let date = ISO8601DateFormatter().date(from: version) else { return version }
+        return date.formatted(Date.FormatStyle(date: .long, time: .shortened, locale: lang.swiftUILocale, calendar: lang.calendar))
+    }
     private func city(_ metadata: TransitPack.Metadata) -> String { lang == .farsi ? metadata.cityFA : metadata.cityEN }
     var body: some View {
         List {
@@ -26,7 +31,7 @@ struct NetworkLibraryView: View {
                 Text(Loc.stopsLabel(model.network.stations.count, language: lang) + " · " + Numerals.string(model.network.lines.count, language: lang) + t(" lines", " خط"))
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
                 if let metadata = model.activeNetwork {
-                    Text(t("Dataset version: ", "نسخه داده: ") + metadata.version).font(.app(.caption))
+                    Text(t("Dataset version: ", "نسخه داده: ") + versionText(metadata.version)).font(.app(.caption))
                     Text(metadata.license).font(.app(.caption)).foregroundStyle(.secondary)
                 } else {
                     Text(t("Bundled dataset · not live service status", "داده همراه برنامه · بدون وضعیت زنده خطوط")).font(.app(.caption)).foregroundStyle(.secondary)
@@ -43,7 +48,7 @@ struct NetworkLibraryView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 5) {
                                 Label(city(metadata) + " · " + (metadata.mode == .brt ? "BRT" : t("Metro", "مترو")), systemImage: metadata.mode == .brt ? "bus.fill" : "tram.fill")
-                                Text(metadata.version).font(.app(.caption)).foregroundStyle(.secondary)
+                                Text(versionText(metadata.version)).font(.app(.caption)).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if model.activeNetwork?.id == metadata.id { Image(systemName: "checkmark.circle.fill") }
@@ -148,7 +153,7 @@ struct NetworkLibraryView: View {
                 Section {
                     Text(city(pack.metadata) + " · " + pack.metadata.mode.rawValue.uppercased()).font(.app(.title2, weight: .bold))
                     Text(Numerals.string(pack.stations.count, language: lang) + t(" stations", " ایستگاه") + " · " + Numerals.string(pack.lines.count, language: lang) + t(" lines", " خط"))
-                    Text(pack.metadata.version).font(.app(.subheadline))
+                    Text(versionText(pack.metadata.version)).font(.app(.subheadline))
                     if let notice { Text(notice).font(.app(.caption)).foregroundStyle(.secondary) }
                     Text(pack.metadata.license).font(.app(.caption))
                     if pack.stationsWithoutRideConnections > 0 {
