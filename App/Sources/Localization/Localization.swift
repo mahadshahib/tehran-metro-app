@@ -36,7 +36,8 @@ enum Numerals {
         formatter.unitOptions = .providedUnit
         // Persian's medium style drops the space ("۱۴متر"); the long style keeps it.
         if language == .farsi { formatter.unitStyle = .long }
-        formatter.numberFormatter.maximumFractionDigits = meters >= 1000 ? 1 : 0
+        // One decimal only between 1 and 10 km: "۱٫۲ km" helps, "۱۲٬۴۹۳٫۶ km" is noise.
+        formatter.numberFormatter.maximumFractionDigits = (1000..<10_000).contains(meters) ? 1 : 0
         let measurement = Measurement(value: meters, unit: UnitLength.meters)
         return formatter.string(from: meters >= 1000 ? measurement.converted(to: .kilometers) : measurement)
     }
