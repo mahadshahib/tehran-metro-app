@@ -81,11 +81,13 @@ struct JourneyPlannerView: View {
 
     private func ensureViewModel() {
         guard viewModel == nil else { return }
+        // A stale or foreign link may name stations this network lacks; leave those fields empty instead of erroring.
+        func known(_ id: StationID?) -> StationID? { id.flatMap { model.station($0) == nil ? nil : $0 } }
         viewModel = JourneyViewModel(
             engine: model.engine, language: lang,
-            origin: presetOrigin, destination: presetDestination
+            origin: known(presetOrigin), destination: known(presetDestination)
         )
-        viewModel?.viaID = subscription.isPro ? presetVia : nil
+        viewModel?.viaID = subscription.isPro ? known(presetVia) : nil
         viewModel?.stopoverMinutes = presetStopoverMinutes
         let preferred = presetMode ?? settings.preferredRouteMode
         viewModel?.mode = preferred == .fastestEstimated && !subscription.isPro ? .fewestTransfers : preferred
