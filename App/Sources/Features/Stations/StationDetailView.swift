@@ -70,7 +70,8 @@ struct StationDetailView: View {
     private func linesSection(_ station: Station) -> some View {
         Section(header: SectionHeaderLabel(Loc.linesServed.string(for: settings.language))) {
             ForEach(station.lines, id: \.self) { lineID in
-                NavigationLink(value: NavTarget.line(lineID)) {
+                // A destination link: a value link stays highlighted while that line is already in the path.
+                NavigationLink { LineDetailView(lineID: lineID) } label: {
                     HStack {
                         LineBadge(lineID: lineID)
                         Spacer()
