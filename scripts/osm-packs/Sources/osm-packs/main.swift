@@ -30,6 +30,11 @@ for line in pack.lines {
         failures.append("line \(line.id): \(from) -> \(to)")
     }
 }
+// Every line must reach every other line, or an interchange went missing.
+for a in pack.lines { for b in pack.lines where a.id < b.id {
+    let from = "\(pack.metadata.id)::\(a.orderedStations.first!)", to = "\(pack.metadata.id)::\(b.orderedStations.first!)"
+    if (try? engine.route(from: from, to: to, mode: .fewestStops)) == nil { failures.append("no transfer: line \(a.id) -> line \(b.id)") }
+} }
 let english = pack.stations.filter { $0.nameEN != $0.nameFA }.count
 print("\(pack.metadata.id): \(pack.stations.count) stations, lines \(pack.lines.map { "\($0.id)(\($0.orderedStations.count))" }.joined(separator: " ")), English names \(english)/\(pack.stations.count), OSM \(pack.metadata.version)")
 guard failures.isEmpty else { print("NOT WRITTEN, one-way or broken:\n" + failures.joined(separator: "\n")); exit(1) }

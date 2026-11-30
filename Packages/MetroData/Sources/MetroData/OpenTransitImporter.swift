@@ -26,12 +26,13 @@ public enum OpenTransitCity: String, CaseIterable, Sendable, Identifiable {
         else {
             routes = "(rel[\"type\"=\"route\"][\"route\"=\"bus\"][\"network\"~\"BRT|تندرو|تند رو\",i](\(bbox));rel[\"type\"=\"route\"][\"route\"=\"bus\"][\"name\"~\"BRT|تندرو|تند رو\",i](\(bbox));)"
         }
-        return "[out:json][timeout:90][maxsize:16777216];\(routes)->.routes;node(r.routes)->.stops;rel(bn.stops)[\"public_transport\"=\"stop_area\"]->.areas;(.routes;.stops;.areas;node(r.areas););out body center;"
+        return "[out:json][timeout:90][maxsize:16777216];\(routes)->.routes;node(r.routes)->.stops;rel(bn.stops)[\"public_transport\"=\"stop_area\"]->.areas;rel(br.areas)[\"public_transport\"=\"stop_area_group\"]->.groups;(.routes;.stops;.areas;.groups;node(r.areas););out body center;"
     }
 }
 
 /// Converts explicit OSM PTv2 stop order into a directed, offline network.
-/// No nearby/name-based merging, fabricated reverse edges or inferred transfers.
+/// Interchanges come only from explicit stop_area / stop_area_group relations:
+/// no nearby/name-based merging, fabricated reverse edges or inferred transfers.
 public enum OpenTransitImporter {
     public struct Result: Sendable { public let pack: TransitPack; public let includedRoutes: Int; public let skippedRoutes: Int }
     public enum ImportError: Error { case noUsableRoutes, invalidResponse }
@@ -73,6 +74,22 @@ public enum OpenTransitImporter {
                 if !ambiguousAreas.contains(member.ref) { areaForNode[member.ref] = area }
             }
         }
+        // A stop_area_group joins one interchange's per-line areas; an area in two groups is left alone.
+        var groupForArea: [Int64: Element] = [:]
+        var ambiguousGroups = Set<Int64>()
+        for group in document.elements.filter({ $0.type == "relation" && $0.tags?["public_transport"] == "stop_area_group" }).sorted(by: { $0.id < $1.id }) {
+            for member in group.members ?? [] where member.type == "relation" {
+                if groupForArea[member.ref] != nil || ambiguousGroups.contains(member.ref) { ambiguousGroups.insert(member.ref); groupForArea.removeValue(forKey: member.ref) }
+                else { groupForArea[member.ref] = group }
+            }
+        }
+        let usedAreas = Set(areaForNode.values.map(\.id))
+        /// Grouped areas share the lowest id among the areas that hold this network's stops, so one of the old ids survives.
+        func stationID(_ area: Element) -> String {
+            guard let group = groupForArea[area.id] else { return "area-\(area.id)" }
+            let first = (group.members ?? []).filter { $0.type == "relation" && groupForArea[$0.ref]?.id == group.id && usedAreas.contains($0.ref) }.map(\.ref).min() ?? area.id
+            return "area-\(first)"
+        }
         let relations = document.elements.filter { $0.type == "relation" && $0.tags?["type"] == "route" && (mode == .metro ? ["subway", "light_rail"] : ["bus"]).contains($0.tags?["route"] ?? "") }.sorted { $0.id < $1.id }
         var stops: [String: StopRecord] = [:]
         var records: [RouteRecord] = []
@@ -96,7 +113,7 @@ public enum OpenTransitImporter {
                     let area = areaForNode[node.id]
                     let sourceTags = (area?.tags ?? [:]).merging(node.tags ?? [:]) { area, _ in area }
                     guard let display = sourceTags["name"] ?? sourceTags["name:fa"] ?? sourceTags["name:en"], !display.isEmpty else { return nil }
-                    let id = area.map { "area-\($0.id)" } ?? "node-\(node.id)"
+                    let id = area.map(stationID) ?? "node-\(node.id)"
                     if ordered.last == id { continue }
                     // An explicit round trip may list its first stop again at the end; the closing edge is added below.
                     if tags["roundtrip"] == "yes", ordered.count > 1, ordered.first == id { continue }

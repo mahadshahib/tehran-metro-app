@@ -91,6 +91,38 @@ final class OpenTransitImporterTests: XCTestCase {
         XCTAssertEqual(connected.stations.count, 3)
     }
 
+    func testStopAreaGroupJoinsOneInterchangesPerLineAreas() throws {
+        func fixture(grouped: Bool) throws -> Data {
+            var elements: [[String: Any]] = []
+            for n in 1...4 {
+                let name = (n == 2 || n == 3) ? "Imam Hossein" : "Stop \(n)"
+                let node: [String: Any] = ["type": "node", "id": n, "lat": 29.6 + Double(n) / 100.0, "lon": 52.5, "tags": ["name": name]]
+                elements.append(node)
+            }
+            for (id, line, from, to) in [(10, "1", 1, 2), (11, "2", 3, 4)] {
+                elements.append(["type": "relation", "id": id, "tags": ["type": "route", "route": "subway", "public_transport:version": "2", "ref": line],
+                                 "members": [["type": "node", "ref": from, "role": "stop"], ["type": "node", "ref": to, "role": "stop"]]])
+            }
+            // Each line has its own stop_area, as in Shiraz; only the group says they are one station.
+            for (area, node) in [(200, 2), (100, 3)] {
+                elements.append(["type": "relation", "id": area, "tags": ["public_transport": "stop_area", "name": "Imam Hossein"],
+                                 "members": [["type": "node", "ref": node, "role": "stop"]]])
+            }
+            if grouped {
+                elements.append(["type": "relation", "id": 300, "tags": ["public_transport": "stop_area_group"],
+                                 "members": [["type": "relation", "ref": 200, "role": ""], ["type": "relation", "ref": 100, "role": ""]]])
+            }
+            return try JSONSerialization.data(withJSONObject: ["elements": elements])
+        }
+        let separate = try OpenTransitImporter.decode(fixture(grouped: false), city: .shiraz, mode: .metro).pack.scopedNetwork()
+        XCTAssertThrowsError(try RoutingEngine(network: separate).route(from: "shiraz-metro-osm::node-1", to: "shiraz-metro-osm::node-4", mode: .fewestStops))
+        let joined = try OpenTransitImporter.decode(fixture(grouped: true), city: .shiraz, mode: .metro).pack
+        let route = try RoutingEngine(network: joined.scopedNetwork()).route(from: "shiraz-metro-osm::node-1", to: "shiraz-metro-osm::node-4", mode: .fewestStops)
+        XCTAssertEqual(route.transferCount, 1)
+        XCTAssertEqual(joined.stations.count, 3)
+        XCTAssertEqual(joined.stations.first { $0.lines == [1, 2] }?.id, "area-100", "the lowest area id survives")
+    }
+
     func testQueryDoesNotIncludeUserLocationOrAccountInformation() {
         let query = OpenTransitCity.mashhad.query(mode: .metro)
         XCTAssertTrue(query.contains("subway"))
