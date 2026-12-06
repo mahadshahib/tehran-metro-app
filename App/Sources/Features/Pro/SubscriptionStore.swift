@@ -74,6 +74,10 @@ final class SubscriptionStore {
         phone = MetroKeychain.read("phone").flatMap { String(data: $0, encoding: .utf8) }
         pendingPurchaseID = MetroKeychain.read("pendingPurchase").flatMap { String(data: $0, encoding: .utf8) }
         entitlement = MetroKeychain.read("entitlement").flatMap { try? decoder.decode(ProEntitlement.self, from: $0) }
+        #if DEBUG
+        // A `-debug.forcePro YES` launch argument lasts one launch; keep it so the app stays unlocked from the Home Screen.
+        if debugForcePro { UserDefaults.standard.set(true, forKey: "debug.forcePro") }
+        #endif
         // Panel prices (toman) until SibApp's package list loads; a live fetch replaces them.
         for product in available where prices[product.id] == nil {
             prices[product.id] = product.annual ? SibAppPackage(id: product.id, priceToman: 999_000, lengthDays: 360)
