@@ -8,6 +8,8 @@ struct ProView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var phone = ""
+    /// The whole app sits behind this screen, so there is nothing to go back to.
+    var locked = false
     private var lang: AppLanguage { settings.language }
     private func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
 
@@ -24,6 +26,7 @@ struct ProView: View {
                     }
                     Text(t("Everything in Pro", "همه امکانات پرو")).font(.app(.title3, weight: .bold)).padding(.top, 4)
                     VStack(alignment: .leading, spacing: 18) {
+                        feature("map.fill", .indigo, t("Offline map and route planning", "نقشه آفلاین و مسیریابی"), t("The metro map, station search, nearby stations and journey planning, all without internet.", "نقشه مترو، جست‌وجوی ایستگاه، نزدیک‌ترین ایستگاه و مسیریابی، همه بدون اینترنت."))
                         feature("lock.iphone", .teal, t("Live trip on your Lock Screen", "سفر زنده روی صفحه قفل"), t("See your current and next station on the Lock Screen and Dynamic Island, and mark each stop without opening the app.", "ایستگاه فعلی و بعدی را روی صفحه قفل و Dynamic Island ببینید و بدون بازکردن برنامه، ایستگاه‌ها را علامت بزنید."))
                         feature("figure.walk.motion", .green, t("A companion for every stop", "همراه شما در هر ایستگاه"), t("Resume your trip after closing the app, follow every stop, and optionally hear spoken prompts.", "پس از بستن برنامه سفر را ادامه دهید، ایستگاه‌ها را دنبال کنید و در صورت تمایل راهنمای صوتی بشنوید."))
                         feature("arrow.triangle.branch", .blue, t("Compare your options", "بهترین مسیر را انتخاب کنید"), t("Compare stops, transfers and estimated travel time side by side.", "تعداد ایستگاه، تعویض خط و زمان تقریبی مسیرها را مقایسه کنید."))
@@ -31,14 +34,14 @@ struct ProView: View {
                         feature("point.3.connected.trianglepath.dotted", .orange, t("Stop along the way", "توقف بین راه"), t("Add an intermediate station and a stopover duration. Get separate boarding directions for each ride.", "ایستگاه میانی و مدت توقف اضافه کنید و برای هر بخش، راهنمای سوارشدن جدا بگیرید."))
                         feature("clock.badge.checkmark", .pink, t("Plan when to leave", "به‌موقع راه بیفتید"), t("Choose an arrival time and buffer, then save a local departure reminder.", "زمان رسیدن و حاشیه اطمینان را تعیین کنید و یادآوری محلی حرکت بگیرید."))
                     }.metroCard()
-                    Text(t("Maps, station search, favorites and basic route planning remain free. Travel times are estimates; train schedules are not available.", "نقشه، جست‌وجوی ایستگاه، علاقه‌مندی‌ها و مسیریابی پایه رایگان هستند. زمان سفر تخمینی است؛ جدول حرکت قطارها در دسترس نیست."))
+                    Text(t("Travel times are estimates; train schedules are not available.", "زمان سفر تخمینی است؛ جدول حرکت قطارها در دسترس نیست."))
                         .font(.app(.footnote)).foregroundStyle(.secondary)
                 }.padding(20)
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle(t("Metro Pro", "مترو پرو"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "تمام")) { dismiss() } } }
+            .toolbar { if !locked { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "تمام")) { dismiss() } } } }
             .onAppear { store.paywallAppeared() }
             .onDisappear { store.paywallDisappeared() }
             .task { await store.load(language: lang) }
@@ -84,7 +87,7 @@ struct ProView: View {
         VStack(alignment: .leading, spacing: 16) {
             productChoices
             if !store.isConfigured {
-                Label(t("Subscriptions are being prepared. All free features are ready to use.", "خرید اشتراک در حال آماده‌سازی است. همه امکانات رایگان در دسترس هستند."), systemImage: "clock")
+                Label(t("Subscriptions are being prepared. Please check back soon.", "خرید اشتراک در حال آماده‌سازی است. به‌زودی دوباره سر بزنید."), systemImage: "clock")
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
             } else if !store.isSignedIn {
                 Text(t("Your SibApp mobile number", "شماره موبایل حساب سیب‌اپ")).font(.app(.subheadline, weight: .semibold))

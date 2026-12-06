@@ -19,6 +19,7 @@ struct RootView: View {
             .sheet(isPresented: $subscription.showPaywall, onDismiss: presentIncomingJourney) { ProView() }
             .onChange(of: navigation.request?.id, initial: true) { _, _ in presentIncomingJourney() }
             .onChange(of: navigation.retry) { _, _ in presentIncomingJourney() }
+            .onChange(of: subscription.isPro) { _, _ in presentIncomingJourney() }
             .fullScreenCover(isPresented: Binding(
                 get: { !settings.hasCompletedOnboarding },
                 set: { _ in }
@@ -28,7 +29,7 @@ struct RootView: View {
     }
 
     private func presentIncomingJourney() {
-        guard navigation.request != nil, settings.hasCompletedOnboarding else { return }
+        guard navigation.request != nil, settings.hasCompletedOnboarding, subscription.isPro else { return }
         if trips.showTrip { trips.presenter = nil; return }
         if subscription.showPaywall { subscription.showPaywall = false; return }
         showIncomingJourney = true
@@ -38,6 +39,9 @@ struct RootView: View {
     private var content: some View {
         if let error = model.loadError {
             EmptyStateView(systemImage: "exclamationmark.triangle", message: "Data failed to load", description: error)
+        } else if settings.hasCompletedOnboarding && !subscription.isPro {
+            // Paid only: nothing past onboarding until a subscription is active.
+            ProView(locked: true)
         } else {
             TabView(selection: $tab) {
                 // Ordered by how often a commuter reaches for them.
