@@ -152,7 +152,7 @@ struct SchematicMapView: View {
             let isHighlighted = plan != nil ? routeStations.contains(station.id) : selectedLine.map { station.lines.contains($0) } ?? true
             ctx.opacity = !isHighlighted ? 0.18 : station.isInService ? 1 : 0.4
             let interchange = station.isInterchange
-            let r: CGFloat = interchange ? min(max(5 * zoom, 4.5), 9) : min(max(3 * zoom, 2.5), 6)
+            let r = dotRadius(interchange: interchange)
             let rect = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
             let color = station.lines.first.flatMap { model.line($0)?.colorHex }.map { Color(lineHex: $0) } ?? .gray
             // White core for contrast, colored (or dark) ring.
@@ -173,10 +173,14 @@ struct SchematicMapView: View {
         // Most important names claim space first; a label that would overlap one already drawn is skipped.
         let ordered = model.network.stations.values.sorted { (rank($0), $0.id) < (rank($1), $1.id) }
         // Dots count as taken space for ordinary names, so they never sit on their line's next stops.
-        // Interchange names skip that check: in a dense centre they would find no room at all.
+        // Interchange names may cover one or two of them, never another interchange: a dense centre has no free room.
         let shownStations = selectedLine.flatMap { model.line($0)?.allStations } ?? Array(model.network.stations.keys)
         let dots: [CGRect] = shownStations.compactMap { id in
             layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding).map { CGRect(x: $0.x - 3, y: $0.y - 3, width: 6, height: 6) }
+        }
+        let hubs: [CGRect] = shownStations.compactMap { id in
+            guard model.network.stations[id]?.isInterchange == true else { return nil }
+            return layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding).map { CGRect(x: $0.x - 3, y: $0.y - 3, width: 6, height: 6) }
         }
         var placed: [CGRect] = []
         for station in ordered {
@@ -187,11 +191,15 @@ struct SchematicMapView: View {
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
             guard CGRect(origin: .zero, size: size).contains(p) else { continue }
             drawLabel(&ctx, text: settings.stationName(station), at: p,
-                      emphasized: station.isInterchange, terminal: terminals.contains(station.id), placed: &placed, dots: station.isInterchange ? [] : dots, width: size.width)
+                      emphasized: station.isInterchange, terminal: terminals.contains(station.id), placed: &placed, dots: dots, hubs: hubs, width: size.width)
         }
     }
 
-    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, terminal: Bool, placed: inout [CGRect], dots: [CGRect], width: CGFloat) {
+    private func dotRadius(interchange: Bool) -> CGFloat {
+        interchange ? min(max(5 * zoom, 4.5), 9) : min(max(3 * zoom, 2.5), 6)
+    }
+
+    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, terminal: Bool, placed: inout [CGRect], dots: [CGRect], hubs: [CGRect], width: CGFloat) {
         let resolved = ctx.resolve(
             Text(text).font(.app(size: emphasized ? 11 : 10, weight: emphasized ? .semibold : .regular))
         )
@@ -199,15 +207,16 @@ struct SchematicMapView: View {
         // Try right of the dot, left, above, below, then the corners (for a line that runs diagonally); a label must not run off screen.
         let w = textSize.width + 8, h = textSize.height + 4
         let centeredX = min(max(point.x - w / 2, 0), max(width - w, 0))
+        let gap = max(5, dotRadius(interchange: emphasized) + 1), corner = gap - 2
         var candidates = [
-            CGRect(x: point.x + 5, y: point.y - h / 2, width: w, height: h),
-            CGRect(x: point.x - 5 - w, y: point.y - h / 2, width: w, height: h),
-            CGRect(x: centeredX, y: point.y - 7 - h, width: w, height: h),
-            CGRect(x: centeredX, y: point.y + 7, width: w, height: h),
-            CGRect(x: point.x + 3, y: point.y - 4 - h, width: w, height: h),
-            CGRect(x: point.x - 3 - w, y: point.y + 4, width: w, height: h),
-            CGRect(x: point.x - 3 - w, y: point.y - 4 - h, width: w, height: h),
-            CGRect(x: point.x + 3, y: point.y + 4, width: w, height: h),
+            CGRect(x: point.x + gap, y: point.y - h / 2, width: w, height: h),
+            CGRect(x: point.x - gap - w, y: point.y - h / 2, width: w, height: h),
+            CGRect(x: centeredX, y: point.y - gap - 2 - h, width: w, height: h),
+            CGRect(x: centeredX, y: point.y + gap + 2, width: w, height: h),
+            CGRect(x: point.x + corner, y: point.y - corner - 1 - h, width: w, height: h),
+            CGRect(x: point.x - corner - w, y: point.y + corner + 1, width: w, height: h),
+            CGRect(x: point.x - corner - w, y: point.y - corner - 1 - h, width: w, height: h),
+            CGRect(x: point.x + corner, y: point.y + corner + 1, width: w, height: h),
         ]
         // The end of a line is always worth naming, even a little further from its dot.
         if terminal {
@@ -216,7 +225,9 @@ struct SchematicMapView: View {
                 candidates.append(CGRect(x: centeredX, y: point.y + gap, width: w, height: h))
             }
         }
-        guard let pill = candidates.first(where: { c in c.minX >= 0 && c.maxX <= width && !(placed + dots).contains { $0.intersects(c) } }) else { return }
+        func covered(_ c: CGRect) -> Int { dots.count { $0.intersects(c) } }
+        let free = candidates.filter { c in c.minX >= 0 && c.maxX <= width && !(placed + hubs).contains { $0.intersects(c) } }
+        guard let pill = free.min(by: { covered($0) < covered($1) }), covered(pill) <= (emphasized ? 2 : 0) else { return }
         placed.append(pill)
         ctx.fill(Path(roundedRect: pill, cornerRadius: 4),
                  with: .color(Color(.systemBackground).opacity(0.7)))
