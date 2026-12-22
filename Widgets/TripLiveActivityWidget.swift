@@ -106,9 +106,13 @@ private extension Font {
 }
 
 private extension Color {
+    /// A line's color, lightened until it stands out: the Live Activity and Dynamic Island are always dark (as `Color(lineHex:)` in the app).
     init(hex: String) {
         let value = UInt64(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x247566
-        self.init(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+        var rgb = [16, 8, 0].map { Double((value >> UInt64($0)) & 0xFF) / 255 }
+        func luminance() -> Double { zip(rgb, [0.2126, 0.7152, 0.0722]).reduce(0) { $0 + pow($1.0, 2.2) * $1.1 } }
+        while luminance() < 0.16 { rgb = rgb.map { $0 + (1 - $0) * 0.05 } }
+        self.init(red: rgb[0], green: rgb[1], blue: rgb[2])
     }
     /// Yellow, light blue and pink lines need dark text on them.
     static func isLight(hex: String) -> Bool {

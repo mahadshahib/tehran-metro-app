@@ -79,7 +79,7 @@ struct RouteResultView: View {
 
     @ViewBuilder
     private func legBlock(index: Int, leg: RouteLeg) -> some View {
-        let color = Color(hex: leg.colorHex)
+        let color = Color(lineHex: leg.colorHex)
         // Leg header: which line, toward which terminal.
         let stacked = typeSize.isAccessibilitySize
         let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs)) : AnyLayout(HStackLayout(spacing: DS.Spacing.s))
@@ -163,7 +163,7 @@ struct RouteResultView: View {
     }
 
     private var arriveRow: some View {
-        stopRow(stationID: route.destination, color: Color(hex: route.legs.last?.colorHex ?? "#34C759"),
+        stopRow(stationID: route.destination, color: Color(lineHex: route.legs.last?.colorHex ?? "#34C759"),
                 emphasized: true, role: .arrive, showTopLine: true, showBottomLine: false)
     }
 

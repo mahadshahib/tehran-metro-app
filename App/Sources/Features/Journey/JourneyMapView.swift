@@ -50,7 +50,7 @@ struct JourneyMapView: View {
             ForEach(Array(plan.rides.enumerated()), id: \.offset) { rideIndex, ride in
                 ForEach(ride.legs) { leg in
                     MapPolyline(coordinates: leg.stations.compactMap { model.station($0) }.map { CLLocationCoordinate2D(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude) })
-                        .stroke(Color(hex: leg.colorHex), lineWidth: 6)
+                        .stroke(Color(lineHex: leg.colorHex), lineWidth: 6)
                 }
             }
             ForEach(stations) { station in

@@ -16,6 +16,10 @@ public struct TripSession: Codable, Hashable, Sendable, Identifiable {
     public var completedStops: Int { plan.rides.prefix(rideIndex).reduce(0) { $0 + $1.totalStops } + stopIndex }
     /// The next stop on this ride; nil at a stopover or the destination.
     public var nextStop: JourneyStop? { isAtRideEnd ? nil : ride.journeyStops[stopIndex + 1] }
+    /// When the planned stopover is over; nil anywhere else.
+    public var stopoverEnds: Date? {
+        isAtRideEnd && !isAtDestination ? progressAt?.addingTimeInterval(Double(plan.stopoverMinutes * 60)) : nil
+    }
     /// Counted from the last confirmed stop, and never in the past.
     public func expectedArrival(now: Date = .now) -> Date {
         max(now, (progressAt ?? now).addingTimeInterval(plan.remainingSeconds(rideIndex: rideIndex, stopIndex: stopIndex)))
