@@ -65,18 +65,18 @@ public struct RoutingEngine: Sendable {
             // Ride edges: move to an adjacent station on the same line.
             for neighborID in station.neighbors {
                 guard let neighbor = network.station(neighborID),
-                      neighbor.isInService,
                       neighbor.lines.contains(current.line) else { continue }
                 relax(
                     to: State(station: neighborID, line: current.line),
-                    weight: rideWeight,
+                    // Trains run through a closed station without stopping (Vavan, on the way to the airport).
+                    weight: neighbor.isInService ? rideWeight : 0,
                     from: current, currentDist: currentDist,
                     dist: &dist, prev: &prev, heap: &heap
                 )
             }
 
             // Transfer edges: change line at the same (interchange) station.
-            if station.lines.count > 1 {
+            if station.isInService && station.lines.count > 1 {
                 for otherLine in station.lines where otherLine != current.line && !excludingLines.contains(otherLine) {
                     relax(
                         to: State(station: current.station, line: otherLine),
@@ -89,7 +89,7 @@ public struct RoutingEngine: Sendable {
         }
 
         guard let terminalState = best else { throw RoutingError.noRouteFound }
-        let path = reconstructPath(to: terminalState, prev: prev)
+        let path = reconstructPath(to: terminalState, prev: prev).filter { network.station($0.station)?.isInService == true }
         return buildRoute(origin: origin, destination: destination, path: path, mode: mode)
     }
 
@@ -195,7 +195,8 @@ public struct RoutingEngine: Sendable {
 
         var bestTerminal = sn
         var bestScore = -1
-        for terminal in lineModel.terminals {
+        // The farthest open station: trains and platform signs don't show an extension that hasn't opened.
+        for terminal in lineModel.allStations where network.station(terminal)?.isInService == true {
             guard let d0 = distFromS0[terminal], let dn = distFromSn[terminal],
                   let d0sn = distFromS0[sn] else { continue }
             // `sn` is between `s0` and `terminal`.

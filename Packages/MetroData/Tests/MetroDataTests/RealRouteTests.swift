@@ -63,4 +63,29 @@ final class RealRouteTests: XCTestCase {
         let nearest = Self.network.nearestStations(to: tajrish.coordinate, limit: 1).first
         XCTAssertEqual(nearest?.id, "Tajrish")
     }
+
+    func testEveryOpenStationIsReachableThroughOpenStationsOnly() throws {
+        let open = Set(Self.network.serviceStations.map(\.id))
+        for id in open where id != "Tajrish" {
+            let route = try engine.route(from: "Tajrish", to: id, mode: .fewestTransfers)
+            XCTAssertTrue(route.legs.flatMap(\.stations).allSatisfy(open.contains), id)
+        }
+    }
+
+    func testAirportTrainPassesClosedVavanWithoutStopping() throws {
+        let route = try engine.route(from: "Shahed - BagherShahr", to: "Emam Khomeini Airport", mode: .fewestStops)
+        XCTAssertEqual(route.legs.map(\.stations), [["Shahed - BagherShahr", "Namayeshgah-e Shahr-e Aftab", "Emam Khomeini Airport"]])
+        XCTAssertEqual(route.legs.first?.towardTerminal, "Shahr-e Parand")
+    }
+
+    func testDirectionNeverNamesAClosedStation() throws {
+        for line in Self.network.sortedLines {
+            let open = line.allStations.filter { Self.network.station($0)?.isInService == true }
+            for (from, to) in zip(open, open.dropFirst()) {
+                for leg in try engine.route(from: from, to: to, mode: .fewestTransfers).legs {
+                    XCTAssertEqual(Self.network.station(leg.towardTerminal)?.isInService, true, leg.towardTerminal)
+                }
+            }
+        }
+    }
 }
