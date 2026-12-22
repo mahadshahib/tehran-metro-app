@@ -27,12 +27,15 @@ Built 2026-11-29 from OpenStreetMap with `scripts/osm-packs` (`swift run osm-pac
 
 | Pack | Lines | Stations |
 | --- | --- | --- |
-| Mashhad Metro | 1 (light rail), 2, 3 | 40 |
+| Mashhad Metro (22 December 2026) | 1 (light rail), 2, 3 | 38 |
 | Mashhad BRT | 2, 3, 4, 8 (loop), 9 (loop) | 216 |
-| Shiraz Metro | 1, 2 | 27 |
+| Shiraz Metro | 1, 2 | 26 |
 | Isfahan Metro | 1 | 20 |
 | Tabriz Metro | 1 | 18 |
 | Karaj Metro | 2 (operating section) | 4 |
+
+Mashhad Line 3 gained its Basij interchange with Line 1 (opened 9 August 2026 per
+en.wikipedia.org/wiki/Mashhad_Urban_Railway); the other phase 1 stations have no confirmed opening.
 
 The generator writes a pack only if every line can be ridden end to end in both directions.
 A newer bundled pack replaces an older installed copy at launch; a newer download is kept.

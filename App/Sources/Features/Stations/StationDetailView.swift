@@ -137,6 +137,9 @@ struct StationDetailView: View {
             } label: { Label(ProCopy.text("Set as Work station", "انتخاب به‌عنوان ایستگاه محل کار", settings.language), systemImage: "briefcase") }
             if let placeMessage { Label(placeMessage, systemImage: "checkmark.circle.fill").font(.app(.caption)).foregroundStyle(.success) }
             }
+            NavigationLink { SchematicMapView(embedded: true, focus: stationID) } label: {
+                Label(ProCopy.text("Show on the network map", "نمایش روی نقشه شبکه", settings.language), systemImage: "map")
+            }
             Button {
                 ExternalMaps.openDirections(to: station, name: settings.stationName(station))
             } label: {

@@ -21,6 +21,8 @@ struct SchematicMapView: View {
     @State private var mapSize: CGSize = .zero
     var plan: JourneyPlan? = nil
     var embedded = false
+    /// Opens centered on this station, with a ring around it.
+    var focus: StationID? = nil
     private var routeStations: Set<StationID> { Set(plan?.rides.flatMap { $0.legs.flatMap(\.stations) } ?? []) }
 
     private let padding: CGFloat = 26
@@ -66,7 +68,7 @@ struct SchematicMapView: View {
                 .onChange(of: size, initial: true) { _, size in mapSize = size }
                 .task(id: plan) {
                     await buildLayoutIfNeeded()
-                    if plan != nil { fit(routeStations, in: size) }
+                    if plan != nil { fit(routeStations, in: size) } else { showFocus(in: size) }
                 }
             }
             .safeAreaInset(edge: .bottom) {
@@ -88,7 +90,7 @@ struct SchematicMapView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         withAnimation(.spring(duration: 0.35)) {
-                            if plan != nil { fit(routeStations, in: mapSize) } else { resetView(); selectedLine = nil }
+                            if plan != nil { fit(routeStations, in: mapSize) } else { resetView(); selectedLine = nil; showFocus(in: mapSize) }
                         }
                     } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                     .accessibilityLabel(Loc.recenter.string(for: settings.language))
@@ -161,10 +163,13 @@ struct SchematicMapView: View {
         }
 
         ctx.opacity = 1
+        if let focus, let p = layout.screenPoint(focus, in: size, zoom: zoom, pan: pan, padding: padding) {
+            ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 15, y: p.y - 15, width: 30, height: 30)), with: .color(.accentColor), lineWidth: 4)
+        }
         // 3) Labels — interchanges + terminals always; others when zoomed in.
         let showAll = zoom >= 2.2
         let terminals = Set(model.network.sortedLines.flatMap(model.network.openTerminals))
-        func rank(_ station: Station) -> Int { station.isInterchange ? 0 : terminals.contains(station.id) || routeStations.contains(station.id) ? 1 : 2 }
+        func rank(_ station: Station) -> Int { station.id == focus ? -1 : station.isInterchange ? 0 : terminals.contains(station.id) || routeStations.contains(station.id) ? 1 : 2 }
         // Most important names claim space first; a label that would overlap one already drawn is skipped.
         let ordered = model.network.stations.values.sorted { (rank($0), $0.id) < (rank($1), $1.id) }
         // Dots count as taken space for ordinary names, so they never sit on their line's next stops.
@@ -309,6 +314,12 @@ struct SchematicMapView: View {
         zoom = fit
         pan = CGSize(width: (size.width / 2 - (minX + maxX) / 2) * fit,
                      height: (size.height / 2 - (minY + maxY) / 2) * fit)
+    }
+
+    private func showFocus(in size: CGSize) {
+        guard let focus, let p = layout?.screenPoint(focus, in: size, zoom: 1, pan: .zero, padding: padding) else { return }
+        zoom = 4
+        pan = CGSize(width: (size.width / 2 - p.x) * 4, height: (size.height / 2 - p.y) * 4)
     }
 
     private func resetView() {
