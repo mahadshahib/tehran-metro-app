@@ -8,6 +8,7 @@ struct ProView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var phone = ""
+    @FocusState private var phoneFocused: Bool
     /// The whole app sits behind this screen, so there is nothing to go back to.
     var locked = false
     private var lang: AppLanguage { settings.language }
@@ -38,16 +39,27 @@ struct ProView: View {
                         .font(.app(.footnote)).foregroundStyle(.secondary)
                 }.padding(20)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(Color(.systemGroupedBackground))
             .navigationTitle(t("Metro Pro", "مترو پرو"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { if !locked { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "تمام")) { dismiss() } } } }
+            .toolbar { if !locked { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "تمام")) { dismiss() } } }
+                // The number pad has no return key and covers the Continue button.
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(t("Continue", "ادامه")) { submitPhone() }.font(.app(.headline)).disabled(store.busy)
+                        .accessibilityIdentifier("subscription.keyboardContinue")
+                } }
             .onAppear { store.paywallAppeared() }
             .onDisappear { store.paywallDisappeared() }
             .task { await store.load(language: lang) }
         }
     }
 
+    private func submitPhone() {
+        phoneFocused = false
+        Task { await store.usePhone(phone, language: lang) }
+    }
     private var hero: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
@@ -76,7 +88,7 @@ struct ProView: View {
         VStack(alignment: .leading, spacing: 12) {
             Label(t("Pro is active", "اشتراک پرو فعال است"), systemImage: "checkmark.seal.fill").font(.app(.headline)).foregroundStyle(.green)
             if let expiry = store.entitlement?.expiresAt {
-                Text(t("Valid until ", "معتبر تا ") + expiry.formatted(.dateTime.year().month().day().locale(lang.swiftUILocale)))
+                Text(t("Valid until ", "معتبر تا ") + expiry.formatted(Date.FormatStyle(locale: lang.swiftUILocale, calendar: lang.calendar).year().month().day()))
             }
             Text(t("Manage renewal in SibApp. Use the same number to restore on another device.", "تمدید اشتراک را در سیب‌اپ مدیریت کنید. برای بازیابی در دستگاه دیگر همین شماره را وارد کنید."))
                 .font(.app(.footnote)).foregroundStyle(.secondary)
@@ -91,13 +103,13 @@ struct ProView: View {
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
             } else if !store.isSignedIn {
                 Text(t("Your SibApp mobile number", "شماره موبایل حساب سیب‌اپ")).font(.app(.subheadline, weight: .semibold))
-                TextField("0912 345 6789", text: $phone).keyboardType(.phonePad).textContentType(.telephoneNumber)
+                TextField("0912 345 6789", text: $phone).keyboardType(.phonePad).textContentType(.telephoneNumber).focused($phoneFocused)
                     .font(.app(.title3)).padding(14)
                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(.separator)))
                     .environment(\.layoutDirection, .leftToRight)
                     .accessibilityIdentifier("subscription.phone")
-                primary(t("Continue", "ادامه")) { await store.usePhone(phone, language: lang) }
+                primary(t("Continue", "ادامه")) { submitPhone() }
                 Text(t("Already subscribed? The same number restores Pro on any device.", "قبلاً خریده‌اید؟ با همین شماره، پرو روی هر دستگاهی بازیابی می‌شود."))
                     .font(.app(.footnote)).foregroundStyle(.secondary)
             } else {
