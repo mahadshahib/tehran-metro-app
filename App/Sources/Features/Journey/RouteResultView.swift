@@ -23,11 +23,6 @@ struct RouteResultView: View {
         }
     }
 
-    /// News reports from 2023-24 give 60 to 120 minutes between trains; no current timetable was found.
-    private var usesAirportTrain: Bool {
-        model.activeNetwork == nil && route.legs.contains { !Set($0.stations).isDisjoint(with: ["Namayeshgah-e Shahr-e Aftab", "Emam Khomeini Airport", "Shahr-e Parand"]) }
-    }
-
     // MARK: - Summary
 
     private var summaryCard: some View {
@@ -46,8 +41,8 @@ struct RouteResultView: View {
                 Label(Loc.transfersLabel(route.transferCount, language: lang), systemImage: "arrow.triangle.swap")
             }
             .font(.app(.subheadline)).foregroundStyle(.secondary)
-            if startsAfter != nil && usesAirportTrain {
-                Label(ProCopy.text("Airport and Parand trains can be an hour or more apart. This wait is not included; check the departure time first.", "قطارهای فرودگاه امام و پرند گاهی یک ساعت یا بیشتر با هم فاصله دارند. این انتظار در زمان بالا نیست؛ پیش از رفتن ساعت حرکت را بررسی کنید.", lang), systemImage: "clock.badge.exclamationmark")
+            if startsAfter != nil, let note = RouteFormatter.airportTrainNote(route, model: model, language: lang) {
+                Label(note, systemImage: "clock.badge.exclamationmark")
                     .font(.app(.footnote)).foregroundStyle(.orange)
             }
         }
