@@ -82,7 +82,24 @@ struct NearbyView: View {
             }
             .onAppear { applyMode() }
             .onChange(of: mode) { _, _ in applyMode() }
+            .onChange(of: nearest.first?.id) { _, _ in if mode == .myLocation { withAnimation { showMeAndNearest() } } }
         }
+    }
+
+    /// Frames the rider with the three closest stations. Following the dot alone often leaves every station off the map.
+    private func showMeAndNearest() {
+        guard let here = location.lastCoordinate, let first = nearest.first, first.coordinate.distance(to: here) < 20_000 else {
+            cameraPosition = .userLocation(fallback: .region(networkRegion))
+            return
+        }
+        // Centered on the rider, wide enough for the farthest of the three plus room for its pin.
+        let close = nearest.prefix(3).map(\.coordinate)
+        let latitude = close.map { abs($0.latitude - here.latitude) }.max() ?? 0
+        let longitude = close.map { abs($0.longitude - here.longitude) }.max() ?? 0
+        cameraPosition = .region(MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: here.latitude, longitude: here.longitude),
+            span: MKCoordinateSpan(latitudeDelta: max(latitude * 2.8, 0.008), longitudeDelta: max(longitude * 2.8, 0.008))
+        ))
     }
 
     /// Configure tracking + camera for the active mode.
@@ -90,8 +107,7 @@ struct NearbyView: View {
         switch mode {
         case .myLocation:
             location.startTracking()
-            // Live-follow the user; falls back to Tehran until a fix arrives.
-            cameraPosition = .userLocation(fallback: .region(networkRegion))
+            showMeAndNearest()
         case .exploreMap:
             // Freeze to a pannable region so the crosshair can explore freely.
             let center = mapCenter.map {
@@ -110,10 +126,26 @@ struct NearbyView: View {
         ZStack {
             Map(position: $cameraPosition, selection: $selected) {
                 UserAnnotation()
+                // MapKit's own titles need loaded tiles too, so the closest stations carry their names themselves.
+                let named = Set(nearest.prefix(mode == .exploreMap ? 1 : 3).map(\.id))
                 ForEach(model.network.serviceStations) { station in
-                    Marker(settings.stationName(station),
-                           coordinate: station.clLocation)
-                        .tint(Color(hex: station.lines.first.flatMap { model.line($0)?.colorHex } ?? "#888888"))
+                    // Not `Marker`: those pins stay invisible until map tiles have loaded, so offline the map was empty.
+                    Annotation(settings.stationName(station), coordinate: station.clLocation) {
+                        Circle().fill(Color(.systemBackground))
+                            .overlay(Circle().stroke(Color(hex: station.lines.first.flatMap { model.line($0)?.colorHex } ?? "#888888"), lineWidth: 4))
+                            .frame(width: 16, height: 16)
+                            .padding(8).contentShape(Circle())   // a finger-sized target
+                            .overlay(alignment: .top) {
+                                if named.contains(station.id) {
+                                    Text(settings.stationName(station)).font(.app(.caption2, weight: .semibold)).fixedSize()
+                                        .padding(.horizontal, 5).padding(.vertical, 1)
+                                        .background(Color(.systemBackground).opacity(0.85), in: Capsule())
+                                        .offset(y: 28)
+                                }
+                            }
+                            .accessibilityLabel(settings.stationName(station))
+                    }
+                    .annotationTitles(named.contains(station.id) ? .hidden : .automatic)
                         .tag(station.id)
                 }
             }
