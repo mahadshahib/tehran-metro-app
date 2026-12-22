@@ -80,6 +80,8 @@ private struct LineRow: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     let line: Line
+    /// Trunk stations trains stop at today; a planned extension is not where the line ends.
+    private var open: [Station] { line.orderedStations.compactMap(model.station).filter(\.isInService) }
 
     var body: some View {
         HStack(spacing: DS.Spacing.m) {
@@ -89,8 +91,7 @@ private struct LineRow: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 Text(Loc.lineName(line.id, language: settings.language))
                     .font(.app(.headline))
-                if let first = line.terminals.first, let last = line.terminals.dropFirst().first,
-                   let a = model.station(first), let b = model.station(last) {
+                if let a = open.first, let b = open.last {
                     // Long terminal names get a line each instead of breaking mid-name.
                     ViewThatFits(in: .horizontal) {
                         Text("\(settings.stationName(a)) — \(settings.stationName(b))").lineLimit(1)
@@ -104,7 +105,7 @@ private struct LineRow: View {
                 }
             }
             Spacer()
-            Text(Loc.stopsLabel(line.allStations.count, language: settings.language))
+            Text(Loc.stopsLabel(line.allStations.filter { model.station($0)?.isInService == true }.count, language: settings.language))
                 .font(.app(.caption))
                 .foregroundStyle(.secondary)
         }
