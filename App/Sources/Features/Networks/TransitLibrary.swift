@@ -30,7 +30,7 @@ import MetroDomain
     private nonisolated static let tehranStations = (try? MetroDataLoader.loadBundledNetwork())?.serviceStations ?? []
     static func isNearTehran(_ place: Coordinate) -> Bool { isNear(place, tehranStations) }
     private static func isNear(_ place: Coordinate, _ stations: [Station]) -> Bool {
-        stations.contains { $0.coordinate.distance(to: place) < 20_000 }
+        stations.contains { $0.coordinate.distance(to: place) < MetroNetwork.reach }
     }
     /// Bundled networks with a station within 20 km of a place, for riders whose app is set to another city.
     static func bundled(near place: Coordinate, in packs: [TransitPack] = bundled) -> [TransitPack] {
