@@ -27,9 +27,14 @@ import MetroDomain
             return header.metadata
         }.sorted { $0.cityEN < $1.cityEN }
     }
+    private nonisolated static let tehranStations = (try? MetroDataLoader.loadBundledNetwork())?.serviceStations ?? []
+    static func isNearTehran(_ place: Coordinate) -> Bool { isNear(place, tehranStations) }
+    private static func isNear(_ place: Coordinate, _ stations: [Station]) -> Bool {
+        stations.contains { $0.coordinate.distance(to: place) < 20_000 }
+    }
     /// Bundled networks with a station within 20 km of a place, for riders whose app is set to another city.
     static func bundled(near place: Coordinate, in packs: [TransitPack] = bundled) -> [TransitPack] {
-        packs.filter { $0.stations.contains { $0.coordinate.distance(to: place) < 20_000 } }
+        packs.filter { isNear(place, $0.stations) }
     }
     /// The saved copy of a bundled network, saving it first if needed.
     func ready(_ pack: TransitPack) throws -> TransitPack {

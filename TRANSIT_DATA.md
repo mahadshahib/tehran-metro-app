@@ -1,7 +1,8 @@
 # Offline network packs and source updates
 
 The bundled Tehran dataset remains the offline fallback. The app does not pretend that this
-historical dataset is an up-to-date operator feed. It is unchanged on disk; source anomalies are
+historical dataset is an up-to-date operator feed. Station status was last
+corrected on 22 December 2026 (sources in DATA_REPORT.md §11); other source anomalies are
 not repaired by guessing new stations, operating status or connections.
 
 ## Ways to get data

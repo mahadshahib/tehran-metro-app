@@ -245,7 +245,7 @@ struct NearbyView: View {
         if mode == .myLocation, let here = location.lastCoordinate,
            let station = nearest.first, station.coordinate.distance(to: here) > 20_000 {
             let local = TransitLibrary.bundled(near: here)
-            let inTehran = model.activeNetwork != nil && here.distance(to: Coordinate(latitude: 35.7, longitude: 51.39)) < 20_000
+            let inTehran = model.activeNetwork != nil && TransitLibrary.isNearTehran(here)
             if !local.isEmpty || inTehran {
                 Section(header: SectionHeaderLabel(ProCopy.text("Networks near you", "شبکه‌های نزدیک شما", lang))) {
                     if inTehran {

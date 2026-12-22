@@ -2,7 +2,7 @@ import Foundation
 import MetroDomain
 
 /// Loads the bundled `stations.json`, repairs known data issues in-memory, and
-/// builds an immutable `MetroNetwork`. The source file is never mutated.
+/// builds an immutable `MetroNetwork`. Loading never writes to the file.
 ///
 /// Repairs applied (documented in DATA_REPORT.md):
 ///   - Adjacency edges are **symmetrized** (heals the `Shahid Sadr` self-edge

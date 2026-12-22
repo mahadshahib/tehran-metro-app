@@ -12,7 +12,8 @@ struct SchematicMapView: View {
 
     @State private var zoom: CGFloat = 1
     @State private var pan: CGSize = .zero
-    // How much of the current pinch and drag is already applied. Both run at once, so each adds only its own change.
+    @GestureState private var pinching = false
+    // How much of the current pinch and drag is already applied. Both can run in one touch, so each adds only its own change.
     @State private var pinch: (start: CGPoint, scale: CGFloat) = (.zero, 1)
     @State private var dragged: (start: CGPoint, by: CGSize) = (.zero, .zero)
     @State private var selected: StationID?
@@ -58,8 +59,8 @@ struct SchematicMapView: View {
                         ProgressView().controlSize(.large)
                     }
                 }
+                .onChange(of: size, initial: true) { _, size in mapSize = size }
                 .task(id: plan) {
-                    mapSize = size
                     await buildLayoutIfNeeded()
                     if plan != nil { fit(routeStations, in: size) }
                 }
@@ -249,6 +250,7 @@ struct SchematicMapView: View {
 
     private func magnification(size: CGSize) -> some Gesture {
         MagnifyGesture()
+            .updating($pinching) { _, state, _ in state = true }
             .onChanged { value in
                 if pinch.start != value.startLocation { pinch = (value.startLocation, 1) }
                 setZoom(zoom * value.magnification / pinch.scale, around: value.startLocation, size: size)
@@ -261,9 +263,10 @@ struct SchematicMapView: View {
         DragGesture()
             .onChanged { value in
                 if dragged.start != value.startLocation { dragged = (value.startLocation, .zero) }
+                defer { dragged.by = value.translation }
+                guard !pinching else { return }   // a pinching finger also counts as a drag and would pull the map off the pinch
                 setPan(CGSize(width: pan.width + value.translation.width - dragged.by.width,
                               height: pan.height + value.translation.height - dragged.by.height), size: size)
-                dragged.by = value.translation
             }
             .onEnded { _ in dragged.by = .zero }
     }
