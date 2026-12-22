@@ -15,7 +15,7 @@ struct LineDetailView: View {
                 Section {
                     ForEach(Array(line.orderedStations.enumerated()), id: \.element) { index, stationID in
                         if let station = model.station(stationID) {
-                            NavigationLink(value: NavTarget.station(stationID)) {
+                            NavigationLink { StationDetailView(stationID: stationID) } label: {
                                 StationLineRow(
                                     station: station,
                                     color: Color(lineHex: line.colorHex),
@@ -38,7 +38,7 @@ struct LineDetailView: View {
                         Section(header: SectionHeaderLabel(direction(to: line.isReturn(branch) ? branch.last : branch.first))) {
                             ForEach(Array(branch.enumerated()), id: \.element) { index, stationID in
                                 if let station = model.station(stationID) {
-                                    NavigationLink(value: NavTarget.station(stationID)) {
+                                    NavigationLink { StationDetailView(stationID: stationID) } label: {
                                         StationLineRow(
                                             station: station,
                                             color: Color(lineHex: line.colorHex),
@@ -104,7 +104,7 @@ private struct StationLineRow: View {
                 }
                 if !station.isInService {
                     Text(Loc.notInService.string(for: settings.language))
-                        .font(.app(.caption2)).foregroundStyle(.orange)
+                        .font(.app(.caption2)).foregroundStyle(.warning)
                 }
             }
             // The track spans the whole row; padding lives on the text so the line has no gaps.

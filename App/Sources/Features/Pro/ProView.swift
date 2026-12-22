@@ -84,13 +84,13 @@ struct ProView: View {
     @ViewBuilder private var statusMessage: some View {
         if let message = store.message {
             Label(message, systemImage: store.isPro ? "checkmark.circle.fill" : "exclamationmark.circle")
-                .font(.app(.subheadline)).foregroundStyle(store.isPro ? .green : .orange)
+                .font(.app(.subheadline)).foregroundStyle(store.isPro ? .success : .warning)
                 .accessibilityIdentifier("subscription.message")
         }
     }
     private var activeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(t("Pro is active", "اشتراک پرو فعال است"), systemImage: "checkmark.seal.fill").font(.app(.headline)).foregroundStyle(.green)
+            Label(t("Pro is active", "اشتراک پرو فعال است"), systemImage: "checkmark.seal.fill").font(.app(.headline)).foregroundStyle(.success)
             if let expiry = store.entitlement?.expiresAt {
                 Text(t("Valid until ", "معتبر تا ") + expiry.formatted(Date.FormatStyle(locale: lang.swiftUILocale, calendar: lang.calendar).year().month().day()))
             }
@@ -159,7 +159,7 @@ struct ProView: View {
                                     if product.annual, let saving = store.annualSaving {
                                         Text(t("Save ", "") + Numerals.string(saving, language: lang) + t("%", "٪ صرفه‌جویی"))
                                             .font(.app(.caption2, weight: .bold)).foregroundStyle(.white).lineLimit(1).fixedSize()
-                                            .padding(.horizontal, 7).padding(.vertical, 3).background(Color.orange.gradient, in: Capsule())
+                                            .padding(.horizontal, 7).padding(.vertical, 3).background(Color(hex: "#A84B00"), in: Capsule())
                                     }
                                 }
                                 if product.annual, let info, info.lengthDays > 0 {

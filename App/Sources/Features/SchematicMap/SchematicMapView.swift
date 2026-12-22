@@ -57,6 +57,10 @@ struct SchematicMapView: View {
                             }
                         }
                         .environment(\.layoutDirection, .leftToRight)
+                        // A drawing has nothing for VoiceOver to read; point to the list, which has every station.
+                        .accessibilityElement()
+                        .accessibilityLabel(ProCopy.text("Metro map", "نقشه مترو", settings.language))
+                        .accessibilityHint(ProCopy.text("For station names, use the station list button at the top.", "برای نام ایستگاه‌ها از دکمه فهرست ایستگاه‌ها در بالا استفاده کنید.", settings.language))
                     if layout == nil {
                         ProgressView().controlSize(.large)
                     }
@@ -95,7 +99,6 @@ struct SchematicMapView: View {
             .sheet(item: Binding(get: { selected.map(Wrapped.init) }, set: { selected = $0?.id })) { w in
                 NavigationStack {
                     StationDetailView(stationID: w.id)
-                        .navigationDestination(for: NavTarget.self) { $0.destination }
                 }
                     .presentationDetents([.medium, .large])
             }

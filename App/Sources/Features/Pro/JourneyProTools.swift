@@ -27,12 +27,6 @@ struct JourneyProTools: View {
                 }
                 if subscription.isPro {
                     comparison
-                    if let alternate = try? model.engine.plan(from: plan.origin, to: plan.destination, via: plan.via, stopoverMinutes: plan.stopoverMinutes,
-                                                               mode: plan.mode == .fewestStops ? .fewestTransfers : .fewestStops, excludingLines: excludedLines),
-                       alternate.rides.map(\.legs) == plan.rides.map(\.legs) {
-                        Text(t("Some options share the same route for this journey.", "بعضی گزینه‌ها در این سفر مسیر یکسانی دارند."))
-                            .font(.app(.caption)).foregroundStyle(.secondary)
-                    }
                     Divider()
                     DatePicker(t("Arrive by", "زمان رسیدن"), selection: Binding(get: { arrival }, set: { chosenArrival = $0 }), in: Date.now..., displayedComponents: [.date, .hourAndMinute])
                         .font(.app(.subheadline))
@@ -44,10 +38,11 @@ struct JourneyProTools: View {
                         Text(t("Suggested departure", "زمان حرکت پیشنهادی")).font(.app(.caption)).foregroundStyle(.secondary)
                         Text(departure, format: .dateTime.hour().minute().locale(lang.swiftUILocale)).font(.app(.title2, weight: .bold))
                         if departure < .now {
-                            Label(t("Leave now; this arrival target may be too soon.", "همین حالا حرکت کنید؛ شاید به زمان انتخاب‌شده نرسید."), systemImage: "exclamationmark.clock")
-                                .font(.app(.footnote)).foregroundStyle(.orange)
+                            Label(t("Leave now; this arrival target may be too soon.", "همین حالا حرکت کنید؛ شاید به زمان انتخاب‌شده نرسید."), systemImage: "clock.badge.exclamationmark")
+                                .font(.app(.footnote)).foregroundStyle(.warning)
                         }
                     }
+                    ServiceHoursNote(departure: departure, seconds: plan.totalSeconds)
                     reminderControls(departure: departure)
                     Text(t("Approximate ride and transfer time plus your buffer. Add walking time and allow for train waits; no timetable is available.", "زمان تقریبی سفر و تعویض خط به‌اضافه حاشیه اطمینان شما. زمان پیاده‌روی و انتظار قطار را هم در نظر بگیرید؛ جدول حرکت در دسترس نیست."))
                         .font(.app(.caption)).foregroundStyle(.secondary)
@@ -70,30 +65,57 @@ struct JourneyProTools: View {
             } label: { Label(t("Remind me when to leave", "زمان حرکت یادآوری کن"), systemImage: "bell.badge") }
                 .disabled(departure.timeIntervalSinceNow < 5 || reminders.busy)
             if let scheduled = reminders.date(for: link) {
-                Text(t("Reminder: ", "یادآوری: ") + scheduled.formatted(Date.FormatStyle(locale: lang.swiftUILocale, calendar: lang.calendar).month().day().hour().minute()))
-                    .font(.app(.caption)).foregroundStyle(.secondary)
+                HStack {
+                    Text(t("Reminder: ", "یادآوری: ") + scheduled.formatted(Date.FormatStyle(locale: lang.swiftUILocale, calendar: lang.calendar).month().day().hour().minute()))
+                        .font(.app(.caption)).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(t("Cancel reminder", "لغو یادآوری")) { reminders.remove(link) }.font(.app(.caption)).accessibilityIdentifier("journey.cancelReminder")
+                }
             }
             if let message = reminders.message { Text(message).font(.app(.caption)).foregroundStyle(.secondary) }
-        }.task { await reminders.refresh() }
+        }.task(id: link) { reminders.message = nil; await reminders.refresh() }
     }
 
-    private var comparison: some View {
-        VStack(spacing: 10) {
-            ForEach(RouteMode.allCases, id: \.self) { mode in
-                if let option = try? model.engine.plan(from: plan.origin, to: plan.destination, via: plan.via, stopoverMinutes: plan.stopoverMinutes, mode: mode, excludingLines: excludedLines) {
-                    Button { select(mode); Haptics.selection() } label: {
+    /// Modes that lead to the same trains are one option, not several identical ones.
+    private var options: [(plan: JourneyPlan, modes: [RouteMode])] {
+        var result: [(plan: JourneyPlan, modes: [RouteMode])] = []
+        for mode in RouteMode.allCases {
+            guard let option = try? model.engine.plan(from: plan.origin, to: plan.destination, via: plan.via, stopoverMinutes: plan.stopoverMinutes, mode: mode, excludingLines: excludedLines) else { continue }
+            if let same = result.firstIndex(where: { $0.plan.rides.map(\.legs) == option.rides.map(\.legs) }) { result[same].modes.append(mode) }
+            else { result.append((option, [mode])) }
+        }
+        return result
+    }
+    private func title(_ mode: RouteMode) -> String {
+        switch mode {
+        case .fastestEstimated: t("Quickest estimate", "کمترین زمان تخمینی")
+        case .fewestTransfers: Loc.fewestTransfers.string(for: lang)
+        case .fewestStops: Loc.fewestStops.string(for: lang)
+        }
+    }
+
+    @ViewBuilder private var comparison: some View {
+        let options = options
+        if options.count == 1 {
+            Label(t("This route has the fewest changes and stops, and the shortest estimated time.", "این مسیر کمترین تعویض، کمترین ایستگاه و کمترین زمان تخمینی را دارد."), systemImage: "checkmark.circle.fill")
+                .font(.app(.subheadline)).foregroundStyle(.secondary)
+        } else {
+            VStack(spacing: 10) {
+                ForEach(options, id: \.modes) { option in
+                    let selected = option.modes.contains(plan.mode)
+                    Button { if !selected { select(option.modes[0]); Haptics.selection() } } label: {
                         HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: mode == plan.mode ? "checkmark.circle.fill" : "circle").foregroundStyle(mode == plan.mode ? Color.accentColor : Color.secondary)
+                            Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? Color.accentColor : Color.secondary).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 5) {
-                                Text(mode == .fastestEstimated ? t("Quickest estimate", "کمترین زمان تخمینی") : (mode == .fewestTransfers ? Loc.fewestTransfers : Loc.fewestStops).string(for: lang)).font(.app(.subheadline, weight: .semibold))
-                                Text("\(Loc.stopsLabel(option.totalStops, language: lang)) · \(Loc.transfersLabel(option.transferCount, language: lang))")
+                                Text(option.modes.map(title).joined(separator: " · ")).font(.app(.subheadline, weight: .semibold))
+                                Text("\(Loc.stopsLabel(option.plan.totalStops, language: lang)) · \(Loc.transfersLabel(option.plan.transferCount, language: lang))")
                                     .font(.app(.caption)).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text("≈ " + Numerals.minutes(option.totalMinutes, language: lang)).font(.app(.subheadline, weight: .bold))
+                            Text("≈ " + Numerals.minutes(option.plan.totalMinutes, language: lang)).font(.app(.subheadline, weight: .bold))
                         }.foregroundStyle(.primary).padding(12)
-                            .background(mode == plan.mode ? Color.accentColor.opacity(0.08) : Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
-                    }.buttonStyle(.plain)
+                            .background(selected ? Color.accentColor.opacity(0.08) : Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+                    }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
         }

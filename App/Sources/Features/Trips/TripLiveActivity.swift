@@ -19,16 +19,15 @@ enum TripLiveActivity {
         func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
         func name(_ id: StationID) -> String { model.station(id).map { settings.stationName($0) } ?? id }
         let stop = session.stop
-        let hint: String? = session.isAtDestination ? t("You have arrived", "به مقصد رسیدید")
-            : session.isAtRideEnd ? t("Your stopover", "توقف بین راه")
-            : stop.transferTo.map { t("Change to ", "تعویض به ") + Loc.lineName($0, language: lang) }
-        let next = session.isAtRideEnd ? nil : session.ride.journeyStops[session.stopIndex + 1].stationID
+        let guidance = TripGuidance(session, model: model, settings: settings)
         let state = TripActivityAttributes.ContentState(
-            current: name(stop.stationID), next: next.map(name), hint: hint,
+            current: name(stop.stationID), next: (session.nextStop?.stationID).map(name), hint: guidance?.text, hintIcon: guidance?.icon,
             remaining: Loc.stopsLabel(session.remainingStops, language: lang),
             progress: Double(session.completedStops) / Double(max(1, session.plan.totalStops)),
-            colorHex: model.line(stop.line)?.colorHex ?? "#247566", arrived: session.isAtDestination)
-        let content = ActivityContent(state: state, staleDate: nil)
+            colorHex: model.line(stop.line)?.colorHex ?? "#247566", arrived: session.isAtDestination,
+            arrival: session.isAtDestination ? nil : t("Arrive ", "رسیدن ") + Numerals.approximateClock(session.expectedArrival(), language: lang),
+            buttonLabel: session.isAtRideEnd ? t("Continue", "ادامه مسیر") : nil)
+        let content = ActivityContent(state: state, staleDate: session.isAtDestination ? nil : session.expectedArrival().addingTimeInterval(60))
         if let activity = current {
             Task { await activity.update(content) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {

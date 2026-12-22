@@ -3,6 +3,14 @@ import MetroDomain
 
 /// Renders a route as shareable plain text in the current language.
 enum RouteFormatter {
+    /// News reports from 2023-24 give 60 to 120 minutes between airport trains; no current timetable was found.
+    static func airportTrainNote(_ route: Route, model: AppModel, language: AppLanguage) -> String? {
+        let branch: Set<StationID> = ["Namayeshgah-e Shahr-e Aftab", "Emam Khomeini Airport", "Shahr-e Parand"]
+        guard model.activeNetwork == nil, route.legs.contains(where: { !branch.isDisjoint(with: $0.stations) }) else { return nil }
+        return ProCopy.text("Airport and Parand trains can be an hour or more apart. This wait is not included; check the departure time first.",
+                            "قطارهای فرودگاه امام و پرند گاهی یک ساعت یا بیشتر با هم فاصله دارند. این انتظار در زمان سفر حساب نشده است؛ پیش از رفتن ساعت حرکت را بررسی کنید.", language)
+    }
+
     static func shareText(_ plan: JourneyPlan, model: AppModel, settings: AppSettings) -> String {
         var parts = plan.rides.enumerated().map { index, route in
             (plan.rides.count > 1 ? ProCopy.text("Ride ", "بخش ", settings.language) + Numerals.string(index + 1, language: settings.language) + "\n" : "")
@@ -28,6 +36,7 @@ enum RouteFormatter {
             lines.append("\(step). \(Loc.lineName(leg.line, language: lang)) — \(Loc.toward.string(for: lang)) \(name(leg.towardTerminal))")
             lines.append("   \(Loc.board.string(for: lang)): \(name(leg.from))\(lang.arrow)\(name(leg.to)) (\(Loc.stopsLabel(leg.stopCount, language: lang)))")
         }
+        if let note = airportTrainNote(route, model: model, language: lang) { lines.append(""); lines.append(note) }
         lines.append("")
         lines.append(Loc.appName.string(for: lang))
         return lines.joined(separator: "\n")

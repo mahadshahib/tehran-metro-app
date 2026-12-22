@@ -59,7 +59,6 @@ struct NearbyView: View {
             }
             .navigationTitle(Loc.tabNearby.string(for: lang))
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: NavTarget.self) { $0.destination }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { reachabilityBadge }
                 ToolbarItem(placement: .topBarLeading) {
@@ -71,7 +70,7 @@ struct NearbyView: View {
             .sheet(item: $activeSheet, onDismiss: { selected = nil }) { sheet in
                 switch sheet {
                 case .detail(let id):
-                    NavigationStack { StationDetailView(stationID: id).navigationDestination(for: NavTarget.self) { $0.destination } }
+                    NavigationStack { StationDetailView(stationID: id) }
                         .presentationDetents([.medium, .large])
                 case .plan(let id):
                     JourneyPlannerView(presetOrigin: id)
@@ -81,6 +80,7 @@ struct NearbyView: View {
                 if let id = newValue { activeSheet = .detail(id) }
             }
             .onAppear { applyMode() }
+            .modifier(TracksLocation(active: mode == .myLocation))
             .onChange(of: mode) { _, _ in applyMode() }
             .onChange(of: nearest.first?.id) { _, _ in if mode == .myLocation { withAnimation { showMeAndNearest() } } }
         }
@@ -106,7 +106,6 @@ struct NearbyView: View {
     private func applyMode() {
         switch mode {
         case .myLocation:
-            location.startTracking()
             showMeAndNearest()
         case .exploreMap:
             // Freeze to a pannable region so the crosshair can explore freely.
@@ -185,7 +184,7 @@ struct NearbyView: View {
                     Label {
                         Text(Loc.live.string(for: lang))
                     } icon: {
-                        Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(.green)
+                        Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(.success)
                     }
                     .font(.app(.footnote))
                 }
@@ -222,7 +221,7 @@ struct NearbyView: View {
             if location.isDenied {
                 Section {
                     Label(Loc.locationDenied.string(for: lang), systemImage: "location.slash")
-                        .font(.app(.subheadline)).foregroundStyle(.orange)
+                        .font(.app(.subheadline)).foregroundStyle(.warning)
                     Button(ProCopy.text("Allow location in Settings", "فعال‌کردن موقعیت مکانی در تنظیمات", lang)) {
                         openURL(URL(string: UIApplication.openSettingsURLString)!)
                     }
@@ -267,7 +266,7 @@ struct NearbyView: View {
             systemImage: reachability.isOnline ? "wifi" : "wifi.slash"
         )
         .font(.app(.caption2))
-        .foregroundStyle(reachability.isOnline ? Color.secondary : Color.orange)
+        .foregroundStyle(reachability.isOnline ? Color.secondary : Color.warning)
         .labelStyle(.titleAndIcon)
     }
 
@@ -294,7 +293,7 @@ private struct NearbyRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            NavigationLink(value: NavTarget.station(station.id)) {
+            NavigationLink { StationDetailView(stationID: station.id) } label: {
                 HStack(spacing: DS.Spacing.s) {
                     StationRow(station: station)
                     if isNearest {

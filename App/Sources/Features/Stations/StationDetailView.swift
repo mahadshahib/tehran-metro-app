@@ -10,6 +10,7 @@ struct StationDetailView: View {
 
     @Environment(PlacesStore.self) private var places
     @State private var isFavorite = false
+    @ScaledMetric private var facilityWidth = 110.0
     @State private var placeMessage: String?
 
     private var station: Station? { model.station(stationID) }
@@ -63,7 +64,7 @@ struct StationDetailView: View {
                 NextStopLabel(station: station)
                 if !station.isInService {
                     Label(Loc.notInService.string(for: settings.language), systemImage: "exclamationmark.triangle.fill")
-                        .font(.app(.subheadline)).foregroundStyle(.orange)
+                        .font(.app(.subheadline)).foregroundStyle(.warning)
                 }
             }
             .padding(.vertical, DS.Spacing.xs)
@@ -88,7 +89,7 @@ struct StationDetailView: View {
                         }
                         Spacer()
                         if station.isInterchange {
-                            Image(systemName: "arrow.triangle.swap").foregroundStyle(.secondary)
+                            Image(systemName: "arrow.triangle.swap").foregroundStyle(.secondary).accessibilityLabel(Loc.interchange.string(for: settings.language))
                         }
                     }
                 }
@@ -101,7 +102,7 @@ struct StationDetailView: View {
         return Group {
             if !items.isEmpty {
                 Section(header: SectionHeaderLabel(Loc.facilities.string(for: settings.language))) {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: DS.Spacing.s)], alignment: .leading) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: facilityWidth), spacing: DS.Spacing.s)], alignment: .leading) {
                         ForEach(items, id: \.label) { item in
                             Label(item.label, systemImage: item.symbol)
                                 .font(.app(.subheadline))
@@ -134,7 +135,7 @@ struct StationDetailView: View {
                 placeMessage = ProCopy.text("Work station updated", "ایستگاه محل کار ذخیره شد", settings.language)
                 Haptics.success()
             } label: { Label(ProCopy.text("Set as Work station", "انتخاب به‌عنوان ایستگاه محل کار", settings.language), systemImage: "briefcase") }
-            if let placeMessage { Label(placeMessage, systemImage: "checkmark.circle.fill").font(.app(.caption)).foregroundStyle(.green) }
+            if let placeMessage { Label(placeMessage, systemImage: "checkmark.circle.fill").font(.app(.caption)).foregroundStyle(.success) }
             }
             NavigationLink { SchematicMapView(embedded: true, focus: stationID) } label: {
                 Label(ProCopy.text("Show on the network map", "نمایش روی نقشه شبکه", settings.language), systemImage: "map")

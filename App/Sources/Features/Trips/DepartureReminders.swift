@@ -52,6 +52,7 @@ import MetroDomain
             message = ProCopy.text("Departure reminder saved on this device.", "یادآوری حرکت در این دستگاه ذخیره شد.", language)
         } catch { message = ProCopy.text("Could not schedule a reminder. Please try again.", "یادآوری ثبت نشد. دوباره تلاش کنید.", language) }
     }
+    func remove(_ link: JourneyLink) { remove(identifier(link)); message = nil }
     func remove(_ id: String) { center.removePendingNotificationRequests(withIdentifiers: [id]); scheduled.removeAll { $0.id == id } }
     private func identifier(_ link: JourneyLink) -> String {
         let key = link.networkID + "|" + link.origin + "|" + (link.via ?? "") + "|" + link.destination

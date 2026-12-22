@@ -14,14 +14,14 @@ final class JourneyViewModel {
     var stopoverMinutes = 15
     var itinerary: JourneyPlan?
     var route: Route? { itinerary?.rides.first }
-    var errorMessage: String?
+    private(set) var error: RoutingEngine.RoutingError?
+    /// True when the route exists but only over lines the rider chose to avoid.
+    private(set) var avoidedLinesBlockRoute = false
 
     private var engine: RoutingEngine
-    var language: AppLanguage
 
-    init(engine: RoutingEngine, language: AppLanguage, origin: StationID? = nil, destination: StationID? = nil) {
+    init(engine: RoutingEngine, origin: StationID? = nil, destination: StationID? = nil) {
         self.engine = engine
-        self.language = language
         self.originID = origin
         self.destinationID = destination
     }
@@ -44,27 +44,21 @@ final class JourneyViewModel {
         viaID = nil
         stopoverMinutes = 15
         itinerary = nil
-        errorMessage = nil
+        error = nil
+        avoidedLinesBlockRoute = false
     }
 
     func plan() {
-        errorMessage = nil
+        error = nil
+        avoidedLinesBlockRoute = false
         itinerary = nil
         guard let origin = originID, let destination = destinationID else { return }
         do {
             itinerary = try engine.plan(from: origin, to: destination, via: viaID, stopoverMinutes: stopoverMinutes, mode: mode, excludingLines: excludedLines)
-        } catch let error as RoutingEngine.RoutingError {
-            errorMessage = message(for: error)
         } catch {
-            errorMessage = Loc.noRoute.string(for: language)
-        }
-    }
-
-    private func message(for error: RoutingEngine.RoutingError) -> String {
-        switch error {
-        case .sameStation: return Loc.sameStationMsg.string(for: language)
-        case .noRouteFound, .unknownStation, .stationOutOfService:
-            return Loc.noRoute.string(for: language)
+            self.error = error as? RoutingEngine.RoutingError ?? .noRouteFound
+            avoidedLinesBlockRoute = self.error == .noRouteFound && !excludedLines.isEmpty
+                && (try? engine.plan(from: origin, to: destination, via: viaID, mode: mode)) != nil
         }
     }
 }
