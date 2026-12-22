@@ -70,7 +70,10 @@ struct JourneyPlannerView: View {
             .onChange(of: location.isDenied) { _, denied in
                 if denied { pendingNearest = false }
             }
-            .onChange(of: location.lastCoordinate) { _, _ in fulfillNearestIfPending() }
+            .onChange(of: location.fixedAt) { _, _ in fulfillNearestIfPending() }
+            .onChange(of: location.failedAt) { _, _ in
+                if pendingNearest { pendingNearest = false; picking = .origin }   // no signal: let the rider choose
+            }
         }
     }
 
@@ -120,7 +123,7 @@ struct JourneyPlannerView: View {
                 }
 
                 if let error = vm.errorMessage {
-                    infoCard(error, systemImage: "exclamationmark.triangle.fill", tint: .orange)
+                    infoCard(error, systemImage: "exclamationmark.triangle.fill", tint: .warning)
                 } else if let plan = vm.itinerary {
                     if plan.rides.count > 1 {
                         VStack(alignment: .leading, spacing: 8) {
@@ -161,11 +164,11 @@ struct JourneyPlannerView: View {
                     }.font(.app(.subheadline))
                     if routeSaved {
                         Label(ProCopy.text("Route saved to favorites", "مسیر در علاقه‌مندی‌ها ذخیره شد", lang), systemImage: "checkmark.circle.fill")
-                            .font(.app(.footnote)).foregroundStyle(.green)
+                            .font(.app(.footnote)).foregroundStyle(.success)
                     }
                     if saveFailed {
                         Label(ProCopy.text("Could not save this route. Please try again.", "مسیر ذخیره نشد. دوباره تلاش کنید.", lang), systemImage: "exclamationmark.triangle")
-                            .font(.app(.footnote)).foregroundStyle(.orange)
+                            .font(.app(.footnote)).foregroundStyle(.warning)
                     }
                     ExportJourneyButton(plan: plan).frame(maxWidth: .infinity, alignment: .leading)
                     JourneyProTools(plan: plan, excludedLines: vm.excludedLines) { mode in vm.mode = mode }
@@ -409,7 +412,7 @@ struct JourneyPlannerView: View {
         Haptics.tap()
         guard !location.isDenied else { picking = .origin; return }
         location.startTracking()
-        if let coordinate = location.lastCoordinate,
+        if location.isFresh, let coordinate = location.lastCoordinate,
            let nearest = model.network.nearestStations(to: coordinate, limit: 1).first {
             vm.originID = nearest.id
             vm.plan()
@@ -419,7 +422,7 @@ struct JourneyPlannerView: View {
     }
 
     private func fulfillNearestIfPending() {
-        guard pendingNearest, let vm = viewModel,
+        guard pendingNearest, location.isFresh, let vm = viewModel,
               let coordinate = location.lastCoordinate,
               let nearest = model.network.nearestStations(to: coordinate, limit: 1).first else { return }
         pendingNearest = false

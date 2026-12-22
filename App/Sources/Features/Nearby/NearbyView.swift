@@ -78,6 +78,7 @@ struct NearbyView: View {
                 if let id = newValue { activeSheet = .detail(id) }
             }
             .onAppear { applyMode() }
+            .modifier(TracksLocation(active: mode == .myLocation))
             .onChange(of: mode) { _, _ in applyMode() }
         }
     }
@@ -86,7 +87,6 @@ struct NearbyView: View {
     private func applyMode() {
         switch mode {
         case .myLocation:
-            location.startTracking()
             // Live-follow the user; falls back to Tehran until a fix arrives.
             cameraPosition = .userLocation(fallback: .region(networkRegion))
         case .exploreMap:
@@ -174,7 +174,7 @@ struct NearbyView: View {
             if location.isDenied {
                 Section {
                     Label(Loc.locationDenied.string(for: lang), systemImage: "location.slash")
-                        .font(.app(.subheadline)).foregroundStyle(.orange)
+                        .font(.app(.subheadline)).foregroundStyle(.warning)
                 }
             } else if location.lastCoordinate == nil {
                 Section {
@@ -189,7 +189,7 @@ struct NearbyView: View {
                     Label {
                         Text(Loc.live.string(for: lang))
                     } icon: {
-                        Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(.green)
+                        Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(.success)
                     }
                     .font(.app(.footnote))
                 }
@@ -208,7 +208,7 @@ struct NearbyView: View {
             systemImage: reachability.isOnline ? "wifi" : "wifi.slash"
         )
         .font(.app(.caption2))
-        .foregroundStyle(reachability.isOnline ? Color.secondary : Color.orange)
+        .foregroundStyle(reachability.isOnline ? Color.secondary : Color.warning)
         .labelStyle(.titleAndIcon)
     }
 

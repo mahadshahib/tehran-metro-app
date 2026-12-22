@@ -8,6 +8,7 @@ struct LineBadge: View {
     @Environment(AppSettings.self) private var settings
     let lineID: LineID
     var compact: Bool = false
+    @ScaledMetric(relativeTo: .caption) private var compactSize = 20.0
 
     private var hex: String { model.line(lineID)?.colorHex ?? "#888888" }
     private var color: Color {
@@ -20,7 +21,7 @@ struct LineBadge: View {
             Text(number)
                 .font(.app(.caption, weight: .bold))
                 .foregroundStyle(Color.text(onHex: hex))
-                .frame(width: 20, height: 20)
+                .frame(width: compactSize, height: compactSize)
                 .background(color, in: Circle())
                 .accessibilityLabel(Loc.lineName(lineID, language: settings.language))
         } else {
@@ -59,7 +60,7 @@ struct StationRow: View {
                     if !station.isInService {
                         Label(Loc.notInService.string(for: settings.language), systemImage: "exclamationmark.triangle")
                             .font(.app(.caption2))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.warning)
                     }
                 }
             }

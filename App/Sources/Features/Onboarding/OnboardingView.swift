@@ -41,6 +41,13 @@ struct OnboardingView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
+                // Settings sits behind the paywall, so this is the only place to leave Persian before paying.
+                Button((lang == .farsi ? Loc.languageEnglish.en : Loc.languageFarsi.fa)) {
+                    Haptics.selection()
+                    settings.language = lang == .farsi ? .english : .farsi
+                }
+                .font(.app(.subheadline, weight: .semibold))
+                .accessibilityIdentifier("onboarding.language")
                 Spacer()
                 Button(Loc.skip.string(for: lang)) { finish() }
                     .font(.app(.subheadline))
@@ -72,6 +79,14 @@ struct OnboardingView: View {
     }
 
     private func pageView(_ page: Page) -> some View {
+        GeometryReader { area in
+            // Large text sizes need more than one screen; shorter pages stay centered.
+            ScrollView { pageContent(page).frame(maxWidth: .infinity, minHeight: area.size.height) }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private func pageContent(_ page: Page) -> some View {
         VStack(spacing: DS.Spacing.xl) {
             ZStack {
                 Circle()
@@ -83,9 +98,11 @@ struct OnboardingView: View {
                     .font(.system(size: 56, weight: .semibold))
                     .foregroundStyle(.white)
             }
+            .accessibilityHidden(true)
             VStack(spacing: DS.Spacing.m) {
                 Text(page.title.string(for: lang))
                     .font(.app(.title, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
                     .multilineTextAlignment(.center)
                 Text(page.body.string(for: lang))
                     .font(.app(.body))

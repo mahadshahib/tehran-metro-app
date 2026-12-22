@@ -21,7 +21,6 @@ struct StationExplorerView: View {
         List {
             Section {
                 Toggle(isOn: $sortNearby) { Label(t("Nearest first", "نزدیک‌ترین‌ها اول"), systemImage: "location") }
-                    .onChange(of: sortNearby) { _, on in if on { location.startTracking() } }
                 if sortNearby && location.lastCoordinate == nil {
                     Text(location.isDenied ? Loc.locationDenied.string(for: lang) : t("Waiting for your location. Results stay searchable offline.", "در انتظار موقعیت مکانی شما. جست‌وجوی آفلاین همچنان در دسترس است."))
                         .font(.app(.caption)).foregroundStyle(.secondary)
@@ -65,7 +64,8 @@ struct StationExplorerView: View {
                 Label(t("Filters", "فیلترها") + (filter.activeCount > 0 ? " (" + Numerals.string(filter.activeCount, language: lang) + ")" : ""), systemImage: "line.3.horizontal.decrease.circle")
             } }
             .sheet(isPresented: $showFilters) { filterSheet }
-            .onAppear { if startNearMe { sortNearby = true; location.startTracking() } }
+            .onAppear { if startNearMe { sortNearby = true } }
+            .modifier(TracksLocation(active: sortNearby))
     }
     private var filterSheet: some View {
         NavigationStack {

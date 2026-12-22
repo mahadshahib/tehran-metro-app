@@ -51,6 +51,10 @@ struct SchematicMapView: View {
                             }
                         }
                         .environment(\.layoutDirection, .leftToRight)
+                        // A drawing has nothing for VoiceOver to read; point to the list, which has every station.
+                        .accessibilityElement()
+                        .accessibilityLabel(ProCopy.text("Metro map", "نقشه مترو", settings.language))
+                        .accessibilityHint(ProCopy.text("For station names, use the station list button at the top.", "برای نام ایستگاه‌ها از دکمه فهرست ایستگاه‌ها در بالا استفاده کنید.", settings.language))
                     if layout == nil {
                         ProgressView().controlSize(.large)
                     }

@@ -60,9 +60,10 @@ enum AppFont {
         }
     }
 
-    static func uiFont(size: CGFloat, weight: Font.Weight = .regular) -> UIFont? {
+    /// Bars have fixed heights, so their text grows with the text size setting only up to `maximum`.
+    static func uiFont(size: CGFloat, weight: Font.Weight = .regular, maximum: CGFloat) -> UIFont? {
         guard let name = name(for: weight), let f = UIFont(name: name, size: size) else { return nil }
-        return f
+        return UIFontMetrics.default.scaledFont(for: f, maximumPointSize: maximum)
     }
 }
 
@@ -123,8 +124,8 @@ enum FontRegistrar {
         let label = UIColor.label
 
         // Navigation bars (inline + large titles).
-        if let large = AppFont.uiFont(size: 30, weight: .bold),
-           let inline = AppFont.uiFont(size: 17, weight: .semibold) {
+        if let large = AppFont.uiFont(size: 30, weight: .bold, maximum: 36),
+           let inline = AppFont.uiFont(size: 17, weight: .semibold, maximum: 22) {
             let nav = UINavigationBarAppearance()
             nav.configureWithDefaultBackground()
             nav.titleTextAttributes = [.font: inline, .foregroundColor: label]
@@ -135,7 +136,7 @@ enum FontRegistrar {
         }
 
         // Tab bar items (must go through UITabBarAppearance on iOS 15+).
-        if let tab = AppFont.uiFont(size: 10, weight: .medium) {
+        if let tab = AppFont.uiFont(size: 10, weight: .medium, maximum: 10) {
             let appearance = UITabBarAppearance()
             appearance.configureWithDefaultBackground()
             for item in [appearance.stackedLayoutAppearance,
@@ -149,13 +150,13 @@ enum FontRegistrar {
         }
 
         // Segmented controls.
-        if let seg = AppFont.uiFont(size: 13, weight: .medium) {
+        if let seg = AppFont.uiFont(size: 13, weight: .medium, maximum: 13) {
             UISegmentedControl.appearance().setTitleTextAttributes([.font: seg], for: .normal)
             UISegmentedControl.appearance().setTitleTextAttributes([.font: seg], for: .selected)
         }
 
         // Search bars and bar-button items.
-        if let body = AppFont.uiFont(size: 17) {
+        if let body = AppFont.uiFont(size: 17, maximum: 22) {
             UITextField.appearance(whenContainedInInstancesOf: [UISearchBar.self]).font = body
             UIBarButtonItem.appearance().setTitleTextAttributes([.font: body], for: .normal)
             UIBarButtonItem.appearance().setTitleTextAttributes([.font: body], for: .highlighted)
