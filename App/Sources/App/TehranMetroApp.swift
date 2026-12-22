@@ -67,6 +67,7 @@ struct TehranMetroApp: App {
                 .environment(\.layoutDirection, settings.language.layoutDirection)
                 // Sheets and full-screen covers take their direction from the window, not the SwiftUI environment.
                 .onChange(of: subscription.isPro) { _, _ in trips.onChange?(trips.active) }
+                .onChange(of: model.networkRevision) { _, _ in trips.onChange?(trips.active) }
                 .onChange(of: settings.language, initial: true) { _, language in
                     let direction: UITraitEnvironmentLayoutDirection = language.layoutDirection == .rightToLeft ? .rightToLeft : .leftToRight
                     for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {

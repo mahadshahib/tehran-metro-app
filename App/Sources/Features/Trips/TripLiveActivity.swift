@@ -7,6 +7,8 @@ import MetroDomain
 enum TripLiveActivity {
     static func sync(_ session: TripSession?, model: AppModel, settings: AppSettings, isPro: Bool) {
         let lang = settings.language
+        // With another city open the app hides this trip and cannot name its stations, so the Lock Screen hides it too.
+        let session = session.flatMap { model.canDisplay($0.plan) ? $0 : nil }
         var current: Activity<TripActivityAttributes>?
         for activity in Activity<TripActivityAttributes>.activities {
             if isPro, let session, current == nil, activity.attributes.tripID == session.id, activity.attributes.language == lang.rawValue {
