@@ -124,7 +124,7 @@ enum FontRegistrar {
         let label = UIColor.label
 
         // Navigation bars (inline + large titles).
-        if let large = AppFont.uiFont(size: 30, weight: .bold, maximum: 42),
+        if let large = AppFont.uiFont(size: 30, weight: .bold, maximum: 36),
            let inline = AppFont.uiFont(size: 17, weight: .semibold, maximum: 22) {
             let nav = UINavigationBarAppearance()
             nav.configureWithDefaultBackground()
@@ -150,7 +150,7 @@ enum FontRegistrar {
         }
 
         // Segmented controls.
-        if let seg = AppFont.uiFont(size: 13, weight: .medium, maximum: 18) {
+        if let seg = AppFont.uiFont(size: 13, weight: .medium, maximum: 15) {
             UISegmentedControl.appearance().setTitleTextAttributes([.font: seg], for: .normal)
             UISegmentedControl.appearance().setTitleTextAttributes([.font: seg], for: .selected)
         }
