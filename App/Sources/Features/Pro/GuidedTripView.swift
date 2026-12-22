@@ -55,13 +55,13 @@ struct GuidedTripView: View {
             }
             VStack(spacing: 16) {
                 Image(systemName: session.isAtDestination ? "checkmark.circle.fill" : session.isAtRideEnd ? "cup.and.saucer.fill" : "tram.fill")
-                    .font(.system(size: 48)).foregroundStyle(session.isAtDestination ? .green : Color(hex: model.line(stop.line)?.colorHex ?? "#247566"))
+                    .font(.system(size: 48)).foregroundStyle(session.isAtDestination ? .success : Color(hex: model.line(stop.line)?.colorHex ?? "#247566"))
                 Text(session.isAtDestination ? t("You have arrived", "به مقصد رسیدید") : session.isAtRideEnd ? t("Your stopover", "توقف بین راه") : t("Current station", "ایستگاه فعلی"))
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
                 Text(name(stop.stationID)).font(.app(.largeTitle, weight: .bold)).multilineTextAlignment(.center)
                 if stop.transferTo != nil, let guidance = TripGuidance(session, model: model, settings: settings) {
                     Label(guidance.text, systemImage: guidance.icon)
-                        .font(.app(.headline)).foregroundStyle(.orange).multilineTextAlignment(.center)
+                        .font(.app(.headline)).foregroundStyle(.warning).multilineTextAlignment(.center)
                 }
                 ProgressView(value: Double(session.completedStops), total: Double(max(1, session.plan.totalStops))).tint(.accentColor)
                 Text(t("Stops remaining: ", "ایستگاه باقی‌مانده: ") + Numerals.string(session.remainingStops, language: lang))
@@ -94,7 +94,7 @@ struct GuidedTripView: View {
                                 .foregroundStyle(item.id <= session.stopIndex ? Color.accentColor : .secondary)
                             Text(name(item.stationID)).font(.app(.subheadline))
                             Spacer()
-                            if item.transferTo != nil { Image(systemName: "arrow.triangle.swap").foregroundStyle(.orange) }
+                            if item.transferTo != nil { Image(systemName: "arrow.triangle.swap").foregroundStyle(.warning) }
                         }.padding(.vertical, 6).contentShape(Rectangle()) }
                             .buttonStyle(.plain).accessibilityAddTraits(item.id == session.stopIndex ? .isSelected : [])
                     }
@@ -132,10 +132,10 @@ struct GuidedTripView: View {
                 Text(t("Next station", "ایستگاه بعدی")).font(.app(.caption)).foregroundStyle(.secondary)
                 Text(name(next.stationID)).font(.app(.title2, weight: .semibold))
                 if model.station(next.stationID)?.isInService == false {
-                    Text(t("Closed; the train does not stop", "بسته است؛ قطار توقف نمی‌کند")).font(.app(.subheadline)).foregroundStyle(.orange)
+                    Text(t("Closed; the train does not stop", "بسته است؛ قطار توقف نمی‌کند")).font(.app(.subheadline)).foregroundStyle(.warning)
                 }
                 if session.stop.transferTo == nil, let guidance = TripGuidance(session, model: model, settings: settings) {
-                    Label(guidance.text, systemImage: guidance.icon).font(.app(.subheadline, weight: .semibold)).foregroundStyle(.orange)
+                    Label(guidance.text, systemImage: guidance.icon).font(.app(.subheadline, weight: .semibold)).foregroundStyle(.warning)
                         .multilineTextAlignment(.center).accessibilityIdentifier("trip.nextAction")
                 }
             }

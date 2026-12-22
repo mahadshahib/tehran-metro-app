@@ -6,6 +6,7 @@ import MetroDomain
 struct RouteResultView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
+    @Environment(\.dynamicTypeSize) private var typeSize
     let route: Route
     /// Seconds from setting off until this ride starts; nil for a trip from history, which shows no clock times.
     var startsAfter: Double? = nil
@@ -43,7 +44,7 @@ struct RouteResultView: View {
             .font(.app(.subheadline)).foregroundStyle(.secondary)
             if startsAfter != nil, let note = RouteFormatter.airportTrainNote(route, model: model, language: lang) {
                 Label(note, systemImage: "clock.badge.exclamationmark")
-                    .font(.app(.footnote)).foregroundStyle(.orange)
+                    .font(.app(.footnote)).foregroundStyle(.warning)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,15 +81,21 @@ struct RouteResultView: View {
     private func legBlock(index: Int, leg: RouteLeg) -> some View {
         let color = Color(hex: leg.colorHex)
         // Leg header: which line, toward which terminal.
-        HStack(spacing: DS.Spacing.s) {
+        let stacked = typeSize.isAccessibilitySize
+        let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs)) : AnyLayout(HStackLayout(spacing: DS.Spacing.s))
+        row {
             LineBadge(lineID: leg.line)
-            Image(systemName: "arrow.forward").font(.app(.caption2)).foregroundStyle(.secondary)
-            Text(name(leg.towardTerminal)).font(.app(.subheadline, weight: .medium)).lineLimit(1)
-            Spacer()
+            HStack(spacing: DS.Spacing.s) {
+                Image(systemName: "arrow.forward").font(.app(.caption2)).foregroundStyle(.secondary)
+                    .accessibilityLabel(ProCopy.text("toward", "به سمت", lang))
+                Text(name(leg.towardTerminal)).font(.app(.subheadline, weight: .medium)).lineLimit(stacked ? nil : 1)
+            }
+            if !stacked { Spacer() }
             Text(Loc.stopsLabel(leg.stopCount, language: lang))
                 .font(.app(.caption)).foregroundStyle(.secondary)
         }
         .padding(.vertical, DS.Spacing.xs)
+        .accessibilityElement(children: .combine)
 
         // Stations of this leg. First leg shows its origin; later legs reuse the
         // previous leg's transfer station, so skip their duplicated first stop.
@@ -121,7 +128,7 @@ struct RouteResultView: View {
         let rowHeight: CGFloat = emphasized ? 46 : 32
         return HStack(alignment: .center, spacing: DS.Spacing.m) {
             trackCell(color: color, emphasized: emphasized,
-                      showTopLine: showTopLine, showBottomLine: showBottomLine, height: rowHeight)
+                      showTopLine: showTopLine, showBottomLine: showBottomLine)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name(stationID))
                     .font(.app(emphasized ? .body : .subheadline, weight: emphasized ? .semibold : .regular))
@@ -131,14 +138,14 @@ struct RouteResultView: View {
                     Text(Loc.depart.string(for: lang)).font(.app(.caption2)).foregroundStyle(.secondary)
                 case .transfer(let line, let sameLine):
                     HStack(spacing: DS.Spacing.xs) {
-                        Text(sameLine ? ProCopy.text("Change trains on", "تعویض قطار در", lang) : Loc.transferTo.string(for: lang)).font(.app(.caption2)).foregroundStyle(.orange)
+                        Text(sameLine ? ProCopy.text("Change trains on", "تعویض قطار در", lang) : Loc.transferTo.string(for: lang)).font(.app(.caption2)).foregroundStyle(.warning)
                         LineBadge(lineID: line, compact: true)
                     }
                 case .arrive:
-                    Text(Loc.arrive.string(for: lang)).font(.app(.caption2)).foregroundStyle(.green)
+                    Text(Loc.arrive.string(for: lang)).font(.app(.caption2)).foregroundStyle(.success)
                 case .normal:
                     if model.station(stationID)?.isInService == false {
-                        Text(ProCopy.text("Closed; the train does not stop", "بسته است؛ قطار توقف نمی‌کند", lang)).font(.app(.caption2)).foregroundStyle(.orange)
+                        Text(ProCopy.text("Closed; the train does not stop", "بسته است؛ قطار توقف نمی‌کند", lang)).font(.app(.caption2)).foregroundStyle(.warning)
                     }
                 }
             }
@@ -151,6 +158,8 @@ struct RouteResultView: View {
             }
         }
         .frame(minHeight: rowHeight)
+        .fixedSize(horizontal: false, vertical: true)   // the track fills rows that grow with the text size
+        .accessibilityElement(children: .combine)
     }
 
     private var arriveRow: some View {
@@ -160,19 +169,19 @@ struct RouteResultView: View {
 
     /// The vertical line + node drawn on the leading edge of each stop.
     private func trackCell(color: Color, emphasized: Bool, showTopLine: Bool,
-                           showBottomLine: Bool, height: CGFloat) -> some View {
+                           showBottomLine: Bool) -> some View {
         ZStack {
             VStack(spacing: 0) {
                 Rectangle().fill(showTopLine ? color : .clear)
                 Rectangle().fill(showBottomLine ? color : .clear)
             }
-            .frame(width: 5, height: height)
+            .frame(width: 5)
             Circle()
                 .fill(emphasized ? color : Color(.systemBackground))
                 .frame(width: emphasized ? 16 : 10, height: emphasized ? 16 : 10)
                 .overlay(Circle().stroke(color, lineWidth: emphasized ? 0 : 3))
         }
-        .frame(width: 22, height: height)
+        .frame(width: 22)
     }
 
     private func name(_ id: StationID) -> String {

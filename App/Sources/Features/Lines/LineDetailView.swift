@@ -15,7 +15,7 @@ struct LineDetailView: View {
                 Section {
                     ForEach(Array(line.orderedStations.enumerated()), id: \.element) { index, stationID in
                         if let station = model.station(stationID) {
-                            NavigationLink(value: NavTarget.station(stationID)) {
+                            NavigationLink { StationDetailView(stationID: stationID) } label: {
                                 StationLineRow(
                                     station: station,
                                     color: Color(hex: line.colorHex),
@@ -27,13 +27,18 @@ struct LineDetailView: View {
                             .listRowInsets(EdgeInsets(top: 0, leading: DS.Spacing.l, bottom: 0, trailing: DS.Spacing.l))
                         }
                     }
+                } header: {
+                    // With a separate way back, each direction needs its name.
+                    if line.branches.contains(where: line.isReturn) {
+                        SectionHeaderLabel(direction(to: line.orderedStations.last))
+                    }
                 }
                 ForEach(Array(line.branches.enumerated()), id: \.offset) { _, branch in
                     if branch.count > 1 {
-                        Section(header: SectionHeaderLabel(branchTitle(branch))) {
+                        Section(header: SectionHeaderLabel(direction(to: line.isReturn(branch) ? branch.last : branch.first))) {
                             ForEach(Array(branch.enumerated()), id: \.element) { index, stationID in
                                 if let station = model.station(stationID) {
-                                    NavigationLink(value: NavTarget.station(stationID)) {
+                                    NavigationLink { StationDetailView(stationID: stationID) } label: {
                                         StationLineRow(
                                             station: station,
                                             color: Color(hex: line.colorHex),
@@ -55,8 +60,8 @@ struct LineDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private func branchTitle(_ branch: [StationID]) -> String {
-        guard let terminal = branch.first, let station = model.station(terminal) else {
+    private func direction(to terminal: StationID?) -> String {
+        guard let terminal, let station = model.station(terminal) else {
             return Loc.line.string(for: settings.language)
         }
         return "\(Loc.toward.string(for: settings.language)) \(settings.stationName(station))"
@@ -99,7 +104,7 @@ private struct StationLineRow: View {
                 }
                 if !station.isInService {
                     Text(Loc.notInService.string(for: settings.language))
-                        .font(.app(.caption2)).foregroundStyle(.orange)
+                        .font(.app(.caption2)).foregroundStyle(.warning)
                 }
             }
             // The track spans the whole row; padding lives on the text so the line has no gaps.

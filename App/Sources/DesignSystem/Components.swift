@@ -8,6 +8,7 @@ struct LineBadge: View {
     @Environment(AppSettings.self) private var settings
     let lineID: LineID
     var compact: Bool = false
+    @ScaledMetric(relativeTo: .caption) private var compactSize = 20.0
 
     private var hex: String { model.line(lineID)?.colorHex ?? "#888888" }
     private var color: Color {
@@ -20,7 +21,7 @@ struct LineBadge: View {
             Text(number)
                 .font(.app(.caption, weight: .bold))
                 .foregroundStyle(Color.text(onHex: hex))
-                .frame(width: 20, height: 20)
+                .frame(width: compactSize, height: compactSize)
                 .background(color, in: Circle())
                 .accessibilityLabel(Loc.lineName(lineID, language: settings.language))
         } else {
@@ -50,6 +51,7 @@ struct StationRow: View {
                 Text(settings.stationName(station))
                     .font(.app(.body, weight: .medium))
                     .foregroundStyle(.primary)
+                NextStopLabel(station: station)
                 HStack(spacing: DS.Spacing.s) {
                     if station.isInterchange {
                         Label(Loc.interchange.string(for: settings.language), systemImage: "arrow.triangle.swap")
@@ -59,7 +61,7 @@ struct StationRow: View {
                     if !station.isInService {
                         Label(Loc.notInService.string(for: settings.language), systemImage: "exclamationmark.triangle")
                             .font(.app(.caption2))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.warning)
                     }
                 }
             }
@@ -100,5 +102,20 @@ struct SectionHeaderLabel: View {
             .font(.app(.footnote, weight: .semibold))
             .textCase(nil)
             .foregroundStyle(.secondary)
+    }
+}
+
+/// "Next stop: …" under a stop that shares its name with another; nothing otherwise.
+struct NextStopLabel: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppSettings.self) private var settings
+    let station: Station
+
+    var body: some View {
+        let next = model.network.nextStopsIfNameShared(station)
+        if !next.isEmpty {
+            Text(ProCopy.text("Next stop: ", "ایستگاه بعدی: ", settings.language) + next.map(settings.stationName).joined(separator: " / "))
+                .font(.app(.caption)).foregroundStyle(.secondary)
+        }
     }
 }

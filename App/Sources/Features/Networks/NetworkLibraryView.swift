@@ -12,6 +12,7 @@ struct NetworkLibraryView: View {
     @State private var sourceURL = "https://raw.githubusercontent.com/mahadshahib/tehran-metro-app/main/data/stations.json"
     @State private var preview: Preview?
     @State private var error = false
+    @State private var offline = false
     @State private var removal: TransitPack.Metadata?
     @State private var citySelection: OpenTransitCity = .mashhad
     @State private var modeSelection: TransitPack.Metadata.Mode = .metro
@@ -24,6 +25,11 @@ struct NetworkLibraryView: View {
         return date.formatted(Date.FormatStyle(date: .long, time: .shortened, locale: lang.swiftUILocale, calendar: lang.calendar))
     }
     private func city(_ metadata: TransitPack.Metadata) -> String { lang == .farsi ? metadata.cityFA : metadata.cityEN }
+    private func downloadFailed(_ error: Error) {
+        offline = [.notConnectedToInternet, .dataNotAllowed, .internationalRoamingOff].contains((error as? URLError)?.code)
+        self.error = true
+    }
+
     var body: some View {
         List {
             Section(header: SectionHeaderLabel(t("Active network", "شبکه فعال"))) {
@@ -39,8 +45,8 @@ struct NetworkLibraryView: View {
             }
             Section(header: SectionHeaderLabel(t("Offline networks", "شبکه‌های آفلاین"))) {
                 Button { do { try model.useBundled() } catch { self.error = true } } label: {
-                    HStack { Label(t("Tehran Metro · bundled", "مترو تهران · همراه برنامه"), systemImage: "tram.fill"); Spacer(); if model.activeNetwork == nil { Image(systemName: "checkmark.circle.fill") } }
-                }
+                    HStack { Label(t("Tehran Metro · bundled", "مترو تهران · همراه برنامه"), systemImage: "tram.fill"); Spacer(); if model.activeNetwork == nil { Image(systemName: "checkmark.circle.fill").accessibilityHidden(true) } }
+                }.accessibilityAddTraits(model.activeNetwork == nil ? .isSelected : [])
                 ForEach(library.installed, id: \.id) { metadata in
                     Button {
                         do { try model.use(library.load(metadata.id)) } catch { self.error = true }
@@ -48,12 +54,12 @@ struct NetworkLibraryView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 5) {
                                 Label(city(metadata) + " · " + (metadata.mode == .brt ? "BRT" : t("Metro", "مترو")), systemImage: metadata.mode == .brt ? "bus.fill" : "tram.fill")
-                                Text(versionText(metadata.version)).font(.app(.caption)).foregroundStyle(.secondary)
+                                Text(versionText(metadata.version)).font(.app(.caption)).foregroundStyle(Color.secondary)
                             }
                             Spacer()
-                            if model.activeNetwork?.id == metadata.id { Image(systemName: "checkmark.circle.fill") }
+                            if model.activeNetwork?.id == metadata.id { Image(systemName: "checkmark.circle.fill").accessibilityHidden(true) }
                         }
-                    }.contextMenu {
+                    }.accessibilityAddTraits(model.activeNetwork?.id == metadata.id ? .isSelected : []).contextMenu {
                         Button(t("Export offline data pack", "خروجی بسته آفلاین"), systemImage: "square.and.arrow.up") {
                             do { exported = ExportFile(url: try library.export(metadata.id)) } catch { self.error = true }
                         }
@@ -91,7 +97,7 @@ struct NetworkLibraryView: View {
                             preview = Preview(pack: result.pack, notice: Numerals.string(result.includedRoutes, language: lang)
                                               + t(" ordered route variants loaded; omitted variants: ", " مسیر مرتب دریافت شد؛ مسیرهای کنارگذاشته‌شده: ")
                                               + Numerals.string(result.skippedRoutes, language: lang))
-                        } catch { self.error = true }
+                        } catch { downloadFailed(error) }
                     }
                 } label: { Label(t("Fetch and review city", "دریافت و بررسی شهر"), systemImage: "globe.asia.australia.fill") }.disabled(downloading)
                 Text(t("Downloads community data directly from the public Overpass service, without a Metro server. Coverage varies. Only complete PTv2 route stop sequences are used; directions and shared stop areas must be explicitly mapped. This may produce a partial network or no result. No live service status is implied.", "داده مردمی مستقیماً از سرویس عمومی Overpass دریافت می‌شود و سرور اختصاصی لازم ندارد. پوشش متغیر است؛ فقط ترتیب کامل ایستگاه‌ها در مسیرهای PTv2 استفاده می‌شود. جهت حرکت و ایستگاه مشترک باید در منبع مشخص باشند. ممکن است شبکه ناقص باشد یا نتیجه‌ای پیدا نشود. این داده‌ها وضعیت زنده سرویس نیستند."))
@@ -105,7 +111,7 @@ struct NetworkLibraryView: View {
                     downloading = true
                     Task {
                         defer { downloading = false }
-                        do { preview = Preview(pack: try await TransitLibrary.download(sourceURL)) } catch { self.error = true }
+                        do { preview = Preview(pack: try await TransitLibrary.download(sourceURL)) } catch { downloadFailed(error) }
                     }
                 } label: {
                     HStack { if downloading { ProgressView() }; Label(t("Download and review", "دانلود و بررسی تغییرات"), systemImage: "arrow.down.circle") }
@@ -133,8 +139,8 @@ struct NetworkLibraryView: View {
             .sheet(item: $preview) { item in previewSheet(item.pack, notice: item.notice) }
             .sheet(item: $exported) { item in ActivitySheet(items: [item.url]) }
             .alert(t("Could not load this network", "بارگذاری شبکه انجام نشد"), isPresented: $error) {
-                Button(t("OK", "باشه"), role: .cancel) {}
-            } message: { Text(t("Check the connection or choose a valid JSON pack up to 10 MB. OpenStreetMap may not contain complete ordered routes for this city. Coordinates, stations, lines, connections, source and license must be valid. Your current network has been kept.", "اتصال اینترنت را بررسی کنید یا بسته JSON معتبر تا ۱۰ مگابایت انتخاب کنید. ممکن است مسیرهای مرتب کامل برای این شهر در OpenStreetMap موجود نباشد. مختصات، ایستگاه‌ها، خطوط، ارتباطات، منبع و مجوز باید معتبر باشند. شبکه فعلی شما حفظ شده است.")) }
+                Button(t("OK", "باشه"), role: .cancel) { offline = false }
+            } message: { Text(offline ? t("You are offline. Connect to the internet and try again. Your saved cities keep working.", "اینترنت وصل نیست. پس از اتصال دوباره تلاش کنید. شهرهای ذخیره‌شده همچنان کار می‌کنند.") : t("Check the connection or choose a valid JSON pack up to 10 MB. OpenStreetMap may not contain complete ordered routes for this city. Coordinates, stations, lines, connections, source and license must be valid. Your current network has been kept.", "اتصال اینترنت را بررسی کنید یا بسته JSON معتبر تا ۱۰ مگابایت انتخاب کنید. ممکن است مسیرهای مرتب کامل برای این شهر در OpenStreetMap موجود نباشد. مختصات، ایستگاه‌ها، خطوط، ارتباطات، منبع و مجوز باید معتبر باشند. شبکه فعلی شما حفظ شده است.")) }
             .confirmationDialog(t("Remove this downloaded network?", "شبکه دانلودشده حذف شود؟"), isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible) {
                 Button(t("Remove", "حذف"), role: .destructive) {
                     guard let removal else { return }
@@ -158,7 +164,7 @@ struct NetworkLibraryView: View {
                     Text(pack.metadata.license).font(.app(.caption))
                     if pack.stationsWithoutRideConnections > 0 {
                         Label(Numerals.string(pack.stationsWithoutRideConnections, language: lang) + t(" active stations have no usable ride connection in this dataset. Routes to them may be unavailable.", " ایستگاه فعال در این داده‌ها اتصال قابل استفاده برای سفر ندارند و ممکن است مسیریابی نشوند."), systemImage: "exclamationmark.triangle")
-                            .font(.app(.caption)).foregroundStyle(.orange)
+                            .font(.app(.caption)).foregroundStyle(.warning)
                     }
                     if let source = URL(string: pack.metadata.sourceURL) { Link(t("Declared source", "منبع اعلام‌شده"), destination: source) }
                 }

@@ -39,7 +39,7 @@ struct JourneyProTools: View {
                         Text(departure, format: .dateTime.hour().minute().locale(lang.swiftUILocale)).font(.app(.title2, weight: .bold))
                         if departure < .now {
                             Label(t("Leave now; this arrival target may be too soon.", "همین حالا حرکت کنید؛ شاید به زمان انتخاب‌شده نرسید."), systemImage: "clock.badge.exclamationmark")
-                                .font(.app(.footnote)).foregroundStyle(.orange)
+                                .font(.app(.footnote)).foregroundStyle(.warning)
                         }
                     }
                     reminderControls(departure: departure)
@@ -104,7 +104,7 @@ struct JourneyProTools: View {
                     let selected = option.modes.contains(plan.mode)
                     Button { if !selected { select(option.modes[0]); Haptics.selection() } } label: {
                         HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                            Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? Color.accentColor : Color.secondary).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(option.modes.map(title).joined(separator: " · ")).font(.app(.subheadline, weight: .semibold))
                                 Text("\(Loc.stopsLabel(option.plan.totalStops, language: lang)) · \(Loc.transfersLabel(option.plan.transferCount, language: lang))")

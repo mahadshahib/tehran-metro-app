@@ -94,4 +94,10 @@ final class RealRouteTests: XCTestCase {
         let nearest = Self.network.nearestStations(to: tajrish.coordinate, limit: 1).first
         XCTAssertEqual(nearest?.id, "Tajrish")
     }
+
+    func testEveryOpenStationIsReachable() throws {
+        for station in Self.network.serviceStations where station.id != "Tajrish" {
+            XCTAssertNoThrow(try engine.route(from: "Tajrish", to: station.id, mode: .fewestTransfers), station.id)
+        }
+    }
 }

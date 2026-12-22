@@ -15,6 +15,8 @@ struct NearbyView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     @Environment(LocationManager.self) private var location
+    @Environment(TransitLibrary.self) private var library
+    @Environment(\.openURL) private var openURL
     @State private var reachability = ReachabilityMonitor()
 
     @State private var mode: Mode = .myLocation
@@ -57,7 +59,6 @@ struct NearbyView: View {
             }
             .navigationTitle(Loc.tabNearby.string(for: lang))
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: NavTarget.self) { $0.destination }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { reachabilityBadge }
                 ToolbarItem(placement: .topBarLeading) {
@@ -69,7 +70,7 @@ struct NearbyView: View {
             .sheet(item: $activeSheet, onDismiss: { selected = nil }) { sheet in
                 switch sheet {
                 case .detail(let id):
-                    NavigationStack { StationDetailView(stationID: id).navigationDestination(for: NavTarget.self) { $0.destination } }
+                    NavigationStack { StationDetailView(stationID: id) }
                         .presentationDetents([.medium, .large])
                 case .plan(let id):
                     JourneyPlannerView(presetOrigin: id)
@@ -79,17 +80,33 @@ struct NearbyView: View {
                 if let id = newValue { activeSheet = .detail(id) }
             }
             .onAppear { applyMode() }
+            .modifier(TracksLocation(active: mode == .myLocation))
             .onChange(of: mode) { _, _ in applyMode() }
+            .onChange(of: nearest.first?.id) { _, _ in if mode == .myLocation { withAnimation { showMeAndNearest() } } }
         }
+    }
+
+    /// Frames the rider with the three closest stations. Following the dot alone often leaves every station off the map.
+    private func showMeAndNearest() {
+        guard let here = location.lastCoordinate, let first = nearest.first, first.coordinate.distance(to: here) < 20_000 else {
+            cameraPosition = .userLocation(fallback: .region(networkRegion))
+            return
+        }
+        // Centered on the rider, wide enough for the farthest of the three plus room for its pin.
+        let close = nearest.prefix(3).map(\.coordinate)
+        let latitude = close.map { abs($0.latitude - here.latitude) }.max() ?? 0
+        let longitude = close.map { abs($0.longitude - here.longitude) }.max() ?? 0
+        cameraPosition = .region(MKCoordinateRegion(
+            center: CLLocationCoordinate2D(latitude: here.latitude, longitude: here.longitude),
+            span: MKCoordinateSpan(latitudeDelta: max(latitude * 2.8, 0.008), longitudeDelta: max(longitude * 2.8, 0.008))
+        ))
     }
 
     /// Configure tracking + camera for the active mode.
     private func applyMode() {
         switch mode {
         case .myLocation:
-            location.startTracking()
-            // Live-follow the user; falls back to Tehran until a fix arrives.
-            cameraPosition = .userLocation(fallback: .region(networkRegion))
+            showMeAndNearest()
         case .exploreMap:
             // Freeze to a pannable region so the crosshair can explore freely.
             let center = mapCenter.map {
@@ -108,10 +125,26 @@ struct NearbyView: View {
         ZStack {
             Map(position: $cameraPosition, selection: $selected) {
                 UserAnnotation()
+                // MapKit's own titles need loaded tiles too, so the closest stations carry their names themselves.
+                let named = Set(nearest.prefix(mode == .exploreMap ? 1 : 3).map(\.id))
                 ForEach(model.network.serviceStations) { station in
-                    Marker(settings.stationName(station),
-                           coordinate: station.clLocation)
-                        .tint(Color(hex: station.lines.first.flatMap { model.line($0)?.colorHex } ?? "#888888"))
+                    // Not `Marker`: those pins stay invisible until map tiles have loaded, so offline the map was empty.
+                    Annotation(settings.stationName(station), coordinate: station.clLocation) {
+                        Circle().fill(Color(.systemBackground))
+                            .overlay(Circle().stroke(Color(hex: station.lines.first.flatMap { model.line($0)?.colorHex } ?? "#888888"), lineWidth: 4))
+                            .frame(width: 16, height: 16)
+                            .padding(8).contentShape(Circle())   // a finger-sized target
+                            .overlay(alignment: .top) {
+                                if named.contains(station.id) {
+                                    Text(settings.stationName(station)).font(.app(.caption2, weight: .semibold)).fixedSize()
+                                        .padding(.horizontal, 5).padding(.vertical, 1)
+                                        .background(Color(.systemBackground).opacity(0.85), in: Capsule())
+                                        .offset(y: 28)
+                                }
+                            }
+                            .accessibilityLabel(settings.stationName(station))
+                    }
+                    .annotationTitles(named.contains(station.id) ? .hidden : .automatic)
                         .tag(station.id)
                 }
             }
@@ -144,7 +177,20 @@ struct NearbyView: View {
                     Label(Loc.exploreMap.string(for: lang), systemImage: "scope").tag(Mode.exploreMap)
                 }
                 .pickerStyle(.segmented)
+            } footer: {
+                if mode == .exploreMap {
+                    Label(Loc.panToExplore.string(for: lang), systemImage: "hand.draw").font(.app(.footnote))
+                } else if location.isTracking, location.lastCoordinate != nil {
+                    Label {
+                        Text(Loc.live.string(for: lang))
+                    } icon: {
+                        Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(.success)
+                    }
+                    .font(.app(.footnote))
+                }
             }
+
+            localNetworkSection
 
             if !reachability.isOnline {
                 Section {
@@ -175,7 +221,10 @@ struct NearbyView: View {
             if location.isDenied {
                 Section {
                     Label(Loc.locationDenied.string(for: lang), systemImage: "location.slash")
-                        .font(.app(.subheadline)).foregroundStyle(.orange)
+                        .font(.app(.subheadline)).foregroundStyle(.warning)
+                    Button(ProCopy.text("Allow location in Settings", "فعال‌کردن موقعیت مکانی در تنظیمات", lang)) {
+                        openURL(URL(string: UIApplication.openSettingsURLString)!)
+                    }
                 }
             } else if location.lastCoordinate == nil {
                 Section {
@@ -185,20 +234,28 @@ struct NearbyView: View {
                         Label(Loc.useMyLocation.string(for: lang), systemImage: "location.fill")
                     }
                 }
-            } else if location.isTracking {
-                Section {
-                    Label {
-                        Text(Loc.live.string(for: lang))
-                    } icon: {
-                        Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(.green)
-                    }
-                    .font(.app(.footnote))
-                }
             }
-        } else {
-            Section {
-                Label(Loc.panToExplore.string(for: lang), systemImage: "hand.draw")
-                    .font(.app(.footnote)).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Someone in Mashhad with the app set to Tehran would otherwise only see stations hundreds of kilometres away.
+    @ViewBuilder
+    private var localNetworkSection: some View {
+        if mode == .myLocation, let here = location.lastCoordinate,
+           let station = nearest.first, station.coordinate.distance(to: here) > 20_000 {
+            let local = TransitLibrary.bundled(near: here)
+            let inTehran = model.activeNetwork != nil && TransitLibrary.isNearTehran(here)
+            if !local.isEmpty || inTehran {
+                Section(header: SectionHeaderLabel(ProCopy.text("Networks near you", "شبکه‌های نزدیک شما", lang))) {
+                    if inTehran {
+                        Button { try? model.useBundled() } label: { Label(ProCopy.text("Switch to Tehran · Metro", "رفتن به تهران · مترو", lang), systemImage: "tram.fill") }
+                    }
+                    ForEach(local, id: \.metadata.id) { pack in
+                        Button { if let ready = try? library.ready(pack) { try? model.use(ready) } } label: {
+                            Label(ProCopy.text("Switch to ", "رفتن به ", lang) + pack.metadata.displayName(lang), systemImage: pack.metadata.mode == .brt ? "bus.fill" : "tram.fill")
+                        }
+                    }
+                }
             }
         }
     }
@@ -209,7 +266,7 @@ struct NearbyView: View {
             systemImage: reachability.isOnline ? "wifi" : "wifi.slash"
         )
         .font(.app(.caption2))
-        .foregroundStyle(reachability.isOnline ? Color.secondary : Color.orange)
+        .foregroundStyle(reachability.isOnline ? Color.secondary : Color.warning)
         .labelStyle(.titleAndIcon)
     }
 
@@ -236,7 +293,7 @@ private struct NearbyRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            NavigationLink(value: NavTarget.station(station.id)) {
+            NavigationLink { StationDetailView(stationID: station.id) } label: {
                 HStack(spacing: DS.Spacing.s) {
                     StationRow(station: station)
                     if isNearest {

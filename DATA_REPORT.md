@@ -41,7 +41,7 @@ Parsed across all **150** stations. "Coverage" = how many of the 150 stations ha
 | `longitude` | String | 150/150 | Same. All 150 parse to valid coords inside the Tehran bounding box. |
 | `address` | String | **147/150** | Persian address. Missing on `Allameh Jafari`, `Chaharbagh`, `Ayatollah Kashani` (all in the disabled cluster — see §4). |
 | `relations` | Array&lt;String&gt; | 150/150 | Adjacency list (neighbor station keys). **This is the graph.** See §5. |
-| `disabled` | Bool | 150/150 | **Means "station not in service / under construction", NOT wheelchair accessibility.** 17 stations are `true`. |
+| `disabled` | Bool | 150/150 | **Means "station not in service / under construction", NOT wheelchair accessibility.** 17 stations were `true` in the original file; 6 are since the December 2026 update (§11). |
 
 ### 2.2 Facility / amenity flags (all Bool unless noted)
 
@@ -140,6 +140,8 @@ The full relation graph is **a single connected component (150/150 nodes).**
 
 5. **`waterCooler` is null on 145/150**, `prayerRoom` null on 19 — model these as
    optional `Bool?` (null = "unknown", render as "no data" rather than "absent").
+
+*(Superseded: station status in the file was corrected in December 2026, see §11.)*
 
 None of these block the core app. **I propose to keep `data/stations.json` byte-for-byte
 as shipped and do all repair/normalization in the loader**, so we stay in sync with
@@ -287,7 +289,7 @@ TehranMetro/                      (Xcode project, iOS 17+)
 ## 9. What I Did NOT Do
 
 - Wrote **no app/feature code** (per Phase 0 gate).
-- Did **not** modify `data/stations.json`.
+- Did **not** modify `data/stations.json` (it was later corrected, see §11).
 - Did **not** invent any station, line, coordinate, color, time, or fare.
 
 ## 10. Proposed Next Step (Phase 1 — only after your approval)
@@ -300,3 +302,31 @@ Vazirmatn integration. Stop for review at the end.
 **Awaiting your approval (and answers to §8 items 1–7 + A/B/C) before writing any code.**
 </content>
 </invoke>
+
+---
+
+## 11. Status update, 22 December 2026
+
+`data/stations.json` was corrected where opened stations were still marked `disabled`. Station keys are unchanged
+(they are saved-station IDs).
+
+| Station | Line | Opened | Source |
+|---|---|---|---|
+| Shahid Sepahbod Qasem Soleimani | 5 | 10 Dey 1398 | fa.wikipedia: ایستگاه متروی شهید قاسم سلیمانی |
+| Shohada-ye Hefdah-e Shahrivar | 7 only | 21 Khordad 1401 | fa.wikipedia: ایستگاه متروی شهدای هفده شهریور |
+| Shahr-e Ziba, Shahran | 6 | 18 Mehr 1402 | fa.wikipedia station pages |
+| Kouhsar, now Shahid Arman Aliverdi | 6 | Mehr 1402 | fa.wikipedia: خط ۶ متروی تهران |
+| Shahr-e Parand | 1 | 9 Azar 1402 | fa.wikipedia: ایستگاه متروی شهر پرند |
+| Ayatollah Kashani, Shohada-ye Kan | 6 | 26 Esfand 1402 | imna.ir/news/736709, iscanews.ir/news/1224697 |
+| Meydan-e Khorasan | 6 | 27 Esfand 1403 | tabnak.ir/fa/news/1294683 |
+| Maryam-e Moghaddas | 6 | 8 Azar 1404 | asriran.com/fa/news/1118503 |
+| Sarbaz, now Sarbaz-e Vatan | 6 | 23 Dey 1404 | kayhan.ir/fa/news/326249, nournews.ir/fa/news/268656 |
+| Varzeshgah-e Takhti | 7 | 22 Ordibehesht 1405 | tabnak.ir/fa/news/1372256 |
+
+- **Hefdah-e Shahrivar** lists Line 7 only and `Amirkabir` links straight to `Meydan-e Khorasan`, because the Line 6
+  platform is not open. When it opens, put line 6, its color and those two relations back.
+- **Chaharbagh** is now `disabled`: fa.wikipedia (خط ۴ متروی تهران) lists it as under construction, and the Line 4
+  platform at Ayatollah Kashani as inactive.
+- **Still closed:** Vavan (no opening found), and the Line 6 south extension. On 28 Azar 1405 the Haram-e Abdol Azim
+  station was announced for the coming month (khabaronline.ir/news/2316761).
+- The result matches the operating counts on en.wikipedia for Line 6 (26) and Line 7 (22).

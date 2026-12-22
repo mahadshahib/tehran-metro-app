@@ -32,6 +32,17 @@ public struct Line: Identifiable, Hashable, Sendable, Codable {
     /// English line name, e.g. "Line 1".
     public var nameEN: String { "Line \(id)" }
 
+    /// Buses often use other stops on the way back; that direction is stored as a branch between the same two ends.
+    public func isReturn(_ branch: [StationID]) -> Bool {
+        branch.count > 1 && branch.first == orderedStations.last && branch.last == orderedStations.first
+    }
+
+    /// The stops a rider would count: like `allStations`, but not the way back's stops a second time.
+    public var countedStations: [StationID] {
+        var seen = Set<StationID>()
+        return (orderedStations + branches.filter { !isReturn($0) }.flatMap { $0 }).filter { seen.insert($0).inserted }
+    }
+
     /// All stations on the line including branches, de-duplicated, trunk first.
     public var allStations: [StationID] {
         var seen = Set<StationID>()

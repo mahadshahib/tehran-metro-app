@@ -25,7 +25,7 @@ struct RoutePreferencesView: View {
                                 LineBadge(lineID: id, compact: true)
                                 Text(Loc.lineName(id, language: settings.language)).font(.app(.caption))
                             }.frame(maxWidth: .infinity, minHeight: 44)
-                                .foregroundStyle(excludedLines.contains(id) ? .orange : .primary)
+                                .foregroundStyle(excludedLines.contains(id) ? .warning : .primary)
                                 .background(excludedLines.contains(id) ? Color.orange.opacity(0.10) : Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10))
                         }.buttonStyle(.plain)
                             .accessibilityLabel(t("Avoid ", "پرهیز از ") + Loc.lineName(id, language: settings.language))
@@ -41,7 +41,7 @@ struct RoutePreferencesView: View {
                 Label(t("Route preferences", "تنظیمات مسیر"), systemImage: "slider.horizontal.3")
                 Spacer()
                 if !excludedLines.isEmpty {
-                    Text(Numerals.string(excludedLines.count, language: settings.language)).foregroundStyle(.orange)
+                    Text(Numerals.string(excludedLines.count, language: settings.language)).foregroundStyle(.warning)
                 }
             }.font(.app(.subheadline, weight: .semibold))
         }.metroCard()

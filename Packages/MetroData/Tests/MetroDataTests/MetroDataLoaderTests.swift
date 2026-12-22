@@ -18,8 +18,17 @@ final class MetroDataLoaderTests: XCTestCase {
     }
 
     func testInServiceCount() {
-        // 17 stations are disabled in the source data.
-        XCTAssertEqual(net.serviceStations.count, 150 - 17)
+        // 6 stations had not opened by December 2026 (sources in DATA_REPORT.md §11).
+        XCTAssertEqual(net.stations.values.filter { !$0.isInService }.map(\.id).sorted(), [
+            "Chaharbagh", "Cheshmeh Ali", "Ebn-e Babviyeh", "Haram-e Hazrat-e Abdol Azim", "Meydan-e Hazrat-e Abdol Azim", "Vavan"
+        ])
+    }
+
+    /// Only the Line 7 platform of Hefdah-e Shahrivar is open: no changing to Line 6 there, whose trains run past it.
+    func testHefdahShahrivarServesLine7Only() {
+        XCTAssertEqual(net.station("Shohada-ye Hefdah-e Shahrivar")?.lines, [7])
+        XCTAssertTrue(net.station("Amirkabir")!.neighbors.contains("Meydan-e Khorasan"))
+        XCTAssertEqual(net.line(6)?.allStations.count, 30)
     }
 
     func testSevenLinesWithVerifiedColors() {
@@ -34,9 +43,9 @@ final class MetroDataLoaderTests: XCTestCase {
     }
 
     func testInterchangeCount() {
-        // 18 stations serve more than one line.
+        // 17 stations serve more than one line.
         let interchanges = net.stations.values.filter(\.isInterchange)
-        XCTAssertEqual(interchanges.count, 18)
+        XCTAssertEqual(interchanges.count, 17)
     }
 
     // MARK: - Graph integrity
@@ -85,5 +94,10 @@ final class MetroDataLoaderTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(line.terminals.count, 2, "Line \(line.id) has too few terminals")
             XCTAssertFalse(line.orderedStations.isEmpty, "Line \(line.id) has no ordered stations")
         }
+    }
+
+    func testOpenTerminalsSkipUnopenedStations() {
+        XCTAssertEqual(Set(net.openTerminals(of: net.line(6)!)), ["Shohada-ye Dowlat Abad", "Kouhsar"])
+        XCTAssertEqual(Set(net.openTerminals(of: net.line(1)!)), ["Tajrish", "Kahrizak", "Shahr-e Parand"])
     }
 }

@@ -14,7 +14,7 @@ struct SettingsView: View {
                 Section {
                     Button { subscription.showPaywall = true } label: {
                         HStack(spacing: 14) {
-                            Image(systemName: "sparkles").font(.title2).foregroundStyle(subscription.isPro ? AnyShapeStyle(.tint) : AnyShapeStyle(.white))
+                            Image(systemName: "sparkles").font(.title2).foregroundStyle(subscription.isPro ? AnyShapeStyle(.tint) : AnyShapeStyle(.white)).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(ProCopy.text("Metro Pro", "مترو پرو", lang)).font(.app(.headline))
                                 Text(subscription.isPro
@@ -118,10 +118,12 @@ struct SettingsView: View {
                     Image(systemName: "checkmark")
                         .font(.app(.body, weight: .semibold))
                         .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

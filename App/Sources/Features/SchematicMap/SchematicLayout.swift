@@ -21,10 +21,13 @@ struct SchematicLayout: Sendable {
     /// Normalized positions in a y-down space (0,0 top-left of the bounds).
     private let positions: [StationID: CGPoint]
     private let bounds: CGRect
+    /// How far the roomier screen axis may stretch to fill the screen. Real geography must keep its shape.
+    private let maxStretch: CGFloat
     /// Per-line ordered point sequences (trunk + branches) for drawing strokes.
     let polylines: [Polyline]
 
     init(network: MetroNetwork, schematic: Bool = true) {
+        maxStretch = schematic ? 1.5 : 1
         let ids = network.stations.keys.sorted()   // sorted ⇒ deterministic
         let n = ids.count
         var indexOf: [StationID: Int] = [:]
@@ -140,22 +143,22 @@ struct SchematicLayout: Sendable {
         }
     }
 
-    // MARK: - Screen mapping (uniform fit + zoom/pan)
+    // MARK: - Screen mapping (fit + zoom/pan)
 
-    private func baseScale(in size: CGSize, padding: CGFloat) -> CGFloat {
-        let w = max(size.width - padding * 2, 1)
-        let h = max(size.height - padding * 2, 1)
-        return min(w / bounds.width, h / bounds.height)
+    private func baseScale(in size: CGSize, padding: CGFloat) -> CGSize {
+        let x = max(size.width - padding * 2, 1) / bounds.width
+        let y = max(size.height - padding * 2, 1) / bounds.height
+        return CGSize(width: min(x, y * maxStretch), height: min(y, x * maxStretch))
     }
 
     func screenPoint(_ id: StationID, in size: CGSize, zoom: CGFloat, pan: CGSize, padding: CGFloat) -> CGPoint? {
         guard let p = positions[id] else { return nil }
         let scale = baseScale(in: size, padding: padding)
-        let drawW = bounds.width * scale, drawH = bounds.height * scale
+        let drawW = bounds.width * scale.width, drawH = bounds.height * scale.height
         let originX = (size.width - drawW) / 2
         let originY = (size.height - drawH) / 2
-        let base = CGPoint(x: originX + (p.x - bounds.minX) * scale,
-                           y: originY + (p.y - bounds.minY) * scale)
+        let base = CGPoint(x: originX + (p.x - bounds.minX) * scale.width,
+                           y: originY + (p.y - bounds.minY) * scale.height)
         let cx = size.width / 2, cy = size.height / 2
         return CGPoint(x: cx + (base.x - cx) * zoom + pan.width,
                        y: cy + (base.y - cy) * zoom + pan.height)

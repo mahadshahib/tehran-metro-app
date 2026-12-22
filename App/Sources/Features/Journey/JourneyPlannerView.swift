@@ -43,7 +43,6 @@ struct JourneyPlannerView: View {
                 }
             }
             .navigationTitle(Loc.tabJourney.string(for: lang))
-            .navigationDestination(for: NavTarget.self) { $0.destination }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { FavoritesView() } label: { Image(systemName: "star") }
@@ -68,7 +67,12 @@ struct JourneyPlannerView: View {
             .onChange(of: location.isDenied) { _, denied in
                 if denied { pendingNearest = false }
             }
-            .onChange(of: location.lastCoordinate) { _, _ in fulfillNearestIfPending() }
+            .onChange(of: location.fixedAt) { _, _ in fulfillNearestIfPending() }
+            .onChange(of: location.failedAt) { _, _ in
+                guard pendingNearest else { return }
+                pendingNearest = false
+                if viewModel?.originID == nil { picking = .origin }   // no signal: let the rider choose
+            }
         }
     }
 
@@ -118,7 +122,7 @@ struct JourneyPlannerView: View {
                 }
 
                 if let error = vm.error {
-                    infoCard(message(for: error, vm), systemImage: "exclamationmark.triangle.fill", tint: .orange)
+                    infoCard(message(for: error, vm), systemImage: "exclamationmark.triangle.fill", tint: .warning)
                     if vm.avoidedLinesBlockRoute {
                         Button { vm.excludedLines = []; vm.plan() } label: {
                             Text(ProCopy.text("Allow all lines", "استفاده از همه خطوط", lang)).font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 8)
@@ -167,11 +171,11 @@ struct JourneyPlannerView: View {
                     }.font(.app(.subheadline))
                     if routeSaved {
                         Label(ProCopy.text("Route saved to favorites", "مسیر در علاقه‌مندی‌ها ذخیره شد", lang), systemImage: "checkmark.circle.fill")
-                            .font(.app(.footnote)).foregroundStyle(.green)
+                            .font(.app(.footnote)).foregroundStyle(.success)
                     }
                     if saveFailed {
                         Label(ProCopy.text("Could not save this route. Please try again.", "مسیر ذخیره نشد. دوباره تلاش کنید.", lang), systemImage: "exclamationmark.triangle")
-                            .font(.app(.footnote)).foregroundStyle(.orange)
+                            .font(.app(.footnote)).foregroundStyle(.warning)
                     }
                     ExportJourneyButton(plan: plan).frame(maxWidth: .infinity, alignment: .leading)
                     JourneyProTools(plan: plan, excludedLines: vm.excludedLines) { mode in vm.mode = mode }
@@ -449,7 +453,7 @@ struct JourneyPlannerView: View {
         Haptics.tap()
         guard !location.isDenied else { picking = .origin; return }
         location.startTracking()
-        if let coordinate = location.lastCoordinate,
+        if location.isFresh, let coordinate = location.lastCoordinate,
            let nearest = model.network.nearestStations(to: coordinate, limit: 1).first {
             vm.originID = nearest.id
             vm.plan()
@@ -459,7 +463,7 @@ struct JourneyPlannerView: View {
     }
 
     private func fulfillNearestIfPending() {
-        guard pendingNearest, let vm = viewModel, vm.originID == nil,
+        guard pendingNearest, location.isFresh, let vm = viewModel, vm.originID == nil,
               let coordinate = location.lastCoordinate,
               let nearest = model.network.nearestStations(to: coordinate, limit: 1).first else { return }
         pendingNearest = false

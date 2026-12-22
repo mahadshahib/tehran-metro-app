@@ -11,8 +11,11 @@ struct FavoritesView: View {
     @State private var routeName = ""
     @State private var renameError = false
 
-    @Query(sort: \FavoriteStation.addedAt, order: .reverse) private var favorites: [FavoriteStation]
-    @Query(sort: \SavedRoute.savedAt, order: .reverse) private var savedRoutes: [SavedRoute]
+    @Query(sort: \FavoriteStation.addedAt, order: .reverse) private var allFavorites: [FavoriteStation]
+    @Query(sort: \SavedRoute.savedAt, order: .reverse) private var allRoutes: [SavedRoute]
+    // Items from other cities stay saved but belong to a network that is not open now.
+    private var favorites: [FavoriteStation] { allFavorites.filter { model.station($0.stationID) != nil } }
+    private var savedRoutes: [SavedRoute] { allRoutes.filter { model.station($0.originID) != nil && model.station($0.destinationID) != nil } }
 
     private var lang: AppLanguage { settings.language }
 
@@ -24,7 +27,7 @@ struct FavoritesView: View {
                 }
                 ForEach(favorites) { fav in
                     if let station = model.station(fav.stationID) {
-                        NavigationLink(value: NavTarget.station(station.id)) {
+                        NavigationLink { StationDetailView(stationID: station.id) } label: {
                             StationRow(station: station)
                         }
                     }
@@ -80,6 +83,5 @@ struct FavoritesView: View {
             Button(ProCopy.text("OK", "باشه", lang), role: .cancel) {}
         }
         .navigationTitle(Loc.favorites.string(for: lang))
-        .navigationDestination(for: NavTarget.self) { $0.destination }
     }
 }
