@@ -55,11 +55,12 @@ architecture. The entered phone is used to look up SibApp purchases; it is not S
 5. Pro is granted until SibApp's returned `end`, never by adding a month locally. The longest
    valid subscription wins when there are multiple renewals.
 6. Buy opens `sibapp://package_purchase?package=...&developer_payload=...`.
-7. `metro://sibapp?purchase_id=...` triggers validation against the entered phone's purchases.
+7. `metro://sibapp?purchase_id=...` triggers a check of all the entered phone's purchases.
    A callback alone never unlocks Pro. The documented `metro://?purchase_id=...` shape is also accepted.
 8. Restore always looks up all purchases for the number, so a lost callback or reinstall is recoverable.
 9. Provider failures preserve the last validated cache. Offline access lasts until its actual expiry.
-   Foreground refresh runs at most once every five minutes; explicit Restore always retries.
+   While Pro is active, foreground refresh runs at most once every five minutes. Without Pro, every return to
+   the app checks again, so paying in SibApp and switching back unlocks. Explicit Restore always retries.
 
 The phone and entitlement are stored in device-only Keychain. Keychain may survive an uninstall
 on iOS; if it does not, entering the same phone restores the subscription. Changing the number

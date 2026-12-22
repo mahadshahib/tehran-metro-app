@@ -141,7 +141,8 @@ final class SubscriptionStore {
 
     func refresh(language: AppLanguage, force: Bool = false) async {
         guard !busy, let phone, let client else { return }
-        if !force, let lastRefresh, Date.now.timeIntervalSince(lastRefresh) < 300 { return }
+        // Only throttle once Pro is on: someone coming back from paying in SibApp must be checked right away.
+        if !force, isPro, let lastRefresh, Date.now.timeIntervalSince(lastRefresh) < 300 { return }
         let pending = pendingPurchaseID
         busy = true
         defer {

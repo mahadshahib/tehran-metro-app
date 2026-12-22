@@ -58,8 +58,34 @@ final class SibAppClientTests: XCTestCase {
         let e = try await client.restore(phone: "09123456789", at: now)
         XCTAssertNil(e)
     }
-    func testCallbackMustBeInPhonesPurchases() async throws {
+    func testUnknownCallbackDoesNotHideActivePurchase() async throws {
         install()
+        let e = try await client.restore(phone: "09123456789", purchaseID: "other", at: now)
+        XCTAssertEqual(e?.packageID, "monthly")
+    }
+    func testStartAheadOfDeviceClockStillUnlocks() async throws {
+        install()
+        let e = try await client.restore(phone: "09123456789", at: SibAppClient.parseDate("2025-12-31T23:58:00Z")!)
+        XCTAssertNotNil(e)
+    }
+    func testOneFailingPurchaseDoesNotHidePaidOne() async throws {
+        let good = purchase, bad = purchase.replacingOccurrences(of: "p1", with: "p0")
+        StubProtocol.respond = { request in
+            let path = request.url!.path
+            if path.contains("by_phone_number") { return (200, "{\"list\":[\(bad),\(good)],\"meta\":{\"has_next\":false}}") }
+            if path.contains("/p0/") { return (404, "{}") }
+            if path.hasSuffix("/validate") { return (200, good) }
+            return (200, "{\"start\":\"2026-01-01T00:00:00Z\",\"end\":\"2026-02-01T00:00:00Z\",\"target\":{\"application\":{\"id\":\"app\"}}}")
+        }
+        let e = try await client.restore(phone: "09123456789", at: now)
+        XCTAssertNotNil(e)
+    }
+    func testZeroLengthPackageHasNoSaving() {
+        let monthly = SibAppPackage(id: "m", priceToman: 99_000, lengthDays: 30)
+        XCTAssertEqual(SibAppPackage(id: "a", priceToman: 999_000, lengthDays: 0).savingPercent(comparedTo: monthly), 0)
+    }
+    func testCallbackMustBeInPhonesPurchases() async throws {
+        install(page: "{\"list\":[],\"meta\":{\"has_next\":false}}")
         do {
             _ = try await client.restore(phone: "09123456789", purchaseID: "stolen", at: now)
             XCTFail("Unowned callback must be rejected")

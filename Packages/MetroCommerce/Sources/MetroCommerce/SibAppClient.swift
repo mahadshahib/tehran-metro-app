@@ -36,28 +36,35 @@ public struct SibAppClient: Sendable {
             if !result.meta.hasNext { complete = true; break }
         }
         guard complete else { throw SibAppError.paginationLimit }
-        if let purchaseID {
-            purchases = purchases.filter { $0.id.value == purchaseID }
-            guard !purchases.isEmpty else { throw SibAppError.purchaseNotOwned }
-        }
         var best: ProEntitlement?
+        var firstError: Error?
         for purchase in purchases where matches(purchase.target, requirePackage: true) {
-            let id = purchase.id.value
-            guard Self.isValidID(id) else { throw SibAppError.invalidPurchase }
-            let validated: Purchase = try await get("purchase/\(id)/validate")
-            guard validated.id.value == id, matches(validated.target, requirePackage: true),
-                  validated.target.package?.id.value == purchase.target.package?.id.value else { throw SibAppError.invalidPurchase }
-            let subscription: Subscription = try await get("purchase/\(id)/subscription")
-            // The official subscription example omits target.package; Validate proves it above.
-            guard matches(subscription.target, requirePackage: false),
-                  subscription.target.package == nil || subscription.target.package?.id.value == validated.target.package?.id.value,
-                  let start = Self.parseDate(subscription.start), let end = Self.parseDate(subscription.end),
-                  start <= now, end > start else { throw SibAppError.invalidResponse }
-            if end > now, best == nil || end > best!.expiresAt {
-                best = ProEntitlement(packageID: validated.target.package!.id.value, expiresAt: end, verifiedAt: now)
-            }
+            // One broken or cancelled purchase must not hide a paid one.
+            do {
+                if let found = try await entitlement(for: purchase, at: now), found.expiresAt > best?.expiresAt ?? .distantPast { best = found }
+            } catch { firstError = firstError ?? error }
         }
-        return best
+        if let best { return best }
+        if let firstError { throw firstError }
+        // The callback's purchase is only a hint: it matters when this number has nothing active.
+        if let purchaseID, !purchases.contains(where: { $0.id.value == purchaseID }) { throw SibAppError.purchaseNotOwned }
+        return nil
+    }
+
+    private func entitlement(for purchase: Purchase, at now: Date) async throws -> ProEntitlement? {
+        let id = purchase.id.value
+        guard Self.isValidID(id) else { throw SibAppError.invalidPurchase }
+        let validated: Purchase = try await get("purchase/\(id)/validate")
+        guard validated.id.value == id, matches(validated.target, requirePackage: true),
+              validated.target.package?.id.value == purchase.target.package?.id.value else { throw SibAppError.invalidPurchase }
+        let subscription: Subscription = try await get("purchase/\(id)/subscription")
+        // The official subscription example omits target.package; Validate proves it above.
+        guard matches(subscription.target, requirePackage: false),
+              subscription.target.package == nil || subscription.target.package?.id.value == validated.target.package?.id.value,
+              let start = Self.parseDate(subscription.start), let end = Self.parseDate(subscription.end),
+              end > start else { throw SibAppError.invalidResponse }
+        // `start` may be ahead of this device: a slow clock right after paying, or a queued renewal.
+        return end > now ? ProEntitlement(packageID: validated.target.package!.id.value, expiresAt: end, verifiedAt: now) : nil
     }
 
     /// Prices and lengths of the configured, enabled packages (Get Application Packages).
@@ -132,7 +139,7 @@ public struct SibAppPackage: Codable, Equatable, Sendable {
     public init(id: String, priceToman: Int, lengthDays: Int) { self.id = id; self.priceToman = priceToman; self.lengthDays = lengthDays }
     /// Whole-percent saving of `self` versus paying `monthly` repeatedly, rounded down so it never overclaims.
     public func savingPercent(comparedTo monthly: SibAppPackage) -> Int {
-        guard monthly.lengthDays > 0, monthly.priceToman > 0 else { return 0 }
+        guard lengthDays > 0, monthly.lengthDays > 0, monthly.priceToman > 0 else { return 0 }
         let monthlyCost = Double(monthly.priceToman) * Double(lengthDays) / Double(monthly.lengthDays)
         return max(0, Int((1 - Double(priceToman) / monthlyCost) * 100))
     }
