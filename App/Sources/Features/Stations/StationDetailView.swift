@@ -60,6 +60,7 @@ struct StationDetailView: View {
                     .environment(\.layoutDirection, english ? .leftToRight : .rightToLeft)
                 Text(english ? station.nameFA : station.nameEN).font(.app(.title3)).foregroundStyle(.secondary)
                     .environment(\.layoutDirection, english ? .rightToLeft : .leftToRight)
+                NextStopLabel(station: station)
                 if !station.isInService {
                     Label(Loc.notInService.string(for: settings.language), systemImage: "exclamationmark.triangle.fill")
                         .font(.app(.subheadline)).foregroundStyle(.orange)
