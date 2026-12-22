@@ -55,7 +55,7 @@ struct GuidedTripView: View {
             }
             VStack(spacing: 16) {
                 Image(systemName: session.isAtDestination ? "checkmark.circle.fill" : session.isAtRideEnd ? "cup.and.saucer.fill" : "tram.fill")
-                    .font(.system(size: 48)).foregroundStyle(session.isAtDestination ? .success : Color(hex: model.line(stop.line)?.colorHex ?? "#247566"))
+                    .font(.system(size: 48)).foregroundStyle(session.isAtDestination ? .success : Color(lineHex: model.line(stop.line)?.colorHex ?? "#247566"))
                 Text(session.isAtDestination ? t("You have arrived", "به مقصد رسیدید") : session.isAtRideEnd ? t("Your stopover", "توقف بین راه") : t("Current station", "ایستگاه فعلی"))
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
                 Text(name(stop.stationID)).font(.app(.largeTitle, weight: .bold)).multilineTextAlignment(.center)
