@@ -79,6 +79,7 @@ struct NearbyView: View {
                 if let id = newValue { activeSheet = .detail(id) }
             }
             .onAppear { applyMode() }
+            .modifier(TracksLocation(active: mode == .myLocation))
             .onChange(of: mode) { _, _ in applyMode() }
         }
     }
@@ -87,7 +88,6 @@ struct NearbyView: View {
     private func applyMode() {
         switch mode {
         case .myLocation:
-            location.startTracking()
             // Live-follow the user; falls back to Tehran until a fix arrives.
             cameraPosition = .userLocation(fallback: .region(networkRegion))
         case .exploreMap:

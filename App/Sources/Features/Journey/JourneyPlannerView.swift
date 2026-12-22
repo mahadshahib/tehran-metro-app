@@ -71,7 +71,7 @@ struct JourneyPlannerView: View {
             .onChange(of: location.isDenied) { _, denied in
                 if denied { pendingNearest = false }
             }
-            .onChange(of: location.lastCoordinate) { _, _ in fulfillNearestIfPending() }
+            .onChange(of: location.fixedAt) { _, _ in fulfillNearestIfPending() }
         }
     }
 
@@ -410,7 +410,7 @@ struct JourneyPlannerView: View {
         Haptics.tap()
         guard !location.isDenied else { picking = .origin; return }
         location.startTracking()
-        if let coordinate = location.lastCoordinate,
+        if location.isFresh, let coordinate = location.lastCoordinate,
            let nearest = model.network.nearestStations(to: coordinate, limit: 1).first {
             vm.originID = nearest.id
             vm.plan()
@@ -420,7 +420,7 @@ struct JourneyPlannerView: View {
     }
 
     private func fulfillNearestIfPending() {
-        guard pendingNearest, let vm = viewModel,
+        guard pendingNearest, location.isFresh, let vm = viewModel,
               let coordinate = location.lastCoordinate,
               let nearest = model.network.nearestStations(to: coordinate, limit: 1).first else { return }
         pendingNearest = false

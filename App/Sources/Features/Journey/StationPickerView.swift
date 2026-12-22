@@ -50,7 +50,7 @@ struct StationPickerView: View {
 
     @ViewBuilder
     private var nearestSection: some View {
-        if let coordinate = location.lastCoordinate,
+        if location.isFresh, let coordinate = location.lastCoordinate,
            let nearest = model.network.nearestStations(to: coordinate, limit: 1).first {
             Section(header: SectionHeaderLabel(Loc.nearestToMe.string(for: settings.language))) {
                 row(nearest)
