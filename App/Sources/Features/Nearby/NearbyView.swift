@@ -86,10 +86,16 @@ struct NearbyView: View {
         }
     }
 
+    /// The rider is in another city, so "nearest" would mean stations hundreds of kilometres away.
+    private var isOutOfReach: Bool {
+        guard mode == .myLocation, let here = location.lastCoordinate, let first = nearest.first else { return false }
+        return first.coordinate.distance(to: here) >= MetroNetwork.reach
+    }
+
     /// Frames the rider with the three closest stations. Following the dot alone often leaves every station off the map.
     private func showMeAndNearest() {
-        guard let here = location.lastCoordinate, let first = nearest.first, first.coordinate.distance(to: here) < MetroNetwork.reach else {
-            cameraPosition = .userLocation(fallback: .region(networkRegion))
+        guard let here = location.lastCoordinate, !nearest.isEmpty, !isOutOfReach else {
+            cameraPosition = isOutOfReach ? .region(networkRegion) : .userLocation(fallback: .region(networkRegion))
             return
         }
         // Centered on the rider, wide enough for the farthest of the three plus room for its pin.
@@ -109,11 +115,15 @@ struct NearbyView: View {
             showMeAndNearest()
         case .exploreMap:
             // Freeze to a pannable region so the crosshair can explore freely.
-            let center = mapCenter.map {
-                CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
-            } ?? networkRegion.center
+            // With no station in view (4 km), start in the middle of the network: half its stations lie on each side.
+            var center = mapCenter ?? Coordinate(latitude: networkRegion.center.latitude, longitude: networkRegion.center.longitude)
+            let stations = model.network.serviceStations.map(\.coordinate)
+            if !stations.isEmpty, !stations.contains(where: { $0.distance(to: center) < 4_000 }) {
+                center = Coordinate(latitude: stations.map(\.latitude).sorted()[stations.count / 2],
+                                    longitude: stations.map(\.longitude).sorted()[stations.count / 2])
+            }
             cameraPosition = .region(MKCoordinateRegion(
-                center: center,
+                center: CLLocationCoordinate2D(latitude: center.latitude, longitude: center.longitude),
                 span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
             ))
         }
@@ -205,10 +215,16 @@ struct NearbyView: View {
                 if nearest.isEmpty {
                     Text(Loc.locationUnavailable.string(for: lang)).foregroundStyle(.secondary)
                 }
-                ForEach(Array(nearest.enumerated()), id: \.element.id) { index, station in
-                    NearbyRow(station: station, reference: reference, isNearest: index == 0,
-                              onDirections: { ExternalMaps.openDirections(to: station, name: settings.stationName(station)) },
-                              onPlan: { activeSheet = .plan(station.id) })
+                if isOutOfReach {
+                    Text(ProCopy.text("You're far from this network, so no station is within reach.", "از این شبکه دور هستید و ایستگاهی در نزدیکی شما نیست.", lang))
+                        .foregroundStyle(.secondary)
+                    Button { mode = .exploreMap } label: { Label(Loc.exploreMap.string(for: lang), systemImage: "scope") }
+                } else {
+                    ForEach(Array(nearest.enumerated()), id: \.element.id) { index, station in
+                        NearbyRow(station: station, reference: reference, isNearest: index == 0,
+                                  onDirections: { ExternalMaps.openDirections(to: station, name: settings.stationName(station)) },
+                                  onPlan: { activeSheet = .plan(station.id) })
+                    }
                 }
             }
         }
@@ -238,11 +254,10 @@ struct NearbyView: View {
         }
     }
 
-    /// Someone in Mashhad with the app set to Tehran would otherwise only see stations hundreds of kilometres away.
+    /// Offers the networks where the rider is, such as Mashhad's while the app is set to Tehran.
     @ViewBuilder
     private var localNetworkSection: some View {
-        if mode == .myLocation, let here = location.lastCoordinate,
-           let station = nearest.first, station.coordinate.distance(to: here) > MetroNetwork.reach {
+        if isOutOfReach, let here = location.lastCoordinate {
             let local = TransitLibrary.bundled(near: here)
             let inTehran = model.activeNetwork != nil && TransitLibrary.isNearTehran(here)
             if !local.isEmpty || inTehran {
