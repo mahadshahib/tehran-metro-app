@@ -3286,7 +3286,48 @@
         "petsAllowed": false,
         "freeWifi": false,
         "prayerRoom": false,
-        "relations": ["Mohammadshahr","Shahid Sepahbod Qasem Soleimani"]
+        "relations": ["Mohammadshahr","Shahid Fakhrizadeh"]
+    },
+    "Shahid Fakhrizadeh": {
+        "name": "Shahid Fakhrizadeh (Mammut)",
+        "translations": {
+            "fa": "شهید فخری‌زاده (ماموت)"
+        },
+        "lines": [
+            5
+        ],
+        "longitude": "50.791100",
+        "latitude": "35.917582",
+        "address": "آزادراه کرج - قزوین، گلسار، ضلع جنوبی کارخانه ماموت",
+        "colors": [
+            "#007E46"
+        ],
+        "disabled": false,
+        "wc": null,
+        "coffeeShop": null,
+        "groceryStore": null,
+        "fastFood": null,
+        "atm": null,
+        "elevator": null,
+        "bicycleParking": null,
+        "waterCooler": null,
+        "cleanFood": null,
+        "blindPath": null,
+        "fireSuppressionSystem": null,
+        "fireExtinguisher": null,
+        "metroPolice": null,
+        "creditTicketSales": null,
+        "waitingChair": null,
+        "camera": null,
+        "trashCan": null,
+        "smoking": null,
+        "petsAllowed": null,
+        "freeWifi": null,
+        "prayerRoom": null,
+        "relations": [
+            "Golshahr",
+            "Shahid Sepahbod Qasem Soleimani"
+        ]
     },
     "Shahid Sepahbod Qasem Soleimani": {
         "name": "Shahid Sepahbod Qasem Soleimani",
@@ -3318,7 +3359,7 @@
         "petsAllowed": false,
         "freeWifi": false,
         "prayerRoom": false,
-        "relations": ["Golshahr"]
+        "relations": ["Shahid Fakhrizadeh"]
     },
     "Haram-e Hazrat-e Abdol Azim": {
         "name": "Haram-e Hazrat-e Abdol Azim",

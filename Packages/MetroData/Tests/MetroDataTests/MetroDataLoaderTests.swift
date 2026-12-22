@@ -13,8 +13,8 @@ final class MetroDataLoaderTests: XCTestCase {
 
     // MARK: - Decoding & inventory
 
-    func testDecodesAll150Stations() {
-        XCTAssertEqual(net.stations.count, 150)
+    func testDecodesAll151Stations() {
+        XCTAssertEqual(net.stations.count, 151)
     }
 
     func testInServiceCount() {
@@ -42,6 +42,13 @@ final class MetroDataLoaderTests: XCTestCase {
         }
     }
 
+    /// Open since September 2023, between Golshahr and Hashtgerd (sources in DATA_REPORT.md §14).
+    func testFakhrizadehSitsBetweenGolshahrAndHashtgerd() {
+        XCTAssertEqual(net.line(5)?.allStations.count, 13)
+        XCTAssertEqual(net.station("Shahid Fakhrizadeh")?.neighbors.sorted(), ["Golshahr", "Shahid Sepahbod Qasem Soleimani"])
+        XCTAssertFalse(net.station("Golshahr")!.neighbors.contains("Shahid Sepahbod Qasem Soleimani"))
+    }
+
     func testInterchangeCount() {
         // 17 stations serve more than one line.
         let interchanges = net.stations.values.filter(\.isInterchange)
@@ -51,7 +58,7 @@ final class MetroDataLoaderTests: XCTestCase {
     // MARK: - Graph integrity
 
     func testGraphIsConnected() {
-        // BFS over the full undirected graph must reach all 150 stations.
+        // BFS over the full undirected graph must reach all 151 stations.
         guard let start = net.stations.keys.first else { return XCTFail("empty") }
         var seen: Set<StationID> = [start]
         var queue = [start]
