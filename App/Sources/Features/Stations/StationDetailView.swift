@@ -76,7 +76,16 @@ struct StationDetailView: View {
                 // A destination link: a value link stays highlighted while that line is already in the path.
                 NavigationLink { LineDetailView(lineID: lineID) } label: {
                     HStack {
-                        LineBadge(lineID: lineID)
+                        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                            LineBadge(lineID: lineID)
+                            let beside = station.neighbors.compactMap(model.station).filter { $0.lines.contains(lineID) }
+                            // A shared name already shows its next stop in the header.
+                            if !beside.isEmpty, model.network.nextStopsIfNameShared(station).isEmpty {
+                                Text(ProCopy.text("Next to ", "کنار ", settings.language)
+                                    + beside.map(settings.stationName).joined(separator: ProCopy.text(" and ", " و ", settings.language)))
+                                    .font(.app(.caption)).foregroundStyle(.secondary)
+                            }
+                        }
                         Spacer()
                         if station.isInterchange {
                             Image(systemName: "arrow.triangle.swap").foregroundStyle(.secondary)

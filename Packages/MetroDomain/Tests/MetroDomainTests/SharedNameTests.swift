@@ -12,5 +12,8 @@ final class SharedNameTests: XCTestCase {
         XCTAssertEqual(network.nextStopsIfNameShared(stops[1]).map(\.id), ["c"])
         XCTAssertEqual(network.nextStopsIfNameShared(stops[2]).map(\.id), ["a"])
         XCTAssertEqual(network.nextStopsIfNameShared(stops[0]), [])
+        func line(_ ids: [String]) -> Line { Line(id: 1, colorHex: "#000000", orderedStations: ids, branches: [], terminals: []) }
+        XCTAssertTrue(network.isLoop(line(["a", "b1", "c", "b2"])))
+        XCTAssertFalse(network.isLoop(line(["a", "b1", "c"])))
     }
 }

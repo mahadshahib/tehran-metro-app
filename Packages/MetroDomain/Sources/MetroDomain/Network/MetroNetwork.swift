@@ -49,6 +49,12 @@ public struct MetroNetwork: Sendable {
         return line.orderedStations.compactMap { stations[$0] }
     }
 
+    /// A line whose last stop leads straight back to its first.
+    public func isLoop(_ line: Line) -> Bool {
+        guard line.orderedStations.count > 2, let first = line.orderedStations.first, let last = line.orderedStations.last else { return false }
+        return stations[last]?.neighbors.contains(first) == true
+    }
+
     /// Where vehicles go next from a stop whose name another stop also has; empty when the name is unique.
     /// Bus stops on opposite sides of a street share a name, and only the direction tells them apart.
     public func nextStopsIfNameShared(_ station: Station) -> [Station] {
