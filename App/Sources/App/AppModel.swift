@@ -11,6 +11,8 @@ final class AppModel {
     private(set) var engine: RoutingEngine
     private(set) var timing = RouteTiming()
     private(set) var activeNetwork: TransitPack.Metadata?
+    /// A search to repeat after switching city, which rebuilds every screen.
+    @ObservationIgnored var carriedSearch: String?
     private(set) var networkRevision = UUID()
     var activeNetworkID: String { activeNetwork?.id ?? "tehran-metro" }
     /// Non-nil if data loading failed (shown as an error state).

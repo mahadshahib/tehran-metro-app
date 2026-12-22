@@ -101,6 +101,10 @@ import MetroData
         }
         assert(TransitLibrary.bundled(near: Coordinate(latitude: 35.05, longitude: 51), in: [networkPack("1")]).count == 1)
         assert(TransitLibrary.bundled(near: Coordinate(latitude: 36, longitude: 59), in: [networkPack("1")]).isEmpty)
+        let elsewhere = [(networkPack("1"), try networkPack("1").network())]
+        let stationName = networkPack("1").stations[0].nameEN
+        assert(TransitLibrary.matches(stationName, outside: "tehran-metro", in: elsewhere).first?.station.nameEN == stationName)
+        assert(TransitLibrary.matches("zzzzzz", outside: "tehran-metro", in: elsewhere).isEmpty)
         try library.install(networkPack("1"))
         assert(library.installed.count == 1)
         assert(try! library.ready(networkPack("2")).metadata.version == "1", "A saved network must not be replaced by a bundled one")
