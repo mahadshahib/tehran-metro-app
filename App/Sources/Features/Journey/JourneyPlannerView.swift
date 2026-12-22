@@ -139,6 +139,7 @@ struct JourneyPlannerView: View {
                             Text(ProCopy.text("Includes your stopover. Each ride is optimized separately.", "شامل زمان توقف شماست. هر بخش جداگانه مسیریابی می‌شود.", lang)).font(.app(.caption)).foregroundStyle(.secondary)
                         }.metroCard()
                     }
+                    ServiceHoursNote(seconds: plan.totalSeconds)
                     if subscription.isPro { StartTripButton(plan: plan) }
                     ForEach(Array(plan.rides.enumerated()), id: \.offset) { index, route in
                         if plan.rides.count > 1 {

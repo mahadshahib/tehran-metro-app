@@ -58,6 +58,16 @@ final class JourneyPlanTests: XCTestCase {
         XCTAssertNil(session.nextStop)
         XCTAssertEqual(CompletedTrip(session: session).completedAt, start + 300, "Filed late, but it ended on arrival")
     }
+    func testServiceHoursUseTehranTime() {
+        func at(_ hour: Int, _ minute: Int) -> Date {   // Tehran is UTC+3:30
+            Date(timeIntervalSince1970: 1_797_897_600 - 3.5 * 3600 + Double(hour * 3600 + minute * 60))
+        }
+        XCTAssertFalse(ServiceHours.mayBeClosed(departing: at(5, 30), seconds: 600))
+        XCTAssertFalse(ServiceHours.mayBeClosed(departing: at(21, 0), seconds: 3540))
+        XCTAssertTrue(ServiceHours.mayBeClosed(departing: at(5, 29), seconds: 600))
+        XCTAssertTrue(ServiceHours.mayBeClosed(departing: at(21, 0), seconds: 3600))
+        XCTAssertTrue(ServiceHours.mayBeClosed(departing: at(23, 50), seconds: 1200))
+    }
     func testRiderCanCorrectTheCurrentStop() throws {
         let start = Date(timeIntervalSince1970: 1_000_000)
         var session = try XCTUnwrap(TripSession(plan: try engine.plan(from: "A", to: "E", mode: .fewestTransfers), startedAt: start))

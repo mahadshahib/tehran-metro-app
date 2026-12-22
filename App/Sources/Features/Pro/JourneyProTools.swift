@@ -42,6 +42,7 @@ struct JourneyProTools: View {
                                 .font(.app(.footnote)).foregroundStyle(.warning)
                         }
                     }
+                    ServiceHoursNote(departure: departure, seconds: plan.totalSeconds)
                     reminderControls(departure: departure)
                     Text(t("Approximate ride and transfer time plus your buffer. Add walking time and allow for train waits; no timetable is available.", "زمان تقریبی سفر و تعویض خط به‌اضافه حاشیه اطمینان شما. زمان پیاده‌روی و انتظار قطار را هم در نظر بگیرید؛ جدول حرکت در دسترس نیست."))
                         .font(.app(.caption)).foregroundStyle(.secondary)
