@@ -7,6 +7,10 @@ final class StationSearchTests: XCTestCase {
     private static let network = try! MetroDataLoader.loadBundledNetwork()
     private func ids(_ query: String) -> [StationID] { Self.network.search(query).map(\.id) }
 
+    func testFiltersOfferOnlyAmenitiesThatNarrowTheList() {
+        XCTAssertEqual(Self.network.filterableAmenities, [.elevator, .restroom, .prayerRoom, .atm, .coffee, .fastFood, .bicycleParking])
+    }
+
     func testExactAndPrefixStayFirst() {
         XCTAssertEqual(ids("تجریش"), ["Tajrish"])
         XCTAssertEqual(ids("imam kho").first, "Imam Khomeini")

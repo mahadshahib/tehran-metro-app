@@ -20,6 +20,7 @@ struct StationExplorerView: View {
     var body: some View {
         List {
             Section {
+                if !amenities.isEmpty { amenityChips }
                 Toggle(isOn: $sortNearby) { Label(t("Nearest first", "نزدیک‌ترین‌ها اول"), systemImage: "location") }
                 if sortNearby && location.lastCoordinate == nil {
                     Text(location.isDenied ? Loc.locationDenied.string(for: lang) : t("Waiting for your location. Results stay searchable offline.", "در انتظار موقعیت مکانی شما. جست‌وجوی آفلاین همچنان در دسترس است."))
@@ -67,6 +68,24 @@ struct StationExplorerView: View {
             .onAppear { if startNearMe { sortNearby = true } }
             .modifier(TracksLocation(active: sortNearby))
     }
+    /// The filters people come here for, one tap away.
+    private var amenityChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack {
+                ForEach(amenities, id: \.self) { amenity in
+                    Toggle(isOn: isOn(amenity)) { Label(AmenityCopy.title(amenity, lang), systemImage: AmenityCopy.symbol(amenity)).font(.app(.subheadline)) }
+                        .toggleStyle(.button).buttonStyle(.bordered).buttonBorderShape(.capsule)
+                }
+            }
+        }
+        .scrollClipDisabled()
+    }
+    private var amenities: [StationAmenity] { model.network.filterableAmenities }
+    private func isOn(_ amenity: StationAmenity) -> Binding<Bool> {
+        Binding(get: { filter.amenities.contains(amenity) }, set: { on in
+            if on { filter.amenities.insert(amenity) } else { filter.amenities.remove(amenity) }
+        })
+    }
     private var filterSheet: some View {
         NavigationStack {
             Form {
@@ -78,11 +97,11 @@ struct StationExplorerView: View {
                     Toggle(t("Interchange stations only", "فقط ایستگاه‌های تقاطعی"), isOn: $filter.interchangesOnly)
                     Toggle(t("In-service stations only", "فقط ایستگاه‌های فعال در داده‌ها"), isOn: $filter.inServiceOnly)
                 }
-                Section(header: SectionHeaderLabel(t("Must have all selected amenities", "همه امکانات انتخاب‌شده موجود باشد"))) {
-                    ForEach(StationAmenity.allCases, id: \.self) { amenity in
-                        Toggle(isOn: Binding(get: { filter.amenities.contains(amenity) }, set: { on in
-                            if on { filter.amenities.insert(amenity) } else { filter.amenities.remove(amenity) }
-                        })) { Label(AmenityCopy.title(amenity, lang), systemImage: AmenityCopy.symbol(amenity)) }
+                if !amenities.isEmpty {
+                    Section(header: SectionHeaderLabel(t("Must have all selected amenities", "همه امکانات انتخاب‌شده موجود باشد"))) {
+                        ForEach(amenities, id: \.self) { amenity in
+                            Toggle(isOn: isOn(amenity)) { Label(AmenityCopy.title(amenity, lang), systemImage: AmenityCopy.symbol(amenity)) }
+                        }
                     }
                 }
             }.navigationTitle(t("Filter stations", "فیلتر ایستگاه‌ها")).navigationBarTitleDisplayMode(.inline)
@@ -100,8 +119,10 @@ enum AmenityCopy {
         switch amenity {
         case .elevator: pair = ("Elevator", "آسانسور")
         case .restroom: pair = ("Restroom", "سرویس بهداشتی")
+        case .prayerRoom: pair = ("Prayer room", "نمازخانه")
         case .atm: pair = ("ATM", "خودپرداز")
         case .coffee: pair = ("Coffee shop", "کافی‌شاپ")
+        case .fastFood: pair = ("Fast food", "فست‌فود")
         case .tactilePaving: pair = ("Tactile paving", "مسیر نابینایان")
         case .bicycleParking: pair = ("Bicycle parking", "پارک دوچرخه")
         case .ticketSales: pair = ("Ticket sales", "فروش بلیط")
@@ -109,6 +130,6 @@ enum AmenityCopy {
         return ProCopy.text(pair.0, pair.1, language)
     }
     static func symbol(_ amenity: StationAmenity) -> String {
-        switch amenity { case .elevator: return "figure.roll"; case .restroom: return "toilet"; case .atm: return "creditcard"; case .coffee: return "cup.and.saucer"; case .tactilePaving: return "figure.walk.motion"; case .bicycleParking: return "bicycle"; case .ticketSales: return "ticket" }
+        switch amenity { case .elevator: return "figure.roll"; case .restroom: return "toilet"; case .prayerRoom: return "moon.stars"; case .atm: return "creditcard"; case .coffee: return "cup.and.saucer"; case .fastFood: return "takeoutbag.and.cup.and.straw"; case .tactilePaving: return "figure.walk.motion"; case .bicycleParking: return "bicycle"; case .ticketSales: return "ticket" }
     }
 }

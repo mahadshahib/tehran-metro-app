@@ -23,6 +23,10 @@ final class StationFilterTests: XCTestCase {
         XCTAssertEqual(network.explore(query: "A", filter: StationFilter(line: 2)).map(\.id), ["A"])
         XCTAssertTrue(network.explore(query: "B", filter: StationFilter(line: 2)).isEmpty)
     }
+    func testNetworksWithoutFacilityDataOfferNoAmenityFilters() {
+        XCTAssertEqual(SyntheticNetwork.make().filterableAmenities, [])
+    }
+
     func testAllRequestedAmenitiesAreRequired() {
         let station = Station(id: "test", nameEN: "Test", nameFA: "تست", lines: [1], coordinate: Coordinate(latitude: 35, longitude: 51), addressFA: nil,
                               isInService: true, neighbors: [], facilities: Facilities(restroom: true, elevator: false, atm: true))
