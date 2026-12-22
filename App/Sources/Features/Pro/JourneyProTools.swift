@@ -44,7 +44,7 @@ struct JourneyProTools: View {
                         Text(t("Suggested departure", "زمان حرکت پیشنهادی")).font(.app(.caption)).foregroundStyle(.secondary)
                         Text(departure, format: .dateTime.hour().minute().locale(lang.swiftUILocale)).font(.app(.title2, weight: .bold))
                         if departure < .now {
-                            Label(t("Leave now; this arrival target may be too soon.", "همین حالا حرکت کنید؛ شاید به زمان انتخاب‌شده نرسید."), systemImage: "exclamationmark.clock")
+                            Label(t("Leave now; this arrival target may be too soon.", "همین حالا حرکت کنید؛ شاید به زمان انتخاب‌شده نرسید."), systemImage: "clock.badge.exclamationmark")
                                 .font(.app(.footnote)).foregroundStyle(.orange)
                         }
                     }

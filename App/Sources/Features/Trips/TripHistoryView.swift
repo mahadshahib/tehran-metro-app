@@ -66,6 +66,9 @@ struct TripHistoryView: View {
                     } else { replayError = true }
                 } else { subscription.showPaywall = true }
                 } label: { Label(t("Travel this journey again", "تکرار این سفر"), systemImage: "arrow.clockwise").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+                ShareLink(item: RouteFormatter.shareText(trip.plan, model: model, settings: settings)) {
+                    Label(t("Share journey", "اشتراک‌گذاری سفر"), systemImage: "square.and.arrow.up")
+                }
                 ExportJourneyButton(plan: trip.plan)
                 Text(t("Historical route. Check current station availability before travelling again.", "این مسیر مربوط به سفر گذشته است. پیش از سفر دوباره، وضعیت ایستگاه‌ها را بررسی کنید."))
                     .font(.app(.caption)).foregroundStyle(.secondary)

@@ -58,6 +58,14 @@ final class JourneyPlanTests: XCTestCase {
         XCTAssertNil(session.nextStop)
         XCTAssertEqual(CompletedTrip(session: session).completedAt, start + 300, "Filed late, but it ended on arrival")
     }
+    func testRiderCanCorrectTheCurrentStop() throws {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        var session = try XCTUnwrap(TripSession(plan: try engine.plan(from: "A", to: "E", mode: .fewestTransfers), startedAt: start))
+        session.move(toStop: 3, at: start + 400)
+        XCTAssertEqual(session.stop.stationID, "D"); XCTAssertEqual(session.progressAt, start + 400)
+        session.move(toStop: 99, at: start + 500); session.move(toStop: 3, at: start + 500)
+        XCTAssertEqual(session.stopIndex, 3); XCTAssertEqual(session.progressAt, start + 400)
+    }
     func testTripSavedByAnEarlierVersionStillOpens() throws {
         let session = try XCTUnwrap(TripSession(plan: try engine.plan(from: "A", to: "E", mode: .fewestStops)))
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(session)) as? [String: Any])

@@ -48,6 +48,7 @@ final class TripStore {
         active = TripSession(plan: plan); persist(); presenter = owner
     }
     func advance() { active?.advance(); persist() }
+    func move(toStop index: Int) { active?.move(toStop: index); persist() }
     func goBack() { active?.goBack(); persist() }
     func finish() {
         guard let active, active.isAtDestination else { return }

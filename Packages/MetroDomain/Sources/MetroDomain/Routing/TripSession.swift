@@ -35,6 +35,12 @@ public struct TripSession: Codable, Hashable, Sendable, Identifiable {
         if !isAtRideEnd { stopIndex += 1 }
         else { rideIndex += 1; stopIndex = 0 }
     }
+    /// The rider says where they are on this ride, after missing some stops or confirming too many.
+    public mutating func move(toStop index: Int, at date: Date = .now) {
+        guard ride.journeyStops.indices.contains(index), index != stopIndex else { return }
+        progressAt = date
+        stopIndex = index
+    }
     public mutating func goBack(at date: Date = .now) {
         progressAt = date
         if stopIndex > 0 { stopIndex -= 1 }

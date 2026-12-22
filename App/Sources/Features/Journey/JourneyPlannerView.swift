@@ -139,21 +139,23 @@ struct JourneyPlannerView: View {
                         if plan.rides.count > 1 {
                             Text(ProCopy.text("Ride ", "بخش ", lang) + Numerals.string(index + 1, language: lang)).font(.app(.headline)).frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        RouteResultView(route: route, showsArrival: plan.rides.count == 1)
+                        RouteResultView(route: route, isPlanning: true, showsArrival: plan.rides.count == 1)
                     }
                     Button { mapPlan = plan } label: {
                         Label(ProCopy.text("See the whole journey on the map", "نمایش کامل سفر روی نقشه", lang), systemImage: "map.fill")
                             .font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 10)
                     }.buttonStyle(.bordered).accessibilityIdentifier("journey.showMap")
-                    if let url = JourneyLink(networkID: model.activeNetworkID, origin: plan.origin, destination: plan.destination, via: plan.via,
-                                             stopoverMinutes: plan.stopoverMinutes, mode: plan.mode).url {
-                        ShareLink(item: url) { Label(ProCopy.text("Share an openable journey link", "اشتراک لینک قابل بازکردن سفر", lang), systemImage: "link") }
-                            .font(.app(.subheadline))
-                    }
                     HStack {
-                        ShareLink(item: RouteFormatter.shareText(plan, model: model, settings: settings)) {
-                            Label(ProCopy.text("Share journey", "اشتراک‌گذاری سفر", lang), systemImage: "square.and.arrow.up")
-                        }
+                        Menu {
+                            ShareLink(item: RouteFormatter.shareText(plan, model: model, settings: settings)) {
+                                Label(ProCopy.text("Directions as text", "متن مسیر", lang), systemImage: "text.alignleft")
+                            }
+                            if let url = JourneyLink(networkID: model.activeNetworkID, origin: plan.origin, destination: plan.destination, via: plan.via,
+                                                     stopoverMinutes: plan.stopoverMinutes, mode: plan.mode).url {
+                                ShareLink(item: url) { Label(ProCopy.text("Link that opens in Metro", "لینک برای بازکردن در مترو", lang), systemImage: "link") }
+                            }
+                        } label: { Label(ProCopy.text("Share journey", "اشتراک‌گذاری سفر", lang), systemImage: "square.and.arrow.up") }
+                            .accessibilityIdentifier("journey.share")
                         Spacer()
                         Button {
                             Haptics.tap()

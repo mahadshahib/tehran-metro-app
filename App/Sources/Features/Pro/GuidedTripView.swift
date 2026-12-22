@@ -96,14 +96,17 @@ struct GuidedTripView: View {
                 Text(t("Uses system voices available on your device. Prompts play while the trip screen is open.", "از صداهای موجود در دستگاه استفاده می‌کند. راهنما هنگام باز بودن صفحه سفر پخش می‌شود."))
                     .font(.app(.caption)).foregroundStyle(.secondary)
                 DisclosureGroup(t("All stops on this ride", "همه ایستگاه‌های این بخش"), isExpanded: $showStops) {
+                    Text(t("Missed a few? Tap the station you are at.", "چند ایستگاه جا افتاد؟ روی ایستگاهی که در آن هستید بزنید."))
+                        .font(.app(.caption)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
                     ForEach(session.ride.journeyStops) { item in
-                        HStack {
+                        Button { trips.move(toStop: item.id); Haptics.selection() } label: { HStack {
                             Image(systemName: item.id < session.stopIndex ? "checkmark.circle.fill" : item.id == session.stopIndex ? "location.circle.fill" : "circle")
                                 .foregroundStyle(item.id <= session.stopIndex ? Color.accentColor : .secondary)
                             Text(name(item.stationID)).font(.app(.subheadline))
                             Spacer()
                             if item.transferTo != nil { Image(systemName: "arrow.triangle.swap").foregroundStyle(.orange) }
-                        }.padding(.vertical, 6)
+                        }.padding(.vertical, 6).contentShape(Rectangle()) }
+                            .buttonStyle(.plain).accessibilityAddTraits(item.id == session.stopIndex ? .isSelected : [])
                     }
                 }.font(.app(.subheadline))
             }.metroCard()

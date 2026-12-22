@@ -7,9 +7,10 @@ struct RouteResultView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     let route: Route
-    /// Only for a trip being planned now, not for history.
+    /// A trip being planned now, not one from history.
+    var isPlanning = false
+    /// Off for one ride of a longer journey, whose card shows the arrival for all of it.
     var showsArrival = false
-    var onSave: (() -> Void)? = nil
 
     @State private var expanded = true
 
@@ -19,8 +20,12 @@ struct RouteResultView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.m) {
             summaryCard
             timelineCard
-            footer
         }
+    }
+
+    /// News reports from 2023-24 give 60 to 120 minutes between trains; no current timetable was found.
+    private var usesAirportTrain: Bool {
+        model.activeNetwork == nil && route.legs.contains { !Set($0.stations).isDisjoint(with: ["Namayeshgah-e Shahr-e Aftab", "Emam Khomeini Airport", "Shahr-e Parand"]) }
     }
 
     // MARK: - Summary
@@ -41,6 +46,10 @@ struct RouteResultView: View {
                 Label(Loc.transfersLabel(route.transferCount, language: lang), systemImage: "arrow.triangle.swap")
             }
             .font(.app(.subheadline)).foregroundStyle(.secondary)
+            if isPlanning && usesAirportTrain {
+                Label(ProCopy.text("Airport and Parand trains can be an hour or more apart. This wait is not included; check the departure time first.", "قطارهای فرودگاه امام و پرند گاهی یک ساعت یا بیشتر با هم فاصله دارند. این انتظار در زمان بالا نیست؛ پیش از رفتن ساعت حرکت را بررسی کنید.", lang), systemImage: "clock.badge.exclamationmark")
+                    .font(.app(.footnote)).foregroundStyle(.orange)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(DS.Spacing.l)
@@ -163,26 +172,6 @@ struct RouteResultView: View {
                 .overlay(Circle().stroke(color, lineWidth: emphasized ? 0 : 3))
         }
         .frame(width: 22, height: height)
-    }
-
-    // MARK: - Footer
-
-    private var footer: some View {
-        HStack {
-            ShareLink(item: RouteFormatter.shareText(route, model: model, settings: settings)) {
-                Label(Loc.share.string(for: lang), systemImage: "square.and.arrow.up")
-            }
-            Spacer()
-            if let onSave {
-                Button {
-                    onSave()
-                } label: {
-                    Label(Loc.saveRoute.string(for: lang), systemImage: "bookmark")
-                }
-            }
-        }
-        .font(.app(.subheadline))
-        .padding(.horizontal, DS.Spacing.xs)
     }
 
     private func name(_ id: StationID) -> String {
