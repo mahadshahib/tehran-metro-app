@@ -21,7 +21,10 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     /// A fix from earlier in the day can name the wrong nearest station.
     var isFresh: Bool { fixedAt.map { Date.now.timeIntervalSince($0) < 300 } ?? false }
 
-    /// Screens showing the live position now. With none, tracking ends at the first good fix:
+    /// When a one-time request last ended without a usable fix.
+    private(set) var failedAt: Date?
+
+    /// Screens showing the live position now. With none, a request is for one fix and then ends:
     /// searching for GPS underground for a whole trip drains the battery.
     @ObservationIgnored private var watchers: Set<UUID> = []
     func watch(_ id: UUID) { watchers.insert(id); startTracking() }
@@ -70,6 +73,7 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     }
 
     private func beginUpdates() {
+        guard !watchers.isEmpty else { wantsTracking = false; manager.requestLocation(); return }
         isTracking = true
         manager.startUpdatingLocation()
     }
@@ -87,11 +91,12 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
                                     longitude: location.coordinate.longitude)
         accuracy = location.horizontalAccuracy >= 0 ? location.horizontalAccuracy : nil
         fixedAt = location.timestamp
-        if watchers.isEmpty, isFresh, let accuracy, accuracy <= 100 { stopTracking() }
+        if watchers.isEmpty, !isFresh { failedAt = .now }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         // Keep last-known coordinate; underground failures are expected.
+        if watchers.isEmpty { failedAt = .now }
     }
 }
 

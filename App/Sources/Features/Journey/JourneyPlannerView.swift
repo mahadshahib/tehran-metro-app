@@ -71,6 +71,9 @@ struct JourneyPlannerView: View {
                 if denied { pendingNearest = false }
             }
             .onChange(of: location.fixedAt) { _, _ in fulfillNearestIfPending() }
+            .onChange(of: location.failedAt) { _, _ in
+                if pendingNearest { pendingNearest = false; picking = .origin }   // no signal: let the rider choose
+            }
         }
     }
 
