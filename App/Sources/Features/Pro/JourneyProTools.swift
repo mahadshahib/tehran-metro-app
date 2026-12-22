@@ -64,8 +64,12 @@ struct JourneyProTools: View {
             } label: { Label(t("Remind me when to leave", "زمان حرکت یادآوری کن"), systemImage: "bell.badge") }
                 .disabled(departure.timeIntervalSinceNow < 5 || reminders.busy)
             if let scheduled = reminders.date(for: link) {
-                Text(t("Reminder: ", "یادآوری: ") + scheduled.formatted(Date.FormatStyle(locale: lang.swiftUILocale, calendar: lang.calendar).month().day().hour().minute()))
-                    .font(.app(.caption)).foregroundStyle(.secondary)
+                HStack {
+                    Text(t("Reminder: ", "یادآوری: ") + scheduled.formatted(Date.FormatStyle(locale: lang.swiftUILocale, calendar: lang.calendar).month().day().hour().minute()))
+                        .font(.app(.caption)).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(t("Cancel reminder", "لغو یادآوری")) { reminders.remove(link) }.font(.app(.caption)).accessibilityIdentifier("journey.cancelReminder")
+                }
             }
             if let message = reminders.message { Text(message).font(.app(.caption)).foregroundStyle(.secondary) }
         }.task(id: link) { reminders.message = nil; await reminders.refresh() }

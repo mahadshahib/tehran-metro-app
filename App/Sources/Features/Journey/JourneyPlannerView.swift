@@ -139,7 +139,7 @@ struct JourneyPlannerView: View {
                         if plan.rides.count > 1 {
                             Text(ProCopy.text("Ride ", "بخش ", lang) + Numerals.string(index + 1, language: lang)).font(.app(.headline)).frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        RouteResultView(route: route, isPlanning: true, showsArrival: plan.rides.count == 1)
+                        RouteResultView(route: route, startsAfter: plan.totalSeconds - plan.remainingSeconds(rideIndex: index, stopIndex: 0), showsArrival: plan.rides.count == 1)
                     }
                     Button { mapPlan = plan } label: {
                         Label(ProCopy.text("See the whole journey on the map", "نمایش کامل سفر روی نقشه", lang), systemImage: "map.fill")

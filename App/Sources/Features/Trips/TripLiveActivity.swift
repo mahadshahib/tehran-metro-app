@@ -25,7 +25,7 @@ enum TripLiveActivity {
             remaining: Loc.stopsLabel(session.remainingStops, language: lang),
             progress: Double(session.completedStops) / Double(max(1, session.plan.totalStops)),
             colorHex: model.line(stop.line)?.colorHex ?? "#247566", arrived: session.isAtDestination,
-            arrival: session.isAtDestination ? nil : t("Arrive ≈ ", "رسیدن ≈ ") + Numerals.clock(session.expectedArrival(), language: lang),
+            arrival: session.isAtDestination ? nil : t("Arrive ", "رسیدن ") + Numerals.approximateClock(session.expectedArrival(), language: lang),
             buttonLabel: session.isAtRideEnd ? t("Continue", "ادامه مسیر") : nil)
         let content = ActivityContent(state: state, staleDate: nil)
         if let activity = current {

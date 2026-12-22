@@ -7,8 +7,8 @@ struct RouteResultView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     let route: Route
-    /// A trip being planned now, not one from history.
-    var isPlanning = false
+    /// Seconds from setting off until this ride starts; nil for a trip from history, which shows no clock times.
+    var startsAfter: Double? = nil
     /// Off for one ride of a longer journey, whose card shows the arrival for all of it.
     var showsArrival = false
 
@@ -46,7 +46,7 @@ struct RouteResultView: View {
                 Label(Loc.transfersLabel(route.transferCount, language: lang), systemImage: "arrow.triangle.swap")
             }
             .font(.app(.subheadline)).foregroundStyle(.secondary)
-            if isPlanning && usesAirportTrain {
+            if startsAfter != nil && usesAirportTrain {
                 Label(ProCopy.text("Airport and Parand trains can be an hour or more apart. This wait is not included; check the departure time first.", "قطارهای فرودگاه امام و پرند گاهی یک ساعت یا بیشتر با هم فاصله دارند. این انتظار در زمان بالا نیست؛ پیش از رفتن ساعت حرکت را بررسی کنید.", lang), systemImage: "clock.badge.exclamationmark")
                     .font(.app(.footnote)).foregroundStyle(.orange)
             }
@@ -148,6 +148,12 @@ struct RouteResultView: View {
                 }
             }
             Spacer()
+            if emphasized, let startsAfter, let stop = route.journeyStops.first(where: { $0.stationID == stationID }) {
+                TimelineView(.everyMinute) { context in
+                    Text(Numerals.approximateClock(context.date.addingTimeInterval(startsAfter + stop.elapsedSeconds), language: lang))
+                        .font(.app(.footnote)).monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
         }
         .frame(minHeight: rowHeight)
     }

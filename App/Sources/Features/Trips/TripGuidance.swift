@@ -33,6 +33,10 @@ extension Numerals {
     static func clock(_ date: Date, language: AppLanguage) -> String {
         date.formatted(.dateTime.hour().minute().locale(locale(for: language)))
     }
+    /// A word in Persian: "≈" drifts to the wrong side of the digits in right-to-left text.
+    static func approximateClock(_ date: Date, language: AppLanguage) -> String {
+        (language == .farsi ? "حدود " : "≈ ") + clock(date, language: language)
+    }
 }
 
 /// Clock time of arrival for a rider who sets off now.
@@ -42,7 +46,7 @@ struct LeaveNowArrival: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
             VStack(alignment: .trailing, spacing: 2) {
-                Text("≈ " + Numerals.clock(context.date.addingTimeInterval(seconds), language: settings.language)).font(.app(.title3, weight: .bold))
+                Text(Numerals.approximateClock(context.date.addingTimeInterval(seconds), language: settings.language)).font(.app(.title3, weight: .bold))
                 Text(ProCopy.text("Arrival if you leave now", "رسیدن، اگر الان راه بیفتید", settings.language)).font(.app(.caption2)).foregroundStyle(.secondary)
             }
         }.accessibilityElement(children: .combine)
