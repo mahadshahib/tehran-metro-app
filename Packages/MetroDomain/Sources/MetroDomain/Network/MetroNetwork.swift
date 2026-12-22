@@ -17,12 +17,15 @@ public struct MetroNetwork: Sendable {
     /// Both names of every station, normalized once: search runs on each keystroke.
     private let searchNames: [(station: Station, names: [String], joined: [String])]
 
+    private let sharedNames: Set<String>
+
     public init(stations: [StationID: Station], lines: [LineID: Line], separateBranches: [StationID: StationID] = [:]) {
         self.stations = stations
         self.separateBranches = separateBranches
         self.lines = lines
         self.sortedLines = lines.values.sorted { $0.id < $1.id }
         self.sortedStations = stations.values.sorted { $0.nameEN < $1.nameEN }
+        self.sharedNames = Set(Dictionary(grouping: stations.values, by: \.nameFA).filter { $1.count > 1 }.keys)
         self.searchNames = sortedStations.map { station in
             let names = [station.nameEN, station.nameFA].map(PersianNormalizer.normalize)
             return (station, names, names.map { StationSearch.words($0).joined() })
@@ -44,6 +47,29 @@ public struct MetroNetwork: Sendable {
     public func orderedStations(on lineID: LineID) -> [Station] {
         guard let line = lines[lineID] else { return [] }
         return line.orderedStations.compactMap { stations[$0] }
+    }
+
+    /// A line whose last stop leads straight back to its first.
+    public func isLoop(_ line: Line) -> Bool {
+        guard line.orderedStations.count > 2, let first = line.orderedStations.first, let last = line.orderedStations.last else { return false }
+        return stations[last]?.neighbors.contains(first) == true
+    }
+
+    /// Where vehicles go next from a stop whose name another stop also has; empty when the name is unique.
+    /// Bus stops on opposite sides of a street share a name, and only the direction tells them apart.
+    public func nextStopsIfNameShared(_ station: Station) -> [Station] {
+        sharedNames.contains(station.nameFA) ? station.neighbors.compactMap { stations[$0] } : []
+    }
+
+    /// Where a line's trains end today: a terminal that has not opened gives way to the last open station before it.
+    public func openTerminals(of line: Line) -> [StationID] {
+        line.terminals.compactMap { terminal in
+            for path in [line.orderedStations] + line.branches where path.first == terminal || path.last == terminal {
+                let inward = path.first == terminal ? path : path.reversed()
+                return inward.first { stations[$0]?.isInService == true }
+            }
+            return nil
+        }
     }
 
     /// Color hex for a line, or nil if unknown.

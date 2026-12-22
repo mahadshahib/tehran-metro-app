@@ -61,6 +61,7 @@ struct StationDetailView: View {
                     .environment(\.layoutDirection, english ? .leftToRight : .rightToLeft)
                 Text(english ? station.nameFA : station.nameEN).font(.app(.title3)).foregroundStyle(.secondary)
                     .environment(\.layoutDirection, english ? .rightToLeft : .leftToRight)
+                NextStopLabel(station: station)
                 if !station.isInService {
                     Label(Loc.notInService.string(for: settings.language), systemImage: "exclamationmark.triangle.fill")
                         .font(.app(.subheadline)).foregroundStyle(.warning)
@@ -76,7 +77,16 @@ struct StationDetailView: View {
                 // A destination link: a value link stays highlighted while that line is already in the path.
                 NavigationLink { LineDetailView(lineID: lineID) } label: {
                     HStack {
-                        LineBadge(lineID: lineID)
+                        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                            LineBadge(lineID: lineID)
+                            let beside = station.neighbors.compactMap(model.station).filter { $0.lines.contains(lineID) }
+                            // A shared name already shows its next stop in the header.
+                            if !beside.isEmpty, model.network.nextStopsIfNameShared(station).isEmpty {
+                                Text(ProCopy.text("Next to ", "کنار ", settings.language)
+                                    + beside.map(settings.stationName).joined(separator: ProCopy.text(" and ", " و ", settings.language)))
+                                    .font(.app(.caption)).foregroundStyle(.secondary)
+                            }
+                        }
                         Spacer()
                         if station.isInterchange {
                             Image(systemName: "arrow.triangle.swap").foregroundStyle(.secondary).accessibilityLabel(Loc.interchange.string(for: settings.language))

@@ -51,6 +51,7 @@ struct StationRow: View {
                 Text(settings.stationName(station))
                     .font(.app(.body, weight: .medium))
                     .foregroundStyle(.primary)
+                NextStopLabel(station: station)
                 HStack(spacing: DS.Spacing.s) {
                     if station.isInterchange {
                         Label(Loc.interchange.string(for: settings.language), systemImage: "arrow.triangle.swap")
@@ -101,5 +102,20 @@ struct SectionHeaderLabel: View {
             .font(.app(.footnote, weight: .semibold))
             .textCase(nil)
             .foregroundStyle(.secondary)
+    }
+}
+
+/// "Next stop: …" under a stop that shares its name with another; nothing otherwise.
+struct NextStopLabel: View {
+    @Environment(AppModel.self) private var model
+    @Environment(AppSettings.self) private var settings
+    let station: Station
+
+    var body: some View {
+        let next = model.network.nextStopsIfNameShared(station)
+        if !next.isEmpty {
+            Text(ProCopy.text("Next stop: ", "ایستگاه بعدی: ", settings.language) + next.map(settings.stationName).joined(separator: " / "))
+                .font(.app(.caption)).foregroundStyle(.secondary)
+        }
     }
 }

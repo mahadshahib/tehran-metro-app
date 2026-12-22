@@ -96,8 +96,11 @@ import MetroData
             TransitPack(metadata: .init(id: "test-city", cityEN: "Test city", cityFA: "تست", mode: .metro, version: version, sourceURL: "https://example.org/data", license: "ODbL-1.0"),
                         stations: stations, lines: [Line(id: 1, colorHex: "#123456", orderedStations: ["A", "B"], branches: [], terminals: ["A", "B"])])
         }
+        assert(TransitLibrary.bundled(near: Coordinate(latitude: 35.05, longitude: 51), in: [networkPack("1")]).count == 1)
+        assert(TransitLibrary.bundled(near: Coordinate(latitude: 36, longitude: 59), in: [networkPack("1")]).isEmpty)
         try library.install(networkPack("1"))
         assert(library.installed.count == 1)
+        assert(try! library.ready(networkPack("2")).metadata.version == "1", "A saved network must not be replaced by a bundled one")
         try library.install(networkPack("2"))
         assert(tryVersion(library, "test-city") == "2")
         assert(library.hasBackup("test-city"))

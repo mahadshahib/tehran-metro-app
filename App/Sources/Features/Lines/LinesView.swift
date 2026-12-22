@@ -55,17 +55,14 @@ struct LinesView: View {
     /// One tap to another city; the same actions as Settings › Cities.
     private var cityMenu: some View {
         let lang = settings.language
-        func name(_ m: TransitPack.Metadata) -> String {
-            (lang == .farsi ? m.cityFA : m.cityEN) + " · " + (m.mode == .brt ? "BRT" : ProCopy.text("Metro", "مترو", lang))
-        }
         func icon(_ m: TransitPack.Metadata) -> String { model.activeNetwork?.id == m.id ? "checkmark" : m.mode == .brt ? "bus.fill" : "tram.fill" }
         return Menu {
             Button(ProCopy.text("Tehran · Metro", "تهران · مترو", lang), systemImage: model.activeNetwork == nil ? "checkmark" : "tram.fill") { try? model.useBundled() }
             ForEach(library.installed, id: \.id) { m in
-                Button(name(m), systemImage: icon(m)) { if let pack = try? library.load(m.id) { try? model.use(pack) } }
+                Button(m.displayName(lang), systemImage: icon(m)) { if let pack = try? library.load(m.id) { try? model.use(pack) } }
             }
             ForEach(TransitLibrary.bundled.filter { p in !library.installed.contains { $0.id == p.metadata.id } }, id: \.metadata.id) { pack in
-                Button(name(pack.metadata), systemImage: icon(pack.metadata)) { try? library.install(pack); try? model.use(pack) }
+                Button(pack.metadata.displayName(lang), systemImage: icon(pack.metadata)) { try? library.install(pack); try? model.use(pack) }
             }
         } label: {
             Image(systemName: "building.2")
@@ -90,7 +87,10 @@ private struct LineRow: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 Text(Loc.lineName(line.id, language: settings.language))
                     .font(.app(.headline))
-                if let a = open.first, let b = open.last {
+                if model.network.isLoop(line), let start = open.first {
+                    Text(ProCopy.text("Loop from ", "خط حلقوی از ", settings.language) + settings.stationName(start))
+                        .font(.app(.subheadline)).foregroundStyle(.secondary)
+                } else if let a = open.first, let b = open.last {
                     // Long terminal names get a line each instead of breaking mid-name.
                     ViewThatFits(in: .horizontal) {
                         Text("\(settings.stationName(a)) — \(settings.stationName(b))").lineLimit(1)
@@ -104,10 +104,17 @@ private struct LineRow: View {
                 }
             }
             Spacer()
-            Text(Loc.stopsLabel(line.allStations.filter { model.station($0)?.isInService == true }.count, language: settings.language))
+            Text(Loc.stopsLabel(line.countedStations.filter { model.station($0)?.isInService == true }.count, language: settings.language))
                 .font(.app(.caption))
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension TransitPack.Metadata {
+    /// "Mashhad · BRT"
+    func displayName(_ language: AppLanguage) -> String {
+        (language == .farsi ? cityFA : cityEN) + " · " + (mode == .brt ? "BRT" : ProCopy.text("Metro", "مترو", language))
     }
 }

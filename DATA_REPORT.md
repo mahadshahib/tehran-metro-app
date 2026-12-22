@@ -141,6 +141,8 @@ The full relation graph is **a single connected component (150/150 nodes).**
 5. **`waterCooler` is null on 145/150**, `prayerRoom` null on 19 — model these as
    optional `Bool?` (null = "unknown", render as "no data" rather than "absent").
 
+*(Superseded: station status in the file was corrected in December 2026, see §11.)*
+
 None of these block the core app. **I propose to keep `data/stations.json` byte-for-byte
 as shipped and do all repair/normalization in the loader**, so we stay in sync with
 upstream. (Alternative: commit a corrected copy — your call, §12.7.)
@@ -287,7 +289,7 @@ TehranMetro/                      (Xcode project, iOS 17+)
 ## 9. What I Did NOT Do
 
 - Wrote **no app/feature code** (per Phase 0 gate).
-- Did **not** modify `data/stations.json`.
+- Did **not** modify `data/stations.json` (it was later corrected, see §11).
 - Did **not** invent any station, line, coordinate, color, time, or fare.
 
 ## 10. Proposed Next Step (Phase 1 — only after your approval)

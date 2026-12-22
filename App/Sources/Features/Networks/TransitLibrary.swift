@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import MetroData
+import MetroDomain
 
 @MainActor @Observable final class TransitLibrary {
     private(set) var installed: [TransitPack.Metadata] = []
@@ -25,6 +26,21 @@ import MetroData
                   url.deletingPathExtension().lastPathComponent == header.metadata.id else { return nil }
             return header.metadata
         }.sorted { $0.cityEN < $1.cityEN }
+    }
+    private nonisolated static let tehranStations = (try? MetroDataLoader.loadBundledNetwork())?.serviceStations ?? []
+    static func isNearTehran(_ place: Coordinate) -> Bool { isNear(place, tehranStations) }
+    private static func isNear(_ place: Coordinate, _ stations: [Station]) -> Bool {
+        stations.contains { $0.coordinate.distance(to: place) < 20_000 }
+    }
+    /// Bundled networks with a station within 20 km of a place, for riders whose app is set to another city.
+    static func bundled(near place: Coordinate, in packs: [TransitPack] = bundled) -> [TransitPack] {
+        packs.filter { isNear(place, $0.stations) }
+    }
+    /// The saved copy of a bundled network, saving it first if needed.
+    func ready(_ pack: TransitPack) throws -> TransitPack {
+        if let saved = try? load(pack.metadata.id) { return saved }
+        try install(pack)
+        return pack
     }
     func load(_ id: String) throws -> TransitPack {
         guard installed.contains(where: { $0.id == id }) else { throw LibraryError.invalidURL }
