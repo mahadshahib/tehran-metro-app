@@ -16,14 +16,14 @@ public struct TripSession: Codable, Hashable, Sendable, Identifiable {
     public var completedStops: Int { plan.rides.prefix(rideIndex).reduce(0) { $0 + $1.totalStops } + stopIndex }
     /// The next stop on this ride; nil at a stopover or the destination.
     public var nextStop: JourneyStop? { isAtRideEnd ? nil : ride.journeyStops[stopIndex + 1] }
-    /// When the planned stopover is over; nil anywhere else.
+    /// When the planned stopover is over; nil anywhere else, or when no length was set.
     public var stopoverEnds: Date? {
-        isAtRideEnd && !isAtDestination ? progressAt?.addingTimeInterval(Double(plan.stopoverMinutes * 60)) : nil
+        plan.stopoverMinutes > 0 && isAtRideEnd && !isAtDestination ? progressAt?.addingTimeInterval(Double(plan.stopoverMinutes * 60)) : nil
     }
     /// Counted from the last confirmed stop, and never in the past.
     public func expectedArrival(now: Date = .now) -> Date {
         // Overstaying the stopover pushes the rest of the journey back.
-        if let stopoverEnds { return max(now, stopoverEnds).addingTimeInterval(plan.remainingSeconds(rideIndex: rideIndex + 1, stopIndex: 0)) }
+        if isAtRideEnd && !isAtDestination { return max(now, stopoverEnds ?? now).addingTimeInterval(plan.remainingSeconds(rideIndex: rideIndex + 1, stopIndex: 0)) }
         return max(now, (progressAt ?? now).addingTimeInterval(plan.remainingSeconds(rideIndex: rideIndex, stopIndex: stopIndex)))
     }
     public var remainingStops: Int { max(0, plan.totalStops - completedStops) }
