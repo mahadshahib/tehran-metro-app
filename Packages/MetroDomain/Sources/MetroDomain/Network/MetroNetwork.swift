@@ -42,6 +42,17 @@ public struct MetroNetwork: Sendable {
         return line.orderedStations.compactMap { stations[$0] }
     }
 
+    /// Where a line's trains end today: a terminal that has not opened gives way to the last open station before it.
+    public func openTerminals(of line: Line) -> [StationID] {
+        line.terminals.compactMap { terminal in
+            for path in [line.orderedStations] + line.branches where path.first == terminal || path.last == terminal {
+                let inward = path.first == terminal ? path : path.reversed()
+                return inward.first { stations[$0]?.isInService == true }
+            }
+            return nil
+        }
+    }
+
     /// Color hex for a line, or nil if unknown.
     public func color(of lineID: LineID) -> String? { lines[lineID]?.colorHex }
 

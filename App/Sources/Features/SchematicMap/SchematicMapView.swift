@@ -11,9 +11,10 @@ struct SchematicMapView: View {
     @Environment(AppSettings.self) private var settings
 
     @State private var zoom: CGFloat = 1
-    @State private var lastZoom: CGFloat = 1
     @State private var pan: CGSize = .zero
-    @State private var lastPan: CGSize = .zero
+    // How much of the current pinch and drag is already applied. Both run at once, so each adds only its own change.
+    @State private var pinch: (start: CGPoint, scale: CGFloat) = (.zero, 1)
+    @State private var dragged: (start: CGPoint, by: CGSize) = (.zero, .zero)
     @State private var selected: StationID?
     @State private var selectedLine: LineID?
     @State private var mapSize: CGSize = .zero
@@ -38,10 +39,12 @@ struct SchematicMapView: View {
                     Canvas { ctx, _ in
                         if let layout { draw(&ctx, layout: layout, size: size) }
                     }
-                        .background(mapBackground)
+                        // Drawn under the legend and tab bar too, but laid out in the visible part above them.
+                        .ignoresSafeArea(edges: .bottom)
+                        .background(mapBackground.ignoresSafeArea(edges: .bottom))
                         .contentShape(Rectangle())
-                        .gesture(magnification)
-                        .simultaneousGesture(drag)
+                        .gesture(magnification(size: size))
+                        .simultaneousGesture(drag(size: size))
                         .onTapGesture(count: 2) { location in zoomIn(at: location, size: size) }
                         .onTapGesture { location in
                             if let layout,
@@ -58,11 +61,9 @@ struct SchematicMapView: View {
                 .task(id: plan) {
                     mapSize = size
                     await buildLayoutIfNeeded()
-                    if plan != nil { fitRoute(in: size) }
+                    if plan != nil { fit(routeStations, in: size) }
                 }
             }
-            // The map runs under the tab bar; the credit must sit above it, so the inset comes after.
-            .ignoresSafeArea(edges: .bottom)
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 4) {
                     legend
@@ -82,7 +83,7 @@ struct SchematicMapView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         withAnimation(.spring(duration: 0.35)) {
-                            if plan != nil { fitRoute(in: mapSize) } else { resetView(); selectedLine = nil }
+                            if plan != nil { fit(routeStations, in: mapSize) } else { resetView(); selectedLine = nil }
                         }
                     } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                     .accessibilityLabel(Loc.recenter.string(for: settings.language))
@@ -143,7 +144,7 @@ struct SchematicMapView: View {
         for station in model.network.stations.values {
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
             let isHighlighted = plan != nil ? routeStations.contains(station.id) : selectedLine.map { station.lines.contains($0) } ?? true
-            ctx.opacity = isHighlighted ? 1 : 0.18
+            ctx.opacity = !isHighlighted ? 0.18 : station.isInService ? 1 : 0.4
             let interchange = station.isInterchange
             let r: CGFloat = interchange ? min(max(5 * zoom, 4.5), 9) : min(max(3 * zoom, 2.5), 6)
             let rect = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
@@ -158,13 +159,14 @@ struct SchematicMapView: View {
         ctx.opacity = 1
         // 3) Labels — interchanges + terminals always; others when zoomed in.
         let showAll = zoom >= 2.2
-        let terminals = Set(model.network.sortedLines.flatMap(\.terminals))
+        let terminals = Set(model.network.sortedLines.flatMap(model.network.openTerminals))
         func rank(_ station: Station) -> Int { station.isInterchange ? 0 : terminals.contains(station.id) || routeStations.contains(station.id) ? 1 : 2 }
         // Most important names claim space first; a label that would overlap one already drawn is skipped.
         let ordered = model.network.stations.values.sorted { (rank($0), $0.id) < (rank($1), $1.id) }
         // Dots count as taken space for ordinary names, so they never sit on their line's next stops.
         // Interchange names skip that check: in a dense centre they would find no room at all.
-        let dots: [CGRect] = model.network.stations.keys.compactMap { id in
+        let shownStations = selectedLine.flatMap { model.line($0)?.allStations } ?? Array(model.network.stations.keys)
+        let dots: [CGRect] = shownStations.compactMap { id in
             layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding).map { CGRect(x: $0.x - 3, y: $0.y - 3, width: 6, height: 6) }
         }
         var placed: [CGRect] = []
@@ -174,25 +176,37 @@ struct SchematicMapView: View {
             if let selectedLine, !station.lines.contains(selectedLine) { continue }
             guard showAll || important else { continue }
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
-            guard p.x > -40, p.x < size.width + 40, p.y > 0, p.y < size.height else { continue }
+            guard CGRect(origin: .zero, size: size).contains(p) else { continue }
             drawLabel(&ctx, text: settings.stationName(station), at: p,
-                      emphasized: station.isInterchange, placed: &placed, dots: station.isInterchange ? [] : dots, width: size.width)
+                      emphasized: station.isInterchange, terminal: terminals.contains(station.id), placed: &placed, dots: station.isInterchange ? [] : dots, width: size.width)
         }
     }
 
-    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, placed: inout [CGRect], dots: [CGRect], width: CGFloat) {
+    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, terminal: Bool, placed: inout [CGRect], dots: [CGRect], width: CGFloat) {
         let resolved = ctx.resolve(
             Text(text).font(.app(size: emphasized ? 11 : 10, weight: emphasized ? .semibold : .regular))
         )
         let textSize = resolved.measure(in: CGSize(width: 200, height: 40))
-        // Try right of the dot, left, above, then below; a label must not run off screen.
+        // Try right of the dot, left, above, below, then the corners (for a line that runs diagonally); a label must not run off screen.
         let w = textSize.width + 8, h = textSize.height + 4
-        let candidates = [
+        let centeredX = min(max(point.x - w / 2, 0), max(width - w, 0))
+        var candidates = [
             CGRect(x: point.x + 5, y: point.y - h / 2, width: w, height: h),
             CGRect(x: point.x - 5 - w, y: point.y - h / 2, width: w, height: h),
-            CGRect(x: point.x - w / 2, y: point.y - 7 - h, width: w, height: h),
-            CGRect(x: point.x - w / 2, y: point.y + 7, width: w, height: h),
+            CGRect(x: centeredX, y: point.y - 7 - h, width: w, height: h),
+            CGRect(x: centeredX, y: point.y + 7, width: w, height: h),
+            CGRect(x: point.x + 3, y: point.y - 4 - h, width: w, height: h),
+            CGRect(x: point.x - 3 - w, y: point.y + 4, width: w, height: h),
+            CGRect(x: point.x - 3 - w, y: point.y - 4 - h, width: w, height: h),
+            CGRect(x: point.x + 3, y: point.y + 4, width: w, height: h),
         ]
+        // The end of a line is always worth naming, even a little further from its dot.
+        if terminal {
+            for gap in [18.0, 30, 42] {
+                candidates.append(CGRect(x: centeredX, y: point.y - gap - h, width: w, height: h))
+                candidates.append(CGRect(x: centeredX, y: point.y + gap, width: w, height: h))
+            }
+        }
         guard let pill = candidates.first(where: { c in c.minX >= 0 && c.maxX <= width && !(placed + dots).contains { $0.intersects(c) } }) else { return }
         placed.append(pill)
         ctx.fill(Path(roundedRect: pill, cornerRadius: 4),
@@ -207,7 +221,11 @@ struct SchematicMapView: View {
             HStack(spacing: DS.Spacing.s) {
                 ForEach(model.network.sortedLines) { line in
                     Button {
-                        if plan == nil { withAnimation { selectedLine = selectedLine == line.id ? nil : line.id } }
+                        guard plan == nil else { return }
+                        withAnimation {
+                            selectedLine = selectedLine == line.id ? nil : line.id
+                            fit(selectedLine == nil ? [] : Set(line.allStations), in: mapSize)
+                        }
                     } label: {
                     HStack(spacing: DS.Spacing.xs) {
                         Circle().fill(Color(hex: line.colorHex)).frame(width: 10, height: 10)
@@ -229,52 +247,66 @@ struct SchematicMapView: View {
 
     // MARK: - Gestures
 
-    private var magnification: some Gesture {
-        MagnificationGesture()
-            .onChanged { value in zoom = min(max(lastZoom * value, 0.8), 14) }
-            .onEnded { _ in lastZoom = zoom }
+    private func magnification(size: CGSize) -> some Gesture {
+        MagnifyGesture()
+            .onChanged { value in
+                if pinch.start != value.startLocation { pinch = (value.startLocation, 1) }
+                setZoom(zoom * value.magnification / pinch.scale, around: value.startLocation, size: size)
+                pinch.scale = value.magnification
+            }
+            .onEnded { _ in pinch.scale = 1 }
     }
 
-    private var drag: some Gesture {
+    private func drag(size: CGSize) -> some Gesture {
         DragGesture()
             .onChanged { value in
-                pan = CGSize(width: lastPan.width + value.translation.width,
-                             height: lastPan.height + value.translation.height)
+                if dragged.start != value.startLocation { dragged = (value.startLocation, .zero) }
+                setPan(CGSize(width: pan.width + value.translation.width - dragged.by.width,
+                              height: pan.height + value.translation.height - dragged.by.height), size: size)
+                dragged.by = value.translation
             }
-            .onEnded { _ in lastPan = pan }
+            .onEnded { _ in dragged.by = .zero }
+    }
+
+    /// Zooms while keeping the map point under `anchor` where it is on screen.
+    private func setZoom(_ newZoom: CGFloat, around anchor: CGPoint, size: CGSize) {
+        let clamped = min(max(newZoom, 0.8), 14), ratio = clamped / zoom
+        zoom = clamped
+        setPan(CGSize(width: (anchor.x - size.width / 2) * (1 - ratio) + pan.width * ratio,
+                      height: (anchor.y - size.height / 2) * (1 - ratio) + pan.height * ratio), size: size)
+    }
+
+    /// Always leaves a station on screen, so the map can't be dragged out of sight.
+    private func setPan(_ newPan: CGSize, size: CGSize) {
+        pan = newPan
+        guard let layout else { return }
+        let visible = CGRect(origin: .zero, size: size).insetBy(dx: min(40, size.width / 4), dy: min(40, size.height / 4))
+        let points = model.network.stations.keys.compactMap { layout.screenPoint($0, in: size, zoom: zoom, pan: newPan, padding: padding) }
+        func distance(_ p: CGPoint) -> CGFloat { hypot(p.x - visible.midX, p.y - visible.midY) }
+        guard !points.contains(where: visible.contains), let nearest = points.min(by: { distance($0) < distance($1) }) else { return }
+        pan.width += min(max(nearest.x, visible.minX), visible.maxX) - nearest.x
+        pan.height += min(max(nearest.y, visible.minY), visible.maxY) - nearest.y
     }
 
     private func zoomIn(at location: CGPoint, size: CGSize) {
         withAnimation(.spring(duration: 0.3)) {
-            if zoom > 1.5 {
-                resetView()
-            } else {
-                // Zoom toward the tapped point, keeping it fixed on screen.
-                let z0 = zoom, z1: CGFloat = 4
-                let ratio = z1 / z0
-                let cx = size.width / 2, cy = size.height / 2
-                pan = CGSize(width: (location.x - cx) * (1 - ratio) + pan.width * ratio,
-                             height: (location.y - cy) * (1 - ratio) + pan.height * ratio)
-                zoom = z1; lastZoom = z1
-                lastPan = pan
-            }
+            if zoom > 1.5 { resetView() } else { setZoom(4, around: location, size: size) }
         }
     }
 
-    private func fitRoute(in size: CGSize) {
-        guard let layout, !routeStations.isEmpty, size.width > 0, size.height > 0 else { resetView(); return }
-        let points = routeStations.compactMap { layout.screenPoint($0, in: size, zoom: 1, pan: .zero, padding: padding) }
+    private func fit(_ stations: Set<StationID>, in size: CGSize) {
+        guard let layout, !stations.isEmpty, size.width > 0, size.height > 0 else { resetView(); return }
+        let points = stations.compactMap { layout.screenPoint($0, in: size, zoom: 1, pan: .zero, padding: padding) }
         guard let minX = points.map(\.x).min(), let maxX = points.map(\.x).max(),
               let minY = points.map(\.y).min(), let maxY = points.map(\.y).max() else { return }
         let fit = min(8, max(1, min((size.width - 80) / max(40, maxX - minX), (size.height - 120) / max(40, maxY - minY))))
-        zoom = fit; lastZoom = fit
+        zoom = fit
         pan = CGSize(width: (size.width / 2 - (minX + maxX) / 2) * fit,
                      height: (size.height / 2 - (minY + maxY) / 2) * fit)
-        lastPan = pan
     }
 
     private func resetView() {
-        zoom = 1; lastZoom = 1; pan = .zero; lastPan = .zero
+        zoom = 1; pan = .zero
     }
 
     private struct Wrapped: Identifiable { let id: StationID }

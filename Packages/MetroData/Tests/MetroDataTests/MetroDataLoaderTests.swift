@@ -95,4 +95,9 @@ final class MetroDataLoaderTests: XCTestCase {
             XCTAssertFalse(line.orderedStations.isEmpty, "Line \(line.id) has no ordered stations")
         }
     }
+
+    func testOpenTerminalsSkipUnopenedStations() {
+        XCTAssertEqual(Set(net.openTerminals(of: net.line(6)!)), ["Shohada-ye Dowlat Abad", "Kouhsar"])
+        XCTAssertEqual(Set(net.openTerminals(of: net.line(1)!)), ["Tajrish", "Kahrizak", "Shahr-e Parand"])
+    }
 }

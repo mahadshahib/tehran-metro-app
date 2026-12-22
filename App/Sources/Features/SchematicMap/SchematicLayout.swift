@@ -140,22 +140,23 @@ struct SchematicLayout: Sendable {
         }
     }
 
-    // MARK: - Screen mapping (uniform fit + zoom/pan)
+    // MARK: - Screen mapping (fit + zoom/pan)
 
-    private func baseScale(in size: CGSize, padding: CGFloat) -> CGFloat {
-        let w = max(size.width - padding * 2, 1)
-        let h = max(size.height - padding * 2, 1)
-        return min(w / bounds.width, h / bounds.height)
+    /// Fills the screen: a diagram's distances mean nothing, so the roomier axis may stretch, up to half as much again.
+    private func baseScale(in size: CGSize, padding: CGFloat) -> CGSize {
+        let x = max(size.width - padding * 2, 1) / bounds.width
+        let y = max(size.height - padding * 2, 1) / bounds.height
+        return CGSize(width: min(x, y * 1.5), height: min(y, x * 1.5))
     }
 
     func screenPoint(_ id: StationID, in size: CGSize, zoom: CGFloat, pan: CGSize, padding: CGFloat) -> CGPoint? {
         guard let p = positions[id] else { return nil }
         let scale = baseScale(in: size, padding: padding)
-        let drawW = bounds.width * scale, drawH = bounds.height * scale
+        let drawW = bounds.width * scale.width, drawH = bounds.height * scale.height
         let originX = (size.width - drawW) / 2
         let originY = (size.height - drawH) / 2
-        let base = CGPoint(x: originX + (p.x - bounds.minX) * scale,
-                           y: originY + (p.y - bounds.minY) * scale)
+        let base = CGPoint(x: originX + (p.x - bounds.minX) * scale.width,
+                           y: originY + (p.y - bounds.minY) * scale.height)
         let cx = size.width / 2, cy = size.height / 2
         return CGPoint(x: cx + (base.x - cx) * zoom + pan.width,
                        y: cy + (base.y - cy) * zoom + pan.height)
