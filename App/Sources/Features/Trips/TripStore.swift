@@ -33,6 +33,7 @@ final class TripStore {
     }
     func requestStart(_ plan: JourneyPlan, from owner: String = "app") {
         guard TripSession(plan: plan) != nil else { return }
+        if let active, active.isAtDestination { record(active); self.active = nil }   // arrived, but never tapped Finish
         if let active {
             if active.plan == plan { presenter = owner }
             else { replacement = plan; replacementPresenter = owner }
@@ -50,9 +51,12 @@ final class TripStore {
     func goBack() { active?.goBack(); persist() }
     func finish() {
         guard let active, active.isAtDestination else { return }
-        if !history.contains(where: { $0.id == active.id }) { history.insert(CompletedTrip(session: active), at: 0) }
-        history = Array(history.prefix(100)); self.active = nil; presenter = nil; persist()
+        record(active); self.active = nil; presenter = nil; persist()
         speaker.stopSpeaking(at: .immediate)
+    }
+    private func record(_ session: TripSession) {
+        if !history.contains(where: { $0.id == session.id }) { history.insert(CompletedTrip(session: session), at: 0) }
+        history = Array(history.prefix(100))
     }
     func discard() { active = nil; presenter = nil; persist(); speaker.stopSpeaking(at: .immediate) }
     func deleteHistory(_ ids: Set<UUID>) { history.removeAll { ids.contains($0.id) }; persist() }

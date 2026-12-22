@@ -7,11 +7,19 @@ public struct TripSession: Codable, Hashable, Sendable, Identifiable {
     public let startedAt: Date
     public private(set) var rideIndex: Int
     public private(set) var stopIndex: Int
+    /// When the rider last confirmed a stop. Optional: trips saved by earlier versions lack it.
+    public private(set) var progressAt: Date?
     public var ride: Route { plan.rides[rideIndex] }
     public var stop: JourneyStop { ride.journeyStops[stopIndex] }
     public var isAtRideEnd: Bool { stopIndex == ride.journeyStops.count - 1 }
     public var isAtDestination: Bool { isAtRideEnd && rideIndex == plan.rides.count - 1 }
     public var completedStops: Int { plan.rides.prefix(rideIndex).reduce(0) { $0 + $1.totalStops } + stopIndex }
+    /// The next stop on this ride; nil at a stopover or the destination.
+    public var nextStop: JourneyStop? { isAtRideEnd ? nil : ride.journeyStops[stopIndex + 1] }
+    /// Counted from the last confirmed stop, and never in the past.
+    public func expectedArrival(now: Date = .now) -> Date {
+        max(now, (progressAt ?? now).addingTimeInterval(plan.remainingSeconds(rideIndex: rideIndex, stopIndex: stopIndex)))
+    }
     public var remainingStops: Int { max(0, plan.totalStops - completedStops) }
 
     public init?(plan: JourneyPlan, startedAt: Date = .now) {
@@ -19,18 +27,21 @@ public struct TripSession: Codable, Hashable, Sendable, Identifiable {
               plan.rides.allSatisfy({ !$0.journeyStops.isEmpty && $0.totalStops > 0 }),
               zip(plan.rides, plan.rides.dropFirst()).allSatisfy({ $0.destination == $1.origin }) else { return nil }
         self.id = UUID(); self.plan = plan; self.startedAt = startedAt
-        self.rideIndex = 0; self.stopIndex = 0
+        self.rideIndex = 0; self.stopIndex = 0; self.progressAt = startedAt
     }
-    public mutating func advance() {
+    public mutating func advance(at date: Date = .now) {
+        guard !isAtDestination else { return }
+        progressAt = date
         if !isAtRideEnd { stopIndex += 1 }
-        else if !isAtDestination { rideIndex += 1; stopIndex = 0 }
+        else { rideIndex += 1; stopIndex = 0 }
     }
-    public mutating func goBack() {
+    public mutating func goBack(at date: Date = .now) {
+        progressAt = date
         if stopIndex > 0 { stopIndex -= 1 }
         else if rideIndex > 0 { rideIndex -= 1; stopIndex = ride.journeyStops.count - 1 }
     }
 
-    private enum CodingKeys: CodingKey { case id, plan, startedAt, rideIndex, stopIndex }
+    private enum CodingKeys: CodingKey { case id, plan, startedAt, rideIndex, stopIndex, progressAt }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let plan = try c.decode(JourneyPlan.self, forKey: .plan)
@@ -42,6 +53,7 @@ public struct TripSession: Codable, Hashable, Sendable, Identifiable {
         }
         self.id = try c.decode(UUID.self, forKey: .id)
         self.startedAt = try c.decode(Date.self, forKey: .startedAt)
+        self.progressAt = try c.decodeIfPresent(Date.self, forKey: .progressAt)
         self.plan = plan; self.rideIndex = rideIndex; self.stopIndex = stopIndex
     }
 }
@@ -52,7 +64,9 @@ public struct CompletedTrip: Codable, Hashable, Sendable, Identifiable {
     public let startedAt: Date
     public let completedAt: Date
     public var elapsedMinutes: Int { max(0, Int(completedAt.timeIntervalSince(startedAt) / 60)) }
-    public init(session: TripSession, completedAt: Date = .now) {
-        id = session.id; plan = session.plan; startedAt = session.startedAt; self.completedAt = completedAt
+    /// Completed when the rider reached the destination, however much later the trip is filed.
+    public init(session: TripSession, completedAt: Date? = nil) {
+        id = session.id; plan = session.plan; startedAt = session.startedAt
+        self.completedAt = completedAt ?? (session.isAtDestination ? session.progressAt : nil) ?? .now
     }
 }

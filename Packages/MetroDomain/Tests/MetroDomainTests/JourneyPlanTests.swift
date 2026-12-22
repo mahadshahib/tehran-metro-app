@@ -44,6 +44,26 @@ final class JourneyPlanTests: XCTestCase {
         XCTAssertTrue(session.isAtDestination); XCTAssertEqual(session.remainingStops, 0)
         session.advance(); XCTAssertTrue(session.isAtDestination)
     }
+    func testArrivalIsCountedFromTheLastConfirmedStop() throws {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let plan = try engine.plan(from: "A", to: "C", mode: .fewestTransfers)   // two stops, 2 minutes each
+        var session = try XCTUnwrap(TripSession(plan: plan, startedAt: start))
+        XCTAssertEqual(session.expectedArrival(now: start), start + 240)
+        session.advance(at: start + 180)
+        XCTAssertEqual(session.nextStop?.stationID, "C")
+        XCTAssertEqual(session.expectedArrival(now: start + 200), start + 300)
+        XCTAssertEqual(session.expectedArrival(now: start + 900), start + 900, "Never in the past")
+        session.advance(at: start + 300)
+        session.advance(at: start + 90_000)
+        XCTAssertNil(session.nextStop)
+        XCTAssertEqual(CompletedTrip(session: session).completedAt, start + 300, "Filed late, but it ended on arrival")
+    }
+    func testTripSavedByAnEarlierVersionStillOpens() throws {
+        let session = try XCTUnwrap(TripSession(plan: try engine.plan(from: "A", to: "E", mode: .fewestStops)))
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(session)) as? [String: Any])
+        XCTAssertNotNil(json.removeValue(forKey: "progressAt"))
+        XCTAssertNil(try JSONDecoder().decode(TripSession.self, from: JSONSerialization.data(withJSONObject: json)).progressAt)
+    }
     func testSessionRoundTripAndCorruptProgressRejected() throws {
         let plan = try engine.plan(from: "A", to: "E", mode: .fewestStops)
         var session = try XCTUnwrap(TripSession(plan: plan))
