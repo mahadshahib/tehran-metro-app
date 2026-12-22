@@ -54,13 +54,34 @@ struct JourneyMapView: View {
                 }
             }
             ForEach(stations) { station in
-                Marker(label(station.id), systemImage: station.id == plan.origin ? "play.fill" : station.id == plan.destination ? "flag.fill" : "tram.fill",
-                       coordinate: CLLocationCoordinate2D(latitude: station.coordinate.latitude, longitude: station.coordinate.longitude))
-                    .tint(station.id == plan.destination ? .red : station.id == plan.origin ? .green : .accentColor)
-                    .tag(station.id)
+                // Not `Marker`: those pins stay invisible until map tiles have loaded, so offline the route had no stations.
+                Annotation(label(station.id), coordinate: CLLocationCoordinate2D(latitude: station.coordinate.latitude, longitude: station.coordinate.longitude)) {
+                    pin(station.id)
+                }.annotationTitles(.hidden).tag(station.id)
             }
         }.mapControls { MapCompass(); MapScaleView() }
+            .safeAreaPadding(.horizontal, 56).safeAreaPadding(.vertical, 24)   // room for the names of stations at the edge
             .environment(\.layoutDirection, .leftToRight)
+    }
+    /// Where the rider boards, changes or gets off: larger, and named without help from the map tiles.
+    private var keyStops: Set<StationID> { Set(plan.rides.flatMap(\.legs).flatMap { [$0.from, $0.to] }) }
+    private func pin(_ id: StationID) -> some View {
+        let key = keyStops.contains(id)
+        let color: Color = id == plan.destination ? .red : id == plan.origin ? .green : key ? .orange : .secondary
+        return Circle().fill(Color(.systemBackground))
+            .overlay(Circle().stroke(color, lineWidth: key ? 5 : 3))
+            .frame(width: key ? 20 : 12, height: key ? 20 : 12)
+            .padding(8).contentShape(Circle())
+            .overlay(alignment: .top) {
+                if key {
+                    Text(label(id)).font(.app(.caption, weight: .semibold)).fixedSize()
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Color(.systemBackground).opacity(0.9), in: Capsule())
+                        .environment(\.layoutDirection, lang.layoutDirection)
+                        .offset(y: 34)
+                }
+            }
+            .accessibilityLabel(label(id))
     }
     private func name(_ id: String) -> String { model.station(id).map { settings.stationName($0) } ?? id }
     private func label(_ id: String) -> String {

@@ -10,6 +10,7 @@ struct JourneyPlannerView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(LocationManager.self) private var location
     @Environment(SubscriptionStore.self) private var subscription
+    @Environment(TripStore.self) private var trips
     @Environment(\.modelContext) private var context
 
     @Query(sort: \SavedRoute.savedAt, order: .reverse) private var savedRoutes: [SavedRoute]
@@ -63,16 +64,14 @@ struct JourneyPlannerView: View {
                 }
             }
             .onChange(of: model.timing) { _, _ in viewModel?.updateEngine(model.engine) }
-            .onChange(of: lang) { _, language in
-                viewModel?.language = language
-                viewModel?.plan()
-            }
             .onChange(of: location.isDenied) { _, denied in
                 if denied { pendingNearest = false }
             }
             .onChange(of: location.fixedAt) { _, _ in fulfillNearestIfPending() }
             .onChange(of: location.failedAt) { _, _ in
-                if pendingNearest { pendingNearest = false; picking = .origin }   // no signal: let the rider choose
+                guard pendingNearest else { return }
+                pendingNearest = false
+                if viewModel?.originID == nil { picking = .origin }   // no signal: let the rider choose
             }
         }
     }
@@ -86,7 +85,7 @@ struct JourneyPlannerView: View {
         // A stale or foreign link may name stations this network lacks; leave those fields empty instead of erroring.
         func known(_ id: StationID?) -> StationID? { id.flatMap { model.station($0) == nil ? nil : $0 } }
         viewModel = JourneyViewModel(
-            engine: model.engine, language: lang,
+            engine: model.engine,
             origin: known(presetOrigin), destination: known(presetDestination)
         )
         viewModel?.viaID = subscription.isPro ? known(presetVia) : nil
@@ -122,8 +121,13 @@ struct JourneyPlannerView: View {
                     }
                 }
 
-                if let error = vm.errorMessage {
-                    infoCard(error, systemImage: "exclamationmark.triangle.fill", tint: .warning)
+                if let error = vm.error {
+                    infoCard(message(for: error, vm), systemImage: "exclamationmark.triangle.fill", tint: .warning)
+                    if vm.avoidedLinesBlockRoute {
+                        Button { vm.excludedLines = []; vm.plan() } label: {
+                            Text(ProCopy.text("Allow all lines", "استفاده از همه خطوط", lang)).font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 8)
+                        }.buttonStyle(.borderedProminent).accessibilityIdentifier("journey.allowAllLines")
+                    }
                 } else if let plan = vm.itinerary {
                     if plan.rides.count > 1 {
                         VStack(alignment: .leading, spacing: 8) {
@@ -131,6 +135,7 @@ struct JourneyPlannerView: View {
                                 .font(.app(.headline))
                             Text("≈ " + Numerals.minutes(plan.totalMinutes, language: lang) + " · " + Loc.stopsLabel(plan.totalStops, language: lang))
                                 .font(.app(.subheadline)).foregroundStyle(.secondary)
+                            LeaveNowArrival(seconds: plan.totalSeconds)
                             Text(ProCopy.text("Includes your stopover. Each ride is optimized separately.", "شامل زمان توقف شماست. هر بخش جداگانه مسیریابی می‌شود.", lang)).font(.app(.caption)).foregroundStyle(.secondary)
                         }.metroCard()
                     }
@@ -139,21 +144,23 @@ struct JourneyPlannerView: View {
                         if plan.rides.count > 1 {
                             Text(ProCopy.text("Ride ", "بخش ", lang) + Numerals.string(index + 1, language: lang)).font(.app(.headline)).frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        RouteResultView(route: route)
+                        RouteResultView(route: route, startsAfter: plan.totalSeconds - plan.remainingSeconds(rideIndex: index, stopIndex: 0), showsArrival: plan.rides.count == 1)
                     }
                     Button { mapPlan = plan } label: {
                         Label(ProCopy.text("See the whole journey on the map", "نمایش کامل سفر روی نقشه", lang), systemImage: "map.fill")
                             .font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 10)
                     }.buttonStyle(.bordered).accessibilityIdentifier("journey.showMap")
-                    if let url = JourneyLink(networkID: model.activeNetworkID, origin: plan.origin, destination: plan.destination, via: plan.via,
-                                             stopoverMinutes: plan.stopoverMinutes, mode: plan.mode).url {
-                        ShareLink(item: url) { Label(ProCopy.text("Share an openable journey link", "اشتراک لینک قابل بازکردن سفر", lang), systemImage: "link") }
-                            .font(.app(.subheadline))
-                    }
                     HStack {
-                        ShareLink(item: RouteFormatter.shareText(plan, model: model, settings: settings)) {
-                            Label(ProCopy.text("Share journey", "اشتراک‌گذاری سفر", lang), systemImage: "square.and.arrow.up")
-                        }
+                        Menu {
+                            ShareLink(item: RouteFormatter.shareText(plan, model: model, settings: settings)) {
+                                Label(ProCopy.text("Directions as text", "متن مسیر", lang), systemImage: "text.alignleft")
+                            }
+                            if let url = JourneyLink(networkID: model.activeNetworkID, origin: plan.origin, destination: plan.destination, via: plan.via,
+                                                     stopoverMinutes: plan.stopoverMinutes, mode: plan.mode).url {
+                                ShareLink(item: url) { Label(ProCopy.text("Link that opens in Metro", "لینک برای بازکردن در مترو", lang), systemImage: "link") }
+                            }
+                        } label: { Label(ProCopy.text("Share journey", "اشتراک‌گذاری سفر", lang), systemImage: "square.and.arrow.up") }
+                            .accessibilityIdentifier("journey.share")
                         Spacer()
                         Button {
                             Haptics.tap()
@@ -336,8 +343,9 @@ struct JourneyPlannerView: View {
             return SavedRoutePair(id: r.id, origin: o, dest: d, viaID: r.viaID, pause: r.stopoverMinutes, name: r.customName)
         }
         let favoriteStations = favorites.compactMap { model.station($0.stationID) }
+        let recentPairs = recentTrips(excluding: savedPairs)
 
-        if savedPairs.isEmpty && favoriteStations.isEmpty {
+        if savedPairs.isEmpty && favoriteStations.isEmpty && recentPairs.isEmpty {
             EmptyStateView(systemImage: "tram.fill", message: Loc.planJourney.string(for: lang), description: Loc.quickPlanHint.string(for: lang))
             .padding(.top, DS.Spacing.xl)
         } else {
@@ -350,19 +358,40 @@ struct JourneyPlannerView: View {
                         }
                     }
                 }
+                if !recentPairs.isEmpty {
+                    sectionHeader(LocalizedText(en: "Recent journeys", fa: "سفرهای اخیر"))
+                    VStack(spacing: DS.Spacing.s) {
+                        ForEach(recentPairs) { pair in
+                            savedRouteRow(vm, origin: pair.origin, dest: pair.dest, via: pair.viaID, pause: pair.pause, customName: nil, icon: "clock.arrow.circlepath")
+                        }
+                    }
+                }
                 if !favoriteStations.isEmpty {
                     sectionHeader(Loc.favorites)
                     FlowChips(stations: favoriteStations) { station in
                         Haptics.selection()
                         vm.destinationID = station.id
-                        vm.plan()
+                        if vm.originID == nil { useNearestOrigin(vm) } else { vm.plan() }
                     }
                 }
             }
         }
     }
 
-    private func savedRouteRow(_ vm: JourneyViewModel, origin: Station, dest: Station, via: String?, pause: Int, customName: String?) -> some View {
+    /// The last three different trips the rider completed that are not already saved.
+    private func recentTrips(excluding saved: [SavedRoutePair]) -> [SavedRoutePair] {
+        var seen = Set(saved.map { [$0.origin.id, $0.viaID ?? "", $0.dest.id] })
+        var result: [SavedRoutePair] = []
+        for trip in trips.history where result.count < 3 {
+            let plan = trip.plan
+            guard model.canDisplay(plan), let origin = model.station(plan.origin), let dest = model.station(plan.destination),
+                  seen.insert([plan.origin, plan.via ?? "", plan.destination]).inserted else { continue }
+            result.append(SavedRoutePair(id: trip.id.uuidString, origin: origin, dest: dest, viaID: plan.via, pause: plan.stopoverMinutes, name: nil))
+        }
+        return result
+    }
+
+    private func savedRouteRow(_ vm: JourneyViewModel, origin: Station, dest: Station, via: String?, pause: Int, customName: String?, icon: String = "bookmark.fill") -> some View {
         Button {
             Haptics.selection()
             guard via == nil || subscription.isPro else { showPro = true; return }
@@ -373,11 +402,11 @@ struct JourneyPlannerView: View {
             vm.plan()
         } label: {
             HStack(spacing: DS.Spacing.m) {
-                Image(systemName: "bookmark.fill").foregroundStyle(.tint)
+                Image(systemName: icon).foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(customName ?? "\(settings.stationName(origin))\(lang.arrow)\(settings.stationName(dest))")
                         .font(.app(.body, weight: .medium)).foregroundStyle(.primary).lineLimit(1)
-                    Text(Loc.findRoute.string(for: lang))
+                    Text(via.flatMap { model.station($0) }.map { ProCopy.text("Via ", "توقف در ", lang) + settings.stationName($0) } ?? Loc.findRoute.string(for: lang))
                         .font(.app(.caption)).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -395,6 +424,18 @@ struct JourneyPlannerView: View {
         Text(text.string(for: lang))
             .font(.app(.headline))
             .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func message(for error: RoutingEngine.RoutingError, _ vm: JourneyViewModel) -> String {
+        switch error {
+        case .sameStation: return Loc.sameStationMsg.string(for: lang)
+        case .stationOutOfService(let id):
+            let name = model.station(id).map { settings.stationName($0) } ?? id
+            return ProCopy.text("\(name) is closed. Choose a nearby station instead.", "ایستگاه \(name) بسته است. ایستگاه نزدیک دیگری انتخاب کنید.", lang)
+        case .noRouteFound where vm.avoidedLinesBlockRoute:
+            return ProCopy.text("This trip needs a line you chose to avoid.", "این سفر به خطی نیاز دارد که کنار گذاشته‌اید.", lang)
+        case .noRouteFound, .unknownStation: return Loc.noRoute.string(for: lang)
+        }
     }
 
     private func infoCard(_ message: String, systemImage: String, tint: Color) -> some View {
@@ -422,7 +463,7 @@ struct JourneyPlannerView: View {
     }
 
     private func fulfillNearestIfPending() {
-        guard pendingNearest, location.isFresh, let vm = viewModel,
+        guard pendingNearest, location.isFresh, let vm = viewModel, vm.originID == nil,
               let coordinate = location.lastCoordinate,
               let nearest = model.network.nearestStations(to: coordinate, limit: 1).first else { return }
         pendingNearest = false

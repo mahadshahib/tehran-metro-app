@@ -20,7 +20,7 @@ public struct TravelEstimate: Sendable, Hashable {
         self.isApproximate = true
     }
 
-    public var totalMinutes: Int { Int((totalSeconds / 60).rounded()) }
+    public var totalMinutes: Int { Int((totalSeconds / 60).rounded(.up)) }
 }
 
 public extension Route {
