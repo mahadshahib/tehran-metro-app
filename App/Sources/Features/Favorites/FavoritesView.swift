@@ -24,7 +24,7 @@ struct FavoritesView: View {
                 }
                 ForEach(favorites) { fav in
                     if let station = model.station(fav.stationID) {
-                        NavigationLink(value: NavTarget.station(station.id)) {
+                        NavigationLink { StationDetailView(stationID: station.id) } label: {
                             StationRow(station: station)
                         }
                     }
@@ -80,6 +80,5 @@ struct FavoritesView: View {
             Button(ProCopy.text("OK", "باشه", lang), role: .cancel) {}
         }
         .navigationTitle(Loc.favorites.string(for: lang))
-        .navigationDestination(for: NavTarget.self) { $0.destination }
     }
 }

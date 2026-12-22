@@ -40,7 +40,7 @@ struct StationExplorerView: View {
                     Button(t("Clear search and filters", "پاک‌کردن جست‌وجو و فیلترها")) { query = ""; filter = StationFilter() }
                 }
                 ForEach(results) { station in
-                    NavigationLink(value: NavTarget.station(station.id)) {
+                    NavigationLink { StationDetailView(stationID: station.id) } label: {
                         VStack(alignment: .leading, spacing: 6) {
                             StationRow(station: station)
                             if sortNearby, let coordinate = location.lastCoordinate {
@@ -61,7 +61,6 @@ struct StationExplorerView: View {
             }
         }.navigationTitle(t("Station explorer", "جست‌وجوی ایستگاه‌ها"))
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Loc.searchStations.string(for: lang))
-            .navigationDestination(for: NavTarget.self) { $0.destination }
             .toolbar { Button { showFilters = true } label: {
                 Label(t("Filters", "فیلترها") + (filter.activeCount > 0 ? " (" + Numerals.string(filter.activeCount, language: lang) + ")" : ""), systemImage: "line.3.horizontal.decrease.circle")
             } }
