@@ -130,7 +130,9 @@ struct RouteResultView: View {
                 case .arrive:
                     Text(Loc.arrive.string(for: lang)).font(.app(.caption2)).foregroundStyle(.green)
                 case .normal:
-                    EmptyView()
+                    if model.station(stationID)?.isInService == false {
+                        Text(ProCopy.text("Closed; the train does not stop", "بسته است؛ قطار توقف نمی‌کند", lang)).font(.app(.caption2)).foregroundStyle(.orange)
+                    }
                 }
             }
             Spacer()

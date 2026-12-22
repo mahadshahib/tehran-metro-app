@@ -58,6 +58,18 @@ final class RoutingEngineTests: XCTestCase {
         XCTAssertEqual(route.totalStops, 4)
     }
 
+    func testTrainPassesClosedStationWithoutStopping() throws {
+        let engine = RoutingEngine(network: SyntheticNetwork.make(disable: ["C"]))
+        let route = try engine.route(from: "B", to: "D", mode: .fewestTransfers)
+        XCTAssertEqual(route.legs.map(\.stations), [["B", "C", "D"]])
+    }
+
+    func testDirectionNamesLastOpenStationWhenTerminalIsClosed() throws {
+        let engine = RoutingEngine(network: SyntheticNetwork.make(disable: ["E"]))
+        XCTAssertEqual(try engine.route(from: "A", to: "B", mode: .fewestStops).legs.first?.towardTerminal, "D")
+        XCTAssertEqual(try engine.route(from: "B", to: "D", mode: .fewestStops).legs.first?.towardTerminal, "D")
+    }
+
     func testRoutingToDisabledStationThrows() {
         let engine = RoutingEngine(network: SyntheticNetwork.make(disable: ["E"]))
         XCTAssertThrowsError(try engine.route(from: "A", to: "E", mode: .fewestStops)) { error in
