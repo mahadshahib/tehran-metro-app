@@ -14,7 +14,7 @@ struct TripHistoryView: View {
     private func name(_ id: String) -> String { model.station(id).map { settings.stationName($0) } ?? id }
     private var visibleHistory: [CompletedTrip] { trips.history.filter { model.canDisplay($0.plan) } }
     private var monthTrips: [CompletedTrip] {
-        visibleHistory.filter { Calendar.current.isDate($0.completedAt, equalTo: .now, toGranularity: .month) }
+        visibleHistory.filter { lang.calendar.isDate($0.completedAt, equalTo: .now, toGranularity: .month) }
     }
     var body: some View {
         List {

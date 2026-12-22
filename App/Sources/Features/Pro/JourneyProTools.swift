@@ -74,7 +74,7 @@ struct JourneyProTools: View {
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
             if let message = reminders.message { Text(message).font(.app(.caption)).foregroundStyle(.secondary) }
-        }.task { await reminders.refresh() }
+        }.task(id: link) { reminders.message = nil; await reminders.refresh() }
     }
 
     private var comparison: some View {

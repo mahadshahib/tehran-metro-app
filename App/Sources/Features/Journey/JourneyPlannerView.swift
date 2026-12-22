@@ -64,10 +64,6 @@ struct JourneyPlannerView: View {
                 }
             }
             .onChange(of: model.timing) { _, _ in viewModel?.updateEngine(model.engine) }
-            .onChange(of: lang) { _, language in
-                viewModel?.language = language
-                viewModel?.plan()
-            }
             .onChange(of: location.isDenied) { _, denied in
                 if denied { pendingNearest = false }
             }
@@ -84,7 +80,7 @@ struct JourneyPlannerView: View {
         // A stale or foreign link may name stations this network lacks; leave those fields empty instead of erroring.
         func known(_ id: StationID?) -> StationID? { id.flatMap { model.station($0) == nil ? nil : $0 } }
         viewModel = JourneyViewModel(
-            engine: model.engine, language: lang,
+            engine: model.engine,
             origin: known(presetOrigin), destination: known(presetDestination)
         )
         viewModel?.viaID = subscription.isPro ? known(presetVia) : nil
@@ -120,8 +116,13 @@ struct JourneyPlannerView: View {
                     }
                 }
 
-                if let error = vm.errorMessage {
-                    infoCard(error, systemImage: "exclamationmark.triangle.fill", tint: .orange)
+                if let error = vm.error {
+                    infoCard(message(for: error, vm), systemImage: "exclamationmark.triangle.fill", tint: .orange)
+                    if vm.avoidedLinesBlockRoute {
+                        Button { vm.excludedLines = []; vm.plan() } label: {
+                            Text(ProCopy.text("Allow all lines", "استفاده از همه خطوط", lang)).font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 8)
+                        }.buttonStyle(.borderedProminent).accessibilityIdentifier("journey.allowAllLines")
+                    }
                 } else if let plan = vm.itinerary {
                     if plan.rides.count > 1 {
                         VStack(alignment: .leading, spacing: 8) {
@@ -353,7 +354,7 @@ struct JourneyPlannerView: View {
                     FlowChips(stations: favoriteStations) { station in
                         Haptics.selection()
                         vm.destinationID = station.id
-                        vm.plan()
+                        if vm.originID == nil { useNearestOrigin(vm) } else { vm.plan() }
                     }
                 }
             }
@@ -395,6 +396,18 @@ struct JourneyPlannerView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func message(for error: RoutingEngine.RoutingError, _ vm: JourneyViewModel) -> String {
+        switch error {
+        case .sameStation: return Loc.sameStationMsg.string(for: lang)
+        case .stationOutOfService(let id):
+            let name = model.station(id).map { settings.stationName($0) } ?? id
+            return ProCopy.text("\(name) is closed. Choose a nearby station instead.", "ایستگاه \(name) بسته است. ایستگاه نزدیک دیگری انتخاب کنید.", lang)
+        case .noRouteFound where vm.avoidedLinesBlockRoute:
+            return ProCopy.text("This trip needs a line you chose to avoid.", "این سفر به خطی نیاز دارد که کنار گذاشته‌اید.", lang)
+        case .noRouteFound, .unknownStation: return Loc.noRoute.string(for: lang)
+        }
+    }
+
     private func infoCard(_ message: String, systemImage: String, tint: Color) -> some View {
         Label(message, systemImage: systemImage)
             .font(.app(.subheadline))
@@ -420,7 +433,7 @@ struct JourneyPlannerView: View {
     }
 
     private func fulfillNearestIfPending() {
-        guard pendingNearest, let vm = viewModel,
+        guard pendingNearest, let vm = viewModel, vm.originID == nil,
               let coordinate = location.lastCoordinate,
               let nearest = model.network.nearestStations(to: coordinate, limit: 1).first else { return }
         pendingNearest = false
