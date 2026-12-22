@@ -10,6 +10,7 @@ struct JourneyPlannerView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(LocationManager.self) private var location
     @Environment(SubscriptionStore.self) private var subscription
+    @Environment(TripStore.self) private var trips
     @Environment(\.modelContext) private var context
 
     @Query(sort: \SavedRoute.savedAt, order: .reverse) private var savedRoutes: [SavedRoute]
@@ -338,8 +339,9 @@ struct JourneyPlannerView: View {
             return SavedRoutePair(id: r.id, origin: o, dest: d, viaID: r.viaID, pause: r.stopoverMinutes, name: r.customName)
         }
         let favoriteStations = favorites.compactMap { model.station($0.stationID) }
+        let recentPairs = recentTrips(excluding: savedPairs)
 
-        if savedPairs.isEmpty && favoriteStations.isEmpty {
+        if savedPairs.isEmpty && favoriteStations.isEmpty && recentPairs.isEmpty {
             EmptyStateView(systemImage: "tram.fill", message: Loc.planJourney.string(for: lang), description: Loc.quickPlanHint.string(for: lang))
             .padding(.top, DS.Spacing.xl)
         } else {
@@ -349,6 +351,14 @@ struct JourneyPlannerView: View {
                     VStack(spacing: DS.Spacing.s) {
                         ForEach(savedPairs) { pair in
                             savedRouteRow(vm, origin: pair.origin, dest: pair.dest, via: pair.viaID, pause: pair.pause, customName: pair.name)
+                        }
+                    }
+                }
+                if !recentPairs.isEmpty {
+                    sectionHeader(LocalizedText(en: "Recent journeys", fa: "سفرهای اخیر"))
+                    VStack(spacing: DS.Spacing.s) {
+                        ForEach(recentPairs) { pair in
+                            savedRouteRow(vm, origin: pair.origin, dest: pair.dest, via: pair.viaID, pause: pair.pause, customName: nil, icon: "clock.arrow.circlepath")
                         }
                     }
                 }
@@ -364,7 +374,20 @@ struct JourneyPlannerView: View {
         }
     }
 
-    private func savedRouteRow(_ vm: JourneyViewModel, origin: Station, dest: Station, via: String?, pause: Int, customName: String?) -> some View {
+    /// The last three different trips the rider completed that are not already saved.
+    private func recentTrips(excluding saved: [SavedRoutePair]) -> [SavedRoutePair] {
+        var seen = Set(saved.map { [$0.origin.id, $0.viaID ?? "", $0.dest.id] })
+        var result: [SavedRoutePair] = []
+        for trip in trips.history where result.count < 3 {
+            let plan = trip.plan
+            guard model.canDisplay(plan), let origin = model.station(plan.origin), let dest = model.station(plan.destination),
+                  seen.insert([plan.origin, plan.via ?? "", plan.destination]).inserted else { continue }
+            result.append(SavedRoutePair(id: trip.id.uuidString, origin: origin, dest: dest, viaID: plan.via, pause: plan.stopoverMinutes, name: nil))
+        }
+        return result
+    }
+
+    private func savedRouteRow(_ vm: JourneyViewModel, origin: Station, dest: Station, via: String?, pause: Int, customName: String?, icon: String = "bookmark.fill") -> some View {
         Button {
             Haptics.selection()
             guard via == nil || subscription.isPro else { showPro = true; return }
@@ -375,11 +398,11 @@ struct JourneyPlannerView: View {
             vm.plan()
         } label: {
             HStack(spacing: DS.Spacing.m) {
-                Image(systemName: "bookmark.fill").foregroundStyle(.tint)
+                Image(systemName: icon).foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(customName ?? "\(settings.stationName(origin))\(lang.arrow)\(settings.stationName(dest))")
                         .font(.app(.body, weight: .medium)).foregroundStyle(.primary).lineLimit(1)
-                    Text(Loc.findRoute.string(for: lang))
+                    Text(via.flatMap { model.station($0) }.map { ProCopy.text("Via ", "توقف در ", lang) + settings.stationName($0) } ?? Loc.findRoute.string(for: lang))
                         .font(.app(.caption)).foregroundStyle(.secondary)
                 }
                 Spacer()
