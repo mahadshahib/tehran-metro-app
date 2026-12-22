@@ -454,22 +454,24 @@ struct JourneyPlannerView: View {
         Haptics.tap()
         guard !location.isDenied else { picking = .origin; return }
         location.startTracking()
-        if location.isFresh, let coordinate = location.lastCoordinate,
-           let nearest = model.network.nearestStations(to: coordinate, limit: 1).first {
-            vm.originID = nearest.id
-            vm.plan()
+        if location.isFresh, let coordinate = location.lastCoordinate {
+            setNearestOrigin(vm, to: coordinate)
         } else {
             pendingNearest = true
         }
     }
 
-    private func fulfillNearestIfPending() {
-        guard pendingNearest, location.isFresh, let vm = viewModel, vm.originID == nil,
-              let coordinate = location.lastCoordinate,
-              let nearest = model.network.nearestStations(to: coordinate, limit: 1).first else { return }
-        pendingNearest = false
+    private func setNearestOrigin(_ vm: JourneyViewModel, to coordinate: Coordinate) {
+        guard let nearest = model.network.nearestStation(to: coordinate) else { picking = .origin; return }   // in another city
         vm.originID = nearest.id
         vm.plan()
+    }
+
+    private func fulfillNearestIfPending() {
+        guard pendingNearest, location.isFresh, let vm = viewModel, vm.originID == nil,
+              let coordinate = location.lastCoordinate else { return }
+        pendingNearest = false
+        setNearestOrigin(vm, to: coordinate)
         Haptics.selection()
     }
 }

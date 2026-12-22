@@ -50,10 +50,14 @@ struct StationPickerView: View {
 
     @ViewBuilder
     private var nearestSection: some View {
-        if location.isFresh, let coordinate = location.lastCoordinate,
-           let nearest = model.network.nearestStations(to: coordinate, limit: 1).first {
+        if location.isFresh, let coordinate = location.lastCoordinate {
             Section(header: SectionHeaderLabel(Loc.nearestToMe.string(for: settings.language))) {
-                row(nearest)
+                if let nearest = model.network.nearestStation(to: coordinate) {
+                    row(nearest)
+                } else {
+                    Text(ProCopy.text("No station of this city is near you. Choose one below, or change city in Lines.", "هیچ ایستگاهی از این شهر نزدیک شما نیست. یکی را از فهرست انتخاب کنید یا شهر را در بخش خطوط تغییر دهید.", settings.language))
+                        .font(.app(.footnote)).foregroundStyle(.secondary)
+                }
             }
         } else if !location.isDenied {
             Section {

@@ -100,4 +100,10 @@ final class RealRouteTests: XCTestCase {
             XCTAssertNoThrow(try engine.route(from: "Tajrish", to: station.id, mode: .fewestTransfers), station.id)
         }
     }
+
+    func testNearestStationIgnoresOtherCities() throws {
+        let tajrish = try XCTUnwrap(Self.network.serviceStations.first { $0.nameEN == "Tajrish" })
+        XCTAssertEqual(Self.network.nearestStation(to: tajrish.coordinate)?.id, tajrish.id)
+        XCTAssertNil(Self.network.nearestStation(to: Coordinate(latitude: 36.2972, longitude: 59.6067)))   // Mashhad
+    }
 }

@@ -113,4 +113,12 @@ public struct MetroNetwork: Sendable {
             .prefix(limit)
             .map(\.0)
     }
+
+    /// Farther than this many meters from every station, a rider is in another city.
+    public static let reach = 20_000.0
+
+    /// The closest open station, or nil when even that one is out of reach.
+    public func nearestStation(to coordinate: Coordinate) -> Station? {
+        nearestStations(to: coordinate, limit: 1).first { $0.coordinate.distance(to: coordinate) <= Self.reach }
+    }
 }

@@ -88,7 +88,7 @@ struct NearbyView: View {
 
     /// Frames the rider with the three closest stations. Following the dot alone often leaves every station off the map.
     private func showMeAndNearest() {
-        guard let here = location.lastCoordinate, let first = nearest.first, first.coordinate.distance(to: here) < 20_000 else {
+        guard let here = location.lastCoordinate, let first = nearest.first, first.coordinate.distance(to: here) < MetroNetwork.reach else {
             cameraPosition = .userLocation(fallback: .region(networkRegion))
             return
         }
@@ -242,7 +242,7 @@ struct NearbyView: View {
     @ViewBuilder
     private var localNetworkSection: some View {
         if mode == .myLocation, let here = location.lastCoordinate,
-           let station = nearest.first, station.coordinate.distance(to: here) > 20_000 {
+           let station = nearest.first, station.coordinate.distance(to: here) > MetroNetwork.reach {
             let local = TransitLibrary.bundled(near: here)
             let inTehran = model.activeNetwork != nil && TransitLibrary.isNearTehran(here)
             if !local.isEmpty || inTehran {
