@@ -1,13 +1,15 @@
 import Foundation
 
 public enum StationAmenity: String, Codable, CaseIterable, Hashable, Sendable {
-    case elevator, restroom, atm, coffee, tactilePaving, bicycleParking, ticketSales
+    case elevator, restroom, prayerRoom, atm, coffee, fastFood, tactilePaving, bicycleParking, ticketSales
     public func isPresent(in facilities: Facilities) -> Bool {
         switch self {
         case .elevator: return facilities.elevator == true
         case .restroom: return facilities.restroom == true
+        case .prayerRoom: return facilities.prayerRoom == true
         case .atm: return facilities.atm == true
         case .coffee: return facilities.coffeeShop == true
+        case .fastFood: return facilities.fastFood == true
         case .tactilePaving: return facilities.tactilePaving == true
         case .bicycleParking: return facilities.bicycleParking == true
         case .ticketSales: return facilities.creditTicketSales == true
@@ -32,6 +34,14 @@ public struct StationFilter: Hashable, Sendable {
 }
 
 public extension MetroNetwork {
+    /// Amenities worth filtering by: some stations have them and some don't. Cities without facility data have none.
+    var filterableAmenities: [StationAmenity] {
+        StationAmenity.allCases.filter { amenity in
+            let count = serviceStations.count { amenity.isPresent(in: $0.facilities) }
+            return count > 0 && count < serviceStations.count
+        }
+    }
+
     func explore(query: String = "", filter: StationFilter = StationFilter(), near coordinate: Coordinate? = nil) -> [Station] {
         let candidates = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? sortedStations : search(query, limit: Int.max)
         let result = candidates.filter { filter.matches($0) }

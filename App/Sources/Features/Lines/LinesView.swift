@@ -18,7 +18,9 @@ struct LinesView: View {
                             Image(systemName: "magnifyingglass.circle.fill").font(.largeTitle).foregroundStyle(.tint)
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(ProCopy.text("Find the station you need", "ایستگاه موردنیازتان را پیدا کنید", settings.language)).font(.app(.headline))
-                                Text(ProCopy.text("Filter by line, elevator, restroom, ATM and more", "فیلتر بر اساس خط، آسانسور، سرویس بهداشتی و بیشتر", settings.language)).font(.app(.caption)).foregroundStyle(.secondary)
+                                Text(model.network.filterableAmenities.isEmpty
+                                    ? ProCopy.text("Filter by line and interchanges", "فیلتر بر اساس خط و ایستگاه‌های تقاطعی", settings.language)
+                                    : ProCopy.text("Filter by line, elevator, restroom, ATM and more", "فیلتر بر اساس خط، آسانسور، سرویس بهداشتی و بیشتر", settings.language)).font(.app(.caption)).foregroundStyle(.secondary)
                             }
                         }.padding(.vertical, 8)
                     }
