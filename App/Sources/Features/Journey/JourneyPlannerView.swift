@@ -180,6 +180,10 @@ struct JourneyPlannerView: View {
                     }
                     ExportJourneyButton(plan: plan).frame(maxWidth: .infinity, alignment: .leading)
                     JourneyProTools(plan: plan, excludedLines: vm.excludedLines) { mode in vm.mode = mode }
+                } else if vm.destinationID != nil {
+                    EmptyStateView(systemImage: "tram.fill", message: ProCopy.text("Where are you starting from?", "از کجا راه می‌افتید؟", lang),
+                                   description: ProCopy.text("Choose your starting station, or use the one nearest to you.", "ایستگاه مبدأ را انتخاب کنید یا از نزدیک‌ترین ایستگاه به خودتان شروع کنید.", lang))
+                        .padding(.top, DS.Spacing.xl)
                 } else {
                     quickStart(vm)
                 }
@@ -202,7 +206,8 @@ struct JourneyPlannerView: View {
                 case .destination: vm.destinationID = id
                 case .via: vm.viaID = id
                 }
-                vm.plan()
+                // As with saved places: start from the nearest station when location is already allowed.
+                if endpoint == .destination, vm.originID == nil, location.isAuthorized { useNearestOrigin(vm) } else { vm.plan() }
             }
         }
     }
