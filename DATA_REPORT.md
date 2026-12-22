@@ -328,3 +328,52 @@ Vazirmatn integration. Stop for review at the end.
 - **Still closed:** Vavan (no opening found), and the Line 6 south extension. On 28 Azar 1405 the Haram-e Abdol Azim
   station was announced for the coming month (khabaronline.ir/news/2316761).
 - The result matches the operating counts on en.wikipedia for Line 6 (26) and Line 7 (22).
+
+---
+
+## 13. Station positions corrected (23 December 2026)
+
+35 stations, mostly on Lines 6 and 7, were 0.3 to 5.5 km from where they really are, which broke Nearby and walking directions
+there. A position was replaced only where Wikidata (CC0) and OpenStreetMap agree within 300 m of each other and both are more than
+250 m from the old one. The new values are Wikidata's. 27 of the old ones had four decimals or fewer.
+
+Not covered, because at least one source has no match: Vavan, Shahr-e Aftab, both Mehrabad terminals, Milad Tower,
+Shahid Sepahbod Qasem Soleimani and the closed Line 4 and 6 stations. Maryam-e Moghaddas is about 250 m off but the sources differ by 170 m.
+
+| Station | Off by (m) | Old | New | Wikidata |
+|---|---|---|---|---|
+| Shahr-e Parand | 5555 | 35.489058, 50.923976 | 35.463740, 50.976500 | Q123097287 |
+| Kouhsar | 3248 | 35.7800, 51.2450 | 35.770330, 51.278970 | Q123097140 |
+| Shohada-ye Kan | 2366 | 35.7693, 51.2588 | 35.763228, 51.283949 | Q140790518 |
+| Palayeshgah | 1664 | 35.57357, 51.406975 | 35.559707, 51.400344 | Q2371882 |
+| Shahran | 1645 | 35.7585, 51.2701 | 35.753111, 51.287667 | Q123097288 |
+| Shahid Sattari | 1626 | 35.7512, 51.3162 | 35.736872, 51.319928 | Q107406834 |
+| Shohada-ye Hefdah-e Shahrivar | 1414 | 35.6809, 51.4491 | 35.668500, 51.445780 | Q123097286 |
+| Shahid Ashrafi Esfahani | 1356 | 35.7483, 51.3287 | 35.735917, 51.331694 | Q107406822 |
+| Kiyan Shahr | 1257 | 35.6392, 51.4603 | 35.632778, 51.448611 | Q85774664 |
+| Shahid Rezaei | 1184 | 35.6609, 51.4514 | 35.652360, 51.444720 | Q109550671 |
+| Boostan-e Goftegou | 1020 | 35.7388, 51.3755 | 35.732694, 51.382778 | Q118713171 |
+| Shahr-e Ziba | 973 | 35.7437, 51.2843 | 35.746167, 51.295806 | Q123095404 |
+| Aghdasiyeh | 959 | 35.795958, 51.493566 | 35.800278, 51.483667 | Q109558784 |
+| Emam Khomeini Airport | 943 | 35.416111, 51.152221 | 35.407808, 51.154481 | Q28713705 |
+| Helal Ahmar | 893 | 35.6666, 51.3969 | 35.667866, 51.387459 | Q65198890 |
+| Modafean-e Salamat | 865 | 35.7134, 51.3811 | 35.706750, 51.377389 | Q107552476 |
+| Meydan-e Khorasan | 847 | 35.6728, 51.4478 | 35.665391, 51.445608 | Q133310460 |
+| Yadegar-e Imam | 794 | 35.7401, 51.3402 | 35.734760, 51.346030 | Q107406844 |
+| Bahar Shiraz (Khanevadeh Hospital) | 765 | 35.7122, 51.4325 | 35.715674, 51.439748 | Q140839416 |
+| Chehel Tan-e Doulab | 743 | 35.6742, 51.4654 | 35.667930, 51.462550 | Q110969514 |
+| Mahdiyeh | 729 | 35.671463, 51.405474 | 35.666944, 51.399444 | Q20718111 |
+| Varzeshgah-e Takhti | 690 | 35.6706, 51.5088 | 35.664581, 51.510648 | Q140455345 |
+| Marzdaran | 631 | 35.7348, 51.3525 | 35.734420, 51.359460 | Q107406849 |
+| Shahid Dadman | 620 | 35.7653, 51.3600 | 35.767111, 51.366139 | Q118715287 |
+| Beryanak | 603 | 35.6755, 51.3868 | 35.673056, 51.380833 | Q31069765 |
+| Meydan-e Ketab | 589 | 35.7777, 51.3493 | 35.777111, 51.356333 | Q122923402 |
+| Be'sat | 534 | 35.6471, 51.4498 | 35.644722, 51.444250 | Q61064622 |
+| Shohada-ye Dowlat Abad | 466 | 35.6230, 51.4639 | 35.618790, 51.464150 | Q63041330 |
+| Ahang | 445 | 35.6681, 51.4769 | 35.669460, 51.473860 | Q109548297 |
+| Shahrak-e Azmayesh | 431 | 35.7305, 51.3660 | 35.731690, 51.370509 | Q107406897 |
+| Amirkabir | 407 | 35.6861, 51.44802 | 35.682560, 51.446880 | Q104579528 |
+| Mowlavi | 378 | 35.6683, 51.4248 | 35.669313, 51.428500 | Q78153724 |
+| Daneshgah-e Tarbiat Modarres | 371 | 35.7271, 51.3844 | 35.724139, 51.381278 | Q31069749 |
+| Tehranpars | 311 | 35.7316491, 51.5285321 | 35.730889, 51.531944 | Q5907250 |
+| Sarbaz | 295 | 35.7077, 51.4402 | 35.709076, 51.442977 | Q140770645 |
