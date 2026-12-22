@@ -18,6 +18,9 @@ struct GuidedTripView: View {
         NavigationStack {
             ScrollView {
                 if let session = trips.active { content(session).padding(20) }
+            }.safeAreaInset(edge: .bottom) {
+                // Pinned: a long station name or large text must never push the main action off the screen.
+                if let session = trips.active { mainAction(session).padding(.horizontal, 20).padding(.vertical, 10).background(.bar) }
             }.background(Color(.systemGroupedBackground))
                 .navigationTitle(t("Your journey", "سفر شما")).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -71,20 +74,7 @@ struct GuidedTripView: View {
                     }.font(.app(.caption)).foregroundStyle(.secondary)
                 }
             }.padding(24).frame(maxWidth: .infinity).background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 28))
-            if session.isAtDestination {
-                Button { trips.finish(); Haptics.success() } label: {
-                    Label(t("Finish and save journey", "پایان و ثبت سفر"), systemImage: "checkmark.seal.fill").frame(maxWidth: .infinity).padding(.vertical, 12)
-                }.buttonStyle(.borderedProminent)
-            } else {
-                nextStep(session)
-                Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { trips.advance() }
-                    if trips.active?.isAtDestination == true { Haptics.success() } else { Haptics.selection() }
-                } label: {
-                    Label(session.isAtRideEnd ? t("Continue after stopover", "ادامه مسیر پس از توقف") : t("Reached next station", "به ایستگاه بعدی رسیدم"), systemImage: session.isAtRideEnd ? "play.fill" : "checkmark")
-                        .font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 12)
-                }.buttonStyle(.borderedProminent).accessibilityIdentifier("trip.nextStop")
-            }
+            if !session.isAtDestination { nextStep(session) }
             if session.completedStops > 0 || session.rideIndex > 0 {
                 Button(t("Go back one step", "بازگشت به مرحله قبل")) { trips.goBack(); Haptics.selection() }.font(.app(.subheadline))
             }
@@ -114,6 +104,21 @@ struct GuidedTripView: View {
                 .font(.app(.caption)).foregroundStyle(.secondary)
             Text(t("Confirm each stop yourself. You can minimize this screen or close the app and resume later. No background or GPS arrival alerts are sent.", "رسیدن به هر ایستگاه را خودتان تأیید کنید. می‌توانید صفحه را کوچک کنید یا برنامه را ببندید و بعداً ادامه دهید. اعلان رسیدن بر اساس GPS یا در پس‌زمینه ارسال نمی‌شود."))
                 .font(.app(.footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+    }
+    @ViewBuilder private func mainAction(_ session: TripSession) -> some View {
+        if session.isAtDestination {
+            Button { trips.finish(); Haptics.success() } label: {
+                Label(t("Finish and save journey", "پایان و ثبت سفر"), systemImage: "checkmark.seal.fill").font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 12)
+            }.buttonStyle(.borderedProminent).accessibilityIdentifier("trip.finish")
+        } else {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { trips.advance() }
+                if trips.active?.isAtDestination == true { Haptics.success() } else { Haptics.selection() }
+            } label: {
+                Label(session.isAtRideEnd ? t("Continue after stopover", "ادامه مسیر پس از توقف") : t("Reached next station", "به ایستگاه بعدی رسیدم"), systemImage: session.isAtRideEnd ? "play.fill" : "checkmark")
+                    .font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 12)
+            }.buttonStyle(.borderedProminent).accessibilityIdentifier("trip.nextStop")
         }
     }
     @ViewBuilder private func nextStep(_ session: TripSession) -> some View {
