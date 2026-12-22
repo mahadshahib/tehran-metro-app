@@ -97,7 +97,7 @@ struct RouteResultView: View {
             if expanded || isBoard || isJourneyTransfer {
                 stopRow(stationID: stationID, color: color,
                         emphasized: isBoard || isJourneyTransfer,
-                        role: isBoard ? .depart : (isJourneyTransfer ? .transfer(to: route.legs[index + 1].line) : .normal),
+                        role: isBoard ? .depart : (isJourneyTransfer ? .transfer(to: route.legs[index + 1].line, sameLine: route.legs[index + 1].line == leg.line) : .normal),
                         showTopLine: !isBoard,
                         showBottomLine: true)
             }
@@ -110,7 +110,7 @@ struct RouteResultView: View {
         return stations
     }
 
-    private enum StopRole { case depart, normal, transfer(to: LineID), arrive }
+    private enum StopRole { case depart, normal, transfer(to: LineID, sameLine: Bool), arrive }
 
     private func stopRow(stationID: StationID, color: Color, emphasized: Bool,
                          role: StopRole, showTopLine: Bool, showBottomLine: Bool) -> some View {
@@ -125,9 +125,9 @@ struct RouteResultView: View {
                 switch role {
                 case .depart:
                     Text(Loc.depart.string(for: lang)).font(.app(.caption2)).foregroundStyle(.secondary)
-                case .transfer(let line):
+                case .transfer(let line, let sameLine):
                     HStack(spacing: DS.Spacing.xs) {
-                        Text(Loc.transferTo.string(for: lang)).font(.app(.caption2)).foregroundStyle(.orange)
+                        Text(sameLine ? ProCopy.text("Change trains on", "تعویض قطار در", lang) : Loc.transferTo.string(for: lang)).font(.app(.caption2)).foregroundStyle(.orange)
                         LineBadge(lineID: line, compact: true)
                     }
                 case .arrive:

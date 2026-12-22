@@ -56,12 +56,9 @@ struct GuidedTripView: View {
                 Text(session.isAtDestination ? t("You have arrived", "به مقصد رسیدید") : session.isAtRideEnd ? t("Your stopover", "توقف بین راه") : t("Current station", "ایستگاه فعلی"))
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
                 Text(name(stop.stationID)).font(.app(.largeTitle, weight: .bold)).multilineTextAlignment(.center)
-                if let line = stop.transferTo {
-                    Label(t("Change to ", "تعویض به ") + Loc.lineName(line, language: lang), systemImage: "arrow.triangle.swap")
-                        .font(.app(.headline)).foregroundStyle(.orange)
-                    if let nextLeg = session.ride.legs.first(where: { $0.line == line && $0.from == stop.stationID }) {
-                        Text(Loc.toward.string(for: lang) + " " + name(nextLeg.towardTerminal)).font(.app(.subheadline))
-                    }
+                if stop.transferTo != nil, let guidance = TripGuidance(session, model: model, settings: settings) {
+                    Label(guidance.text, systemImage: guidance.icon)
+                        .font(.app(.headline)).foregroundStyle(.orange).multilineTextAlignment(.center)
                 }
                 ProgressView(value: Double(session.completedStops), total: Double(max(1, session.plan.totalStops))).tint(.accentColor)
                 Text(t("Stops remaining: ", "ایستگاه باقی‌مانده: ") + Numerals.string(session.remainingStops, language: lang))
@@ -140,7 +137,7 @@ struct GuidedTripView: View {
         guard let session = trips.active else { return }
         var text = name(session.stop.stationID)
         if session.isAtDestination { text += ". " + t("You have arrived at your destination.", "به مقصد رسیدید.") }
-        else if let line = session.stop.transferTo { text += ". " + t("Change to ", "تعویض به ") + Loc.lineName(line, language: lang) }
+        else if session.stop.transferTo != nil, let guidance = TripGuidance(session, model: model, settings: settings) { text += ". " + guidance.text }
         else if session.isAtRideEnd { text += ". " + t("Your planned stopover.", "محل توقف بین راه.") }
         else if let next = session.nextStop {
             text += ". " + t("Next station: ", "ایستگاه بعدی: ") + name(next.stationID)

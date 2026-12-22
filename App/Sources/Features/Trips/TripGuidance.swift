@@ -12,7 +12,8 @@ struct TripGuidance {
         func change(at stop: JourneyStop, to line: LineID) -> String {
             let toward = session.ride.legs.first { $0.line == line && $0.from == stop.stationID }?.towardTerminal
             let terminal = toward.map { id in " " + Loc.toward.string(for: lang) + " " + (model.station(id).map { settings.stationName($0) } ?? id) }
-            return Loc.lineName(line, language: lang) + (terminal ?? "")
+            // Same line, separate trains (the airport branches).
+            return (line == stop.line ? t("another train on ", "قطار دیگر در ") : "") + Loc.lineName(line, language: lang) + (terminal ?? "")
         }
         if session.isAtDestination {
             text = t("You have arrived", "به مقصد رسیدید"); icon = "checkmark.seal.fill"
