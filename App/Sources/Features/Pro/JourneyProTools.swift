@@ -83,7 +83,7 @@ struct JourneyProTools: View {
                 if let option = try? model.engine.plan(from: plan.origin, to: plan.destination, via: plan.via, stopoverMinutes: plan.stopoverMinutes, mode: mode, excludingLines: excludedLines) {
                     Button { select(mode); Haptics.selection() } label: {
                         HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: mode == plan.mode ? "checkmark.circle.fill" : "circle").foregroundStyle(mode == plan.mode ? Color.accentColor : Color.secondary)
+                            Image(systemName: mode == plan.mode ? "checkmark.circle.fill" : "circle").foregroundStyle(mode == plan.mode ? Color.accentColor : Color.secondary).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(mode == .fastestEstimated ? t("Quickest estimate", "کمترین زمان تخمینی") : (mode == .fewestTransfers ? Loc.fewestTransfers : Loc.fewestStops).string(for: lang)).font(.app(.subheadline, weight: .semibold))
                                 Text("\(Loc.stopsLabel(option.totalStops, language: lang)) · \(Loc.transfersLabel(option.transferCount, language: lang))")
@@ -93,7 +93,7 @@ struct JourneyProTools: View {
                             Text("≈ " + Numerals.minutes(option.totalMinutes, language: lang)).font(.app(.subheadline, weight: .bold))
                         }.foregroundStyle(.primary).padding(12)
                             .background(mode == plan.mode ? Color.accentColor.opacity(0.08) : Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).accessibilityAddTraits(mode == plan.mode ? .isSelected : [])
                 }
             }
         }

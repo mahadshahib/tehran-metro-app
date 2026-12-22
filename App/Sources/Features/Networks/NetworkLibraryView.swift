@@ -39,8 +39,8 @@ struct NetworkLibraryView: View {
             }
             Section(header: SectionHeaderLabel(t("Offline networks", "شبکه‌های آفلاین"))) {
                 Button { do { try model.useBundled() } catch { self.error = true } } label: {
-                    HStack { Label(t("Tehran Metro · bundled", "مترو تهران · همراه برنامه"), systemImage: "tram.fill"); Spacer(); if model.activeNetwork == nil { Image(systemName: "checkmark.circle.fill") } }
-                }
+                    HStack { Label(t("Tehran Metro · bundled", "مترو تهران · همراه برنامه"), systemImage: "tram.fill"); Spacer(); if model.activeNetwork == nil { Image(systemName: "checkmark.circle.fill").accessibilityHidden(true) } }
+                }.accessibilityAddTraits(model.activeNetwork == nil ? .isSelected : [])
                 ForEach(library.installed, id: \.id) { metadata in
                     Button {
                         do { try model.use(library.load(metadata.id)) } catch { self.error = true }
@@ -51,9 +51,9 @@ struct NetworkLibraryView: View {
                                 Text(versionText(metadata.version)).font(.app(.caption)).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            if model.activeNetwork?.id == metadata.id { Image(systemName: "checkmark.circle.fill") }
+                            if model.activeNetwork?.id == metadata.id { Image(systemName: "checkmark.circle.fill").accessibilityHidden(true) }
                         }
-                    }.contextMenu {
+                    }.accessibilityAddTraits(model.activeNetwork?.id == metadata.id ? .isSelected : []).contextMenu {
                         Button(t("Export offline data pack", "خروجی بسته آفلاین"), systemImage: "square.and.arrow.up") {
                             do { exported = ExportFile(url: try library.export(metadata.id)) } catch { self.error = true }
                         }

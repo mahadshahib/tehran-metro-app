@@ -78,7 +78,7 @@ struct StationDetailView: View {
                         LineBadge(lineID: lineID)
                         Spacer()
                         if station.isInterchange {
-                            Image(systemName: "arrow.triangle.swap").foregroundStyle(.secondary)
+                            Image(systemName: "arrow.triangle.swap").foregroundStyle(.secondary).accessibilityLabel(Loc.interchange.string(for: settings.language))
                         }
                     }
                 }
