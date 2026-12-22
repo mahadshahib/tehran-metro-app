@@ -118,10 +118,12 @@ struct SettingsView: View {
                     Image(systemName: "checkmark")
                         .font(.app(.body, weight: .semibold))
                         .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
                 }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
