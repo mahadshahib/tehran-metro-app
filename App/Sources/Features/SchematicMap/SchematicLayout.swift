@@ -21,10 +21,13 @@ struct SchematicLayout: Sendable {
     /// Normalized positions in a y-down space (0,0 top-left of the bounds).
     private let positions: [StationID: CGPoint]
     private let bounds: CGRect
+    /// How far the roomier screen axis may stretch to fill the screen. Real geography must keep its shape.
+    private let maxStretch: CGFloat
     /// Per-line ordered point sequences (trunk + branches) for drawing strokes.
     let polylines: [Polyline]
 
     init(network: MetroNetwork, schematic: Bool = true) {
+        maxStretch = schematic ? 1.5 : 1
         let ids = network.stations.keys.sorted()   // sorted ⇒ deterministic
         let n = ids.count
         var indexOf: [StationID: Int] = [:]
@@ -142,11 +145,10 @@ struct SchematicLayout: Sendable {
 
     // MARK: - Screen mapping (fit + zoom/pan)
 
-    /// Fills the screen: a diagram's distances mean nothing, so the roomier axis may stretch, up to half as much again.
     private func baseScale(in size: CGSize, padding: CGFloat) -> CGSize {
         let x = max(size.width - padding * 2, 1) / bounds.width
         let y = max(size.height - padding * 2, 1) / bounds.height
-        return CGSize(width: min(x, y * 1.5), height: min(y, x * 1.5))
+        return CGSize(width: min(x, y * maxStretch), height: min(y, x * maxStretch))
     }
 
     func screenPoint(_ id: StationID, in size: CGSize, zoom: CGFloat, pan: CGSize, padding: CGFloat) -> CGPoint? {

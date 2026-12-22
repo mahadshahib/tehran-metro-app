@@ -15,6 +15,8 @@ struct NearbyView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     @Environment(LocationManager.self) private var location
+    @Environment(TransitLibrary.self) private var library
+    @Environment(\.openURL) private var openURL
     @State private var reachability = ReachabilityMonitor()
 
     @State private var mode: Mode = .myLocation
@@ -144,7 +146,20 @@ struct NearbyView: View {
                     Label(Loc.exploreMap.string(for: lang), systemImage: "scope").tag(Mode.exploreMap)
                 }
                 .pickerStyle(.segmented)
+            } footer: {
+                if mode == .exploreMap {
+                    Label(Loc.panToExplore.string(for: lang), systemImage: "hand.draw").font(.app(.footnote))
+                } else if location.isTracking, location.lastCoordinate != nil {
+                    Label {
+                        Text(Loc.live.string(for: lang))
+                    } icon: {
+                        Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(.green)
+                    }
+                    .font(.app(.footnote))
+                }
             }
+
+            localNetworkSection
 
             if !reachability.isOnline {
                 Section {
@@ -176,6 +191,9 @@ struct NearbyView: View {
                 Section {
                     Label(Loc.locationDenied.string(for: lang), systemImage: "location.slash")
                         .font(.app(.subheadline)).foregroundStyle(.orange)
+                    Button(ProCopy.text("Allow location in Settings", "فعال‌کردن موقعیت مکانی در تنظیمات", lang)) {
+                        openURL(URL(string: UIApplication.openSettingsURLString)!)
+                    }
                 }
             } else if location.lastCoordinate == nil {
                 Section {
@@ -185,20 +203,28 @@ struct NearbyView: View {
                         Label(Loc.useMyLocation.string(for: lang), systemImage: "location.fill")
                     }
                 }
-            } else if location.isTracking {
-                Section {
-                    Label {
-                        Text(Loc.live.string(for: lang))
-                    } icon: {
-                        Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(.green)
-                    }
-                    .font(.app(.footnote))
-                }
             }
-        } else {
-            Section {
-                Label(Loc.panToExplore.string(for: lang), systemImage: "hand.draw")
-                    .font(.app(.footnote)).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Someone in Mashhad with the app set to Tehran would otherwise only see stations hundreds of kilometres away.
+    @ViewBuilder
+    private var localNetworkSection: some View {
+        if mode == .myLocation, let here = location.lastCoordinate,
+           let station = nearest.first, station.coordinate.distance(to: here) > 20_000 {
+            let local = TransitLibrary.bundled(near: here)
+            let inTehran = model.activeNetwork != nil && here.distance(to: Coordinate(latitude: 35.7, longitude: 51.39)) < 20_000
+            if !local.isEmpty || inTehran {
+                Section(header: SectionHeaderLabel(ProCopy.text("Networks near you", "شبکه‌های نزدیک شما", lang))) {
+                    if inTehran {
+                        Button { try? model.useBundled() } label: { Label(ProCopy.text("Switch to Tehran · Metro", "رفتن به تهران · مترو", lang), systemImage: "tram.fill") }
+                    }
+                    ForEach(local, id: \.metadata.id) { pack in
+                        Button { if let ready = try? library.ready(pack) { try? model.use(ready) } } label: {
+                            Label(ProCopy.text("Switch to ", "رفتن به ", lang) + pack.metadata.displayName(lang), systemImage: pack.metadata.mode == .brt ? "bus.fill" : "tram.fill")
+                        }
+                    }
+                }
             }
         }
     }

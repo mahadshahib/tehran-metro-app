@@ -56,17 +56,14 @@ struct LinesView: View {
     /// One tap to another city; the same actions as Settings › Cities.
     private var cityMenu: some View {
         let lang = settings.language
-        func name(_ m: TransitPack.Metadata) -> String {
-            (lang == .farsi ? m.cityFA : m.cityEN) + " · " + (m.mode == .brt ? "BRT" : ProCopy.text("Metro", "مترو", lang))
-        }
         func icon(_ m: TransitPack.Metadata) -> String { model.activeNetwork?.id == m.id ? "checkmark" : m.mode == .brt ? "bus.fill" : "tram.fill" }
         return Menu {
             Button(ProCopy.text("Tehran · Metro", "تهران · مترو", lang), systemImage: model.activeNetwork == nil ? "checkmark" : "tram.fill") { try? model.useBundled() }
             ForEach(library.installed, id: \.id) { m in
-                Button(name(m), systemImage: icon(m)) { if let pack = try? library.load(m.id) { try? model.use(pack) } }
+                Button(m.displayName(lang), systemImage: icon(m)) { if let pack = try? library.load(m.id) { try? model.use(pack) } }
             }
             ForEach(TransitLibrary.bundled.filter { p in !library.installed.contains { $0.id == p.metadata.id } }, id: \.metadata.id) { pack in
-                Button(name(pack.metadata), systemImage: icon(pack.metadata)) { try? library.install(pack); try? model.use(pack) }
+                Button(pack.metadata.displayName(lang), systemImage: icon(pack.metadata)) { try? library.install(pack); try? model.use(pack) }
             }
         } label: {
             Image(systemName: "building.2")
@@ -110,6 +107,13 @@ private struct LineRow: View {
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+extension TransitPack.Metadata {
+    /// "Mashhad · BRT"
+    func displayName(_ language: AppLanguage) -> String {
+        (language == .farsi ? cityFA : cityEN) + " · " + (mode == .brt ? "BRT" : ProCopy.text("Metro", "مترو", language))
     }
 }
 
