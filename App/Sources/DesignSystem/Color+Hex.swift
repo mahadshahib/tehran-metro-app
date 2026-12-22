@@ -16,11 +16,11 @@ extension Color {
         self = Color(.sRGB, red: r, green: g, blue: b, opacity: 1)
     }
 
-    /// White or black text for a "#RRGGBB" background: black only on light colors such as Line 4's yellow.
+    /// White or black text for a "#RRGGBB" background: black only on light colors such as Line 3's sky blue and Line 4's yellow.
     static func text(onHex hex: String) -> Color {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
         UIColor(Color(hex: hex)).getRed(&r, green: &g, blue: &b, alpha: nil)
-        return 0.299 * r + 0.587 * g + 0.114 * b > 0.7 ? .black : .white
+        return 0.299 * r + 0.587 * g + 0.114 * b > 0.65 ? .black : .white
     }
 }
 

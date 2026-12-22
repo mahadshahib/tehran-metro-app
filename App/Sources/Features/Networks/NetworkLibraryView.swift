@@ -48,7 +48,7 @@ struct NetworkLibraryView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 5) {
                                 Label(city(metadata) + " · " + (metadata.mode == .brt ? "BRT" : t("Metro", "مترو")), systemImage: metadata.mode == .brt ? "bus.fill" : "tram.fill")
-                                Text(versionText(metadata.version)).font(.app(.caption)).foregroundStyle(.secondary)
+                                Text(versionText(metadata.version)).font(.app(.caption)).foregroundStyle(Color.secondary)
                             }
                             Spacer()
                             if model.activeNetwork?.id == metadata.id { Image(systemName: "checkmark.circle.fill").accessibilityHidden(true) }
