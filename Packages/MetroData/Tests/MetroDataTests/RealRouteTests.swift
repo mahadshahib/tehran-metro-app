@@ -39,6 +39,21 @@ final class RealRouteTests: XCTestCase {
         }
     }
 
+    func testEveryConnectedOpenStationIsReachableTowardAnOpenTerminal() throws {
+        let network = Self.network
+        // A station with no neighbour on its own line (Chaharbagh, in the source data) cannot be reached by train.
+        let stations = network.serviceStations.filter { station in
+            station.neighbors.contains { !Set(network.station($0)?.lines ?? []).isDisjoint(with: station.lines) }
+        }
+        for station in stations where station.id != "Tajrish" {
+            let route = try engine.route(from: "Tajrish", to: station.id, mode: .fewestTransfers)
+            for leg in route.legs {
+                XCTAssertEqual(network.station(leg.towardTerminal)?.isInService, true, "\(station.id): line \(leg.line) toward \(leg.towardTerminal)")
+                XCTAssertEqual(network.station(leg.to)?.isInService, true, "\(station.id): changes at closed \(leg.to)")
+            }
+        }
+    }
+
     func testAdjacentStationsAreOneStop() throws {
         let route = try engine.route(from: "Tajrish", to: "Gheytariyeh", mode: .fewestStops)
         XCTAssertEqual(route.totalStops, 1)
