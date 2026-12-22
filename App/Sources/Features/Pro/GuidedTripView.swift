@@ -67,9 +67,11 @@ struct GuidedTripView: View {
                 Text(t("Stops remaining: ", "ایستگاه باقی‌مانده: ") + Numerals.string(session.remainingStops, language: lang))
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
                 if !session.isAtDestination {
-                    Text("≈ " + Numerals.minutes(Int(session.plan.remainingSeconds(rideIndex: session.rideIndex, stopIndex: session.stopIndex) / 60), language: lang))
+                    Text("≈ " + Numerals.minutes(Int((session.plan.remainingSeconds(rideIndex: session.rideIndex, stopIndex: session.stopIndex) / 60).rounded(.up)), language: lang))
                         .font(.app(.title3, weight: .semibold))
-                    Text(t("Remaining travel estimate", "زمان تقریبی باقی‌مانده")).font(.app(.caption)).foregroundStyle(.secondary)
+                    TimelineView(.everyMinute) { context in
+                        Text(t("Estimated time left · arriving about ", "زمان تقریبی باقی‌مانده · رسیدن حدود ") + Numerals.clock(session.expectedArrival(now: context.date), language: lang))
+                    }.font(.app(.caption)).foregroundStyle(.secondary)
                 }
             }.padding(24).frame(maxWidth: .infinity).background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 28))
             if session.isAtDestination {
@@ -120,14 +122,17 @@ struct GuidedTripView: View {
             if let leg = session.plan.rides.dropFirst(session.rideIndex + 1).first?.legs.first {
                 HStack { LineBadge(lineID: leg.line); Text(Loc.toward.string(for: lang) + " " + name(leg.towardTerminal)).font(.app(.subheadline)) }
             }
-        } else if let next = session.ride.journeyStops.dropFirst(session.stopIndex + 1).first {
+        } else if let next = session.nextStop {
             VStack(spacing: 6) {
                 Text(t("Next station", "ایستگاه بعدی")).font(.app(.caption)).foregroundStyle(.secondary)
                 Text(name(next.stationID)).font(.app(.title2, weight: .semibold))
                 if model.station(next.stationID)?.isInService == false {
                     Text(t("Closed; the train does not stop", "بسته است؛ قطار توقف نمی‌کند")).font(.app(.subheadline)).foregroundStyle(.orange)
                 }
-                if next.transferTo != nil { Text(t("Transfer at the next stop", "تعویض خط در ایستگاه بعدی")).font(.app(.subheadline)).foregroundStyle(.orange) }
+                if session.stop.transferTo == nil, let guidance = TripGuidance(session, model: model, settings: settings) {
+                    Label(guidance.text, systemImage: guidance.icon).font(.app(.subheadline, weight: .semibold)).foregroundStyle(.orange)
+                        .multilineTextAlignment(.center).accessibilityIdentifier("trip.nextAction")
+                }
             }
         }
     }
@@ -137,7 +142,10 @@ struct GuidedTripView: View {
         if session.isAtDestination { text += ". " + t("You have arrived at your destination.", "به مقصد رسیدید.") }
         else if let line = session.stop.transferTo { text += ". " + t("Change to ", "تعویض به ") + Loc.lineName(line, language: lang) }
         else if session.isAtRideEnd { text += ". " + t("Your planned stopover.", "محل توقف بین راه.") }
-        else if let next = session.ride.journeyStops.dropFirst(session.stopIndex + 1).first { text += ". " + t("Next station: ", "ایستگاه بعدی: ") + name(next.stationID) }
+        else if let next = session.nextStop {
+            text += ". " + t("Next station: ", "ایستگاه بعدی: ") + name(next.stationID)
+            if let guidance = TripGuidance(session, model: model, settings: settings) { text += ". " + guidance.text }
+        }
         trips.speak(text, language: lang)
     }
 }

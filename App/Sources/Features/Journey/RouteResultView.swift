@@ -7,6 +7,8 @@ struct RouteResultView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     let route: Route
+    /// Only for a trip being planned now, not for history.
+    var showsArrival = false
     var onSave: (() -> Void)? = nil
 
     @State private var expanded = true
@@ -32,6 +34,7 @@ struct RouteResultView: View {
                 Text(Loc.approximate.string(for: lang))
                     .font(.app(.caption2)).foregroundStyle(.secondary)
                 Spacer()
+                if showsArrival { LeaveNowArrival(seconds: route.estimate.totalSeconds) }
             }
             HStack(spacing: DS.Spacing.m) {
                 Label(Loc.stopsLabel(route.totalStops, language: lang), systemImage: "smallcircle.filled.circle")

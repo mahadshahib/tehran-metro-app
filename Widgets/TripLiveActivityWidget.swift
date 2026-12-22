@@ -22,7 +22,10 @@ struct TripLiveActivityWidget: Widget {
                     Image(systemName: context.state.arrived ? "checkmark.circle.fill" : "tram.fill").font(.title2).foregroundStyle(tint)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(context.state.remaining).font(.yekan(12, .medium, .caption)).foregroundStyle(.secondary)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(context.state.remaining).font(.yekan(12, .medium, .caption))
+                        if let arrival = context.state.arrival { Text(arrival).font(.yekan(11, .regular, .caption2)) }
+                    }.foregroundStyle(.secondary)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text(context.state.current).font(.yekan(17, .bold, .headline)).lineLimit(1)
@@ -46,7 +49,8 @@ struct TripLiveActivityWidget: Widget {
 private struct LockScreenTripView: View {
     let context: ActivityViewContext<TripActivityAttributes>
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        // iOS clips a Live Activity at 160 points; this spacing keeps the busiest state inside it.
+        VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Image(systemName: "tram.fill").foregroundStyle(Color(hex: context.state.colorHex))
                 Text(context.attributes.title).font(.yekan(12, .medium, .caption)).lineLimit(1)
@@ -54,11 +58,15 @@ private struct LockScreenTripView: View {
                 Text(context.state.remaining).font(.yekan(12, .medium, .caption))
             }.foregroundStyle(.white.opacity(0.85))
             VStack(alignment: .leading, spacing: 2) {
-                Text(context.attributes.currentLabel).font(.yekan(11, .regular, .caption2)).foregroundStyle(.white.opacity(0.7))
+                HStack {
+                    Text(context.attributes.currentLabel)
+                    Spacer()
+                    if let arrival = context.state.arrival { Text(arrival) }
+                }.font(.yekan(11, .regular, .caption2)).foregroundStyle(.white.opacity(0.7))
                 Text(context.state.current).font(.yekan(22, .bold, .title2)).foregroundStyle(.white).lineLimit(1)
             }
             TripActivityDetails(context: context, compact: false)
-        }.padding(16)
+        }.padding(.horizontal, 16).padding(.vertical, 12)
     }
 }
 
@@ -71,7 +79,7 @@ private struct TripActivityDetails: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     if let hint = context.state.hint {
-                        Label(hint, systemImage: context.state.arrived ? "checkmark.seal.fill" : "arrow.triangle.swap")
+                        Label(hint, systemImage: context.state.hintIcon ?? "arrow.triangle.swap")
                             .font(.yekan(12, .medium, .caption)).foregroundStyle(context.state.arrived ? .green : .orange)
                     }
                     if let next = context.state.next {
@@ -81,8 +89,9 @@ private struct TripActivityDetails: View {
                 Spacer()
                 if !context.state.arrived {
                     Button(intent: AdvanceTripIntent()) {
-                        Label(context.attributes.buttonLabel, systemImage: "checkmark").font(.yekan(12, .bold, .caption))
+                        Label(context.state.buttonLabel ?? context.attributes.buttonLabel, systemImage: "checkmark").font(.yekan(12, .bold, .caption))
                     }.buttonStyle(.borderedProminent).tint(Color(hex: context.state.colorHex))
+                        .foregroundStyle(Color.isLight(hex: context.state.colorHex) ? .black : .white)
                 }
             }
         }
@@ -100,5 +109,10 @@ private extension Color {
     init(hex: String) {
         let value = UInt64(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x247566
         self.init(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+    }
+    /// Yellow, light blue and pink lines need dark text on them.
+    static func isLight(hex: String) -> Bool {
+        let value = UInt64(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x247566
+        return 0.299 * Double((value >> 16) & 0xFF) + 0.587 * Double((value >> 8) & 0xFF) + 0.114 * Double(value & 0xFF) > 140
     }
 }

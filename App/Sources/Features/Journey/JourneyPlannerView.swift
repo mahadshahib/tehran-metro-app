@@ -130,6 +130,7 @@ struct JourneyPlannerView: View {
                                 .font(.app(.headline))
                             Text("≈ " + Numerals.minutes(plan.totalMinutes, language: lang) + " · " + Loc.stopsLabel(plan.totalStops, language: lang))
                                 .font(.app(.subheadline)).foregroundStyle(.secondary)
+                            LeaveNowArrival(seconds: plan.totalSeconds)
                             Text(ProCopy.text("Includes your stopover. Each ride is optimized separately.", "شامل زمان توقف شماست. هر بخش جداگانه مسیریابی می‌شود.", lang)).font(.app(.caption)).foregroundStyle(.secondary)
                         }.metroCard()
                     }
@@ -138,7 +139,7 @@ struct JourneyPlannerView: View {
                         if plan.rides.count > 1 {
                             Text(ProCopy.text("Ride ", "بخش ", lang) + Numerals.string(index + 1, language: lang)).font(.app(.headline)).frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        RouteResultView(route: route)
+                        RouteResultView(route: route, showsArrival: plan.rides.count == 1)
                     }
                     Button { mapPlan = plan } label: {
                         Label(ProCopy.text("See the whole journey on the map", "نمایش کامل سفر روی نقشه", lang), systemImage: "map.fill")
