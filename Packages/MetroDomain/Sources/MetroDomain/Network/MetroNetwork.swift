@@ -55,6 +55,21 @@ public struct MetroNetwork: Sendable {
         return stations[last]?.neighbors.contains(first) == true
     }
 
+    /// For a bus stop served one way only: the next stop, and where that direction ends (nil on a loop).
+    /// Empty when the line runs both ways through its stations, as metro lines do.
+    public func departures(from station: StationID, on line: Line) -> [(next: StationID, end: StationID?)] {
+        if isLoop(line) {
+            guard let i = line.orderedStations.firstIndex(of: station) else { return [] }
+            return [(line.orderedStations[(i + 1) % line.orderedStations.count], nil)]
+        }
+        let returns = line.branches.filter(line.isReturn)
+        guard !returns.isEmpty else { return [] }
+        return ([line.orderedStations] + returns).compactMap { direction in
+            guard let i = direction.firstIndex(of: station), i + 1 < direction.count else { return nil }
+            return (direction[i + 1], direction.last)
+        }
+    }
+
     /// Where vehicles go next from a stop whose name another stop also has; empty when the name is unique.
     /// Bus stops on opposite sides of a street share a name, and only the direction tells them apart.
     public func nextStopsIfNameShared(_ station: Station) -> [Station] {

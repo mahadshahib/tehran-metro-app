@@ -170,7 +170,7 @@ public enum OpenTransitImporter {
         for prefix in ["ایستگاه متروی ", "ایستگاه مترو ", "ایستگاه قطار شهری ", "ایستگاه "] where value.hasPrefix(prefix) {
             value = String(value.dropFirst(prefix.count)); break
         }
-        for suffix in [" metro station", " bus station", " brt station", " station"] where value.lowercased().hasSuffix(suffix) {
+        for suffix in [" metro station", " bus stop", " bus station", " brt station", " station"] where value.lowercased().hasSuffix(suffix) {
             value = String(value.dropLast(suffix.count)); break
         }
         value = value.trimmingCharacters(in: .whitespaces)

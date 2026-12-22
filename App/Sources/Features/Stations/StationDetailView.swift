@@ -71,6 +71,13 @@ struct StationDetailView: View {
         }
     }
 
+    /// Which way the bus goes from this side of the street, such as "toward Khajeh Rabi · Next stop: Shohada".
+    private func departureText(_ departure: (next: StationID, end: StationID?)) -> String {
+        let next = ProCopy.text("Next stop: ", "ایستگاه بعدی: ", settings.language) + (model.station(departure.next).map(settings.stationName) ?? "")
+        guard let end = departure.end.flatMap(model.station), end.id != departure.next else { return next }
+        return "\(Loc.toward.string(for: settings.language)) \(settings.stationName(end)) · \(next)"
+    }
+
     private func linesSection(_ station: Station) -> some View {
         Section(header: SectionHeaderLabel(Loc.linesServed.string(for: settings.language))) {
             ForEach(station.lines, id: \.self) { lineID in
@@ -79,9 +86,11 @@ struct StationDetailView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                             LineBadge(lineID: lineID)
+                            let departures = model.line(lineID).map { model.network.departures(from: station.id, on: $0) } ?? []
+                            ForEach(departures, id: \.next) { Text(departureText($0)).font(.app(.caption)).foregroundStyle(.secondary) }
                             let beside = station.neighbors.compactMap(model.station).filter { $0.lines.contains(lineID) }
                             // A shared name already shows its next stop in the header.
-                            if !beside.isEmpty, model.network.nextStopsIfNameShared(station).isEmpty {
+                            if departures.isEmpty, !beside.isEmpty, model.network.nextStopsIfNameShared(station).isEmpty {
                                 Text(ProCopy.text("Next to ", "کنار ", settings.language)
                                     + beside.map(settings.stationName).joined(separator: ProCopy.text(" and ", " و ", settings.language)))
                                     .font(.app(.caption)).foregroundStyle(.secondary)
