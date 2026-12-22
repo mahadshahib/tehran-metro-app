@@ -34,19 +34,34 @@ struct LinesView: View {
                         }
                     }
                 } else {
-                    Section(header: SectionHeaderLabel(Loc.stations.string(for: settings.language))) {
-                        let results = model.network.search(searchText)
-                        if results.isEmpty {
-                            Text(Loc.noResults.string(for: settings.language))
-                                .foregroundStyle(.secondary)
-                        }
-                        ForEach(results) { station in
-                            NavigationLink { StationDetailView(stationID: station.id) } label: {
-                                StationRow(station: station)
+                    let results = model.network.search(searchText)
+                    let byAddress = model.network.searchAddresses(searchText)
+                    if !results.isEmpty || byAddress.isEmpty {
+                        Section(header: SectionHeaderLabel(Loc.stations.string(for: settings.language))) {
+                            if results.isEmpty {
+                                Text(Loc.noResults.string(for: settings.language))
+                                    .foregroundStyle(.secondary)
+                            }
+                            ForEach(results) { station in
+                                NavigationLink { StationDetailView(stationID: station.id) } label: {
+                                    StationRow(station: station)
+                                }
                             }
                         }
                     }
-                    if model.network.search(searchText, limit: 1).isEmpty { otherCities }
+                    if !byAddress.isEmpty {
+                        Section(header: SectionHeaderLabel(ProCopy.text("By address", "بر اساس نشانی", settings.language))) {
+                            ForEach(byAddress) { station in
+                                NavigationLink { StationDetailView(stationID: station.id) } label: {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        StationRow(station: station)
+                                        Text(station.addressFA ?? "").font(.app(.caption)).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if results.isEmpty { otherCities }
                 }
             }
             .navigationTitle(model.activeNetwork.map { (settings.language == .farsi ? $0.cityFA : $0.cityEN) + ($0.mode == .brt ? " · BRT" : "") } ?? Loc.appName.string(for: settings.language))

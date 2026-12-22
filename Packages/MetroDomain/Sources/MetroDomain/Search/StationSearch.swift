@@ -11,6 +11,9 @@ enum StationSearch {
     private static let spelledOut = ["7": ["هفت", "haft"], "15": ["پانزده", "panzdah"], "17": ["هفده", "hefdah"]]
     static func spellings(of word: String) -> [String] { [word] + (spelledOut[word] ?? []) }
 
+    /// Words in most addresses, which say nothing about which one.
+    static let addressFiller: Set<String> = ["خیابان", "میدان", "بزرگراه", "اتوبان", "بلوار", "تقاطع", "ضلع", "جنب", "شهید"]
+
     /// Short words are too easy to turn into each other, so they must be typed correctly.
     static func allowedTypos(in query: String) -> Int? {
         query.count < 4 ? nil : query.count < 8 ? 1 : 2

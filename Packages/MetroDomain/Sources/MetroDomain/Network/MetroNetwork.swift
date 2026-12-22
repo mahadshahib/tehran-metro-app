@@ -90,6 +90,18 @@ public struct MetroNetwork: Sendable {
     /// Color hex for a line, or nil if unknown.
     public func color(of lineID: LineID) -> String? { lines[lineID]?.colorHex }
 
+    /// Stations on a street or beside a landmark the rider typed, such as "بهشت زهرا" for Kahrizak. Name matches are `search`'s job.
+    public func searchAddresses(_ query: String, limit: Int = 10) -> [Station] {
+        let words = StationSearch.words(PersianNormalizer.normalize(query)).filter { !StationSearch.addressFiller.contains($0) }
+        guard words.joined().count > 2 else { return [] }
+        let named = Set(search(query, limit: .max).map(\.id))
+        return Array(sortedStations.filter { station in
+            guard !named.contains(station.id), let address = station.addressFA else { return false }
+            let joined = StationSearch.words(PersianNormalizer.normalize(address)).joined()
+            return words.allSatisfy { joined.contains($0) }
+        }.prefix(limit))
+    }
+
     /// Search stations by query across both languages, best matches first: exact, prefix, substring,
     /// then the same letters ignoring spaces and punctuation, then all words in any order.
     /// Only when none of those match does it fall back to names within a typo or two.
