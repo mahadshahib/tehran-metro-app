@@ -15,7 +15,7 @@ struct LineDetailView: View {
                 Section {
                     ForEach(Array(line.orderedStations.enumerated()), id: \.element) { index, stationID in
                         if let station = model.station(stationID) {
-                            NavigationLink(value: NavTarget.station(stationID)) {
+                            NavigationLink { StationDetailView(stationID: stationID) } label: {
                                 StationLineRow(
                                     station: station,
                                     color: Color(hex: line.colorHex),
@@ -33,7 +33,7 @@ struct LineDetailView: View {
                         Section(header: SectionHeaderLabel(branchTitle(branch))) {
                             ForEach(Array(branch.enumerated()), id: \.element) { index, stationID in
                                 if let station = model.station(stationID) {
-                                    NavigationLink(value: NavTarget.station(stationID)) {
+                                    NavigationLink { StationDetailView(stationID: stationID) } label: {
                                         StationLineRow(
                                             station: station,
                                             color: Color(hex: line.colorHex),

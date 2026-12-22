@@ -26,7 +26,7 @@ struct LinesView: View {
                 if searchText.isEmpty {
                     Section(header: SectionHeaderLabel(Loc.lines.string(for: settings.language))) {
                         ForEach(model.network.sortedLines) { line in
-                            NavigationLink(value: NavTarget.line(line.id)) {
+                            NavigationLink { LineDetailView(lineID: line.id) } label: {
                                 LineRow(line: line)
                             }
                         }
@@ -39,7 +39,7 @@ struct LinesView: View {
                                 .foregroundStyle(.secondary)
                         }
                         ForEach(results) { station in
-                            NavigationLink(value: NavTarget.station(station.id)) {
+                            NavigationLink { StationDetailView(stationID: station.id) } label: {
                                 StationRow(station: station)
                             }
                         }
@@ -49,7 +49,6 @@ struct LinesView: View {
             .navigationTitle(model.activeNetwork.map { (settings.language == .farsi ? $0.cityFA : $0.cityEN) + ($0.mode == .brt ? " · BRT" : "") } ?? Loc.appName.string(for: settings.language))
             .toolbar { ToolbarItem(placement: .topBarTrailing) { cityMenu } }
             .searchable(text: $searchText, prompt: Loc.searchStations.string(for: settings.language))
-            .navigationDestination(for: NavTarget.self) { $0.destination }
         }
     }
 
@@ -109,18 +108,5 @@ private struct LineRow: View {
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// Type-safe navigation targets shared across the app.
-enum NavTarget: Hashable {
-    case line(LineID)
-    case station(StationID)
-
-    @ViewBuilder var destination: some View {
-        switch self {
-        case .line(let id): LineDetailView(lineID: id)
-        case .station(let id): StationDetailView(stationID: id)
-        }
     }
 }

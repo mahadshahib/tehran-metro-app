@@ -95,7 +95,6 @@ struct SchematicMapView: View {
             .sheet(item: Binding(get: { selected.map(Wrapped.init) }, set: { selected = $0?.id })) { w in
                 NavigationStack {
                     StationDetailView(stationID: w.id)
-                        .navigationDestination(for: NavTarget.self) { $0.destination }
                 }
                     .presentationDetents([.medium, .large])
             }

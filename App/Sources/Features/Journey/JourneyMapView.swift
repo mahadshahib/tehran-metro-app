@@ -41,7 +41,7 @@ struct JourneyMapView: View {
             }.navigationTitle(t("Journey map", "نقشه سفر")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("Done", "تمام")) { dismiss() } } }
                 .sheet(item: Binding(get: { selected.map(SelectedStation.init) }, set: { selected = $0?.id })) { item in
-                    NavigationStack { StationDetailView(stationID: item.id).navigationDestination(for: NavTarget.self) { $0.destination } }
+                    NavigationStack { StationDetailView(stationID: item.id) }
                 }
         }
     }

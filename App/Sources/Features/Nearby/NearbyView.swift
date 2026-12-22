@@ -57,7 +57,6 @@ struct NearbyView: View {
             }
             .navigationTitle(Loc.tabNearby.string(for: lang))
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: NavTarget.self) { $0.destination }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) { reachabilityBadge }
                 ToolbarItem(placement: .topBarLeading) {
@@ -69,7 +68,7 @@ struct NearbyView: View {
             .sheet(item: $activeSheet, onDismiss: { selected = nil }) { sheet in
                 switch sheet {
                 case .detail(let id):
-                    NavigationStack { StationDetailView(stationID: id).navigationDestination(for: NavTarget.self) { $0.destination } }
+                    NavigationStack { StationDetailView(stationID: id) }
                         .presentationDetents([.medium, .large])
                 case .plan(let id):
                     JourneyPlannerView(presetOrigin: id)
@@ -236,7 +235,7 @@ private struct NearbyRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
-            NavigationLink(value: NavTarget.station(station.id)) {
+            NavigationLink { StationDetailView(stationID: station.id) } label: {
                 HStack(spacing: DS.Spacing.s) {
                     StationRow(station: station)
                     if isNearest {

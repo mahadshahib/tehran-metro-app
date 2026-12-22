@@ -42,7 +42,6 @@ struct JourneyPlannerView: View {
                 }
             }
             .navigationTitle(Loc.tabJourney.string(for: lang))
-            .navigationDestination(for: NavTarget.self) { $0.destination }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     NavigationLink { FavoritesView() } label: { Image(systemName: "star") }
