@@ -37,7 +37,7 @@ struct TripHistoryView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(name(trip.plan.origin) + lang.arrow + name(trip.plan.destination)).font(.app(.headline))
                             if let via = trip.plan.via { Text(t("Via ", "توقف در ") + name(via)).font(.app(.caption)).foregroundStyle(.secondary) }
-                            Text(trip.completedAt, format: .dateTime.month().day().hour().minute().locale(lang.swiftUILocale)).font(.app(.caption)).foregroundStyle(.secondary)
+                            Text(trip.completedAt, format: Date.FormatStyle(locale: lang.swiftUILocale, calendar: lang.calendar).month().day().hour().minute()).font(.app(.caption)).foregroundStyle(.secondary)
                             Text(Loc.stopsLabel(trip.plan.totalStops, language: lang) + " · " + Numerals.minutes(trip.elapsedMinutes, language: lang)).font(.app(.caption))
                         }.padding(.vertical, 4)
                     }

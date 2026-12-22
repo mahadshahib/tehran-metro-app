@@ -59,7 +59,7 @@ import MetroDomain
                 }
                 if rideIndex < plan.rides.count - 1 { text(t("Planned stopover: ", "توقف برنامه‌ریزی‌شده: ") + Numerals.minutes(plan.stopoverMinutes, language: language), size: 12, bold: true, space: 18) }
             }
-            text(t("Created: ", "زمان تهیه: ") + Date.now.formatted(.dateTime.year().month().day().hour().minute().locale(settings.language.swiftUILocale)), size: 9, color: .darkGray)
+            text(t("Created: ", "زمان تهیه: ") + Date.now.formatted(Date.FormatStyle(locale: settings.language.swiftUILocale, calendar: settings.language.calendar).year().month().day().hour().minute()), size: 9, color: .darkGray)
             if let source = model.activeNetwork {
                 text(source.license + "\n" + source.sourceURL, size: 9, color: .darkGray)
             } else {

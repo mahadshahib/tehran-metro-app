@@ -5,12 +5,10 @@ struct JourneyProTools: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     @Environment(SubscriptionStore.self) private var subscription
-    @Environment(TripStore.self) private var trips
     @Environment(DepartureReminders.self) private var reminders
     let plan: JourneyPlan
     var excludedLines: Set<LineID> = []
     let select: (RouteMode) -> Void
-    @Environment(\.tripOwner) private var tripOwner
     @State private var showPro = false
     @State private var opened = Date.now
     @State private var chosenArrival: Date?
@@ -53,9 +51,6 @@ struct JourneyProTools: View {
                     reminderControls(departure: departure)
                     Text(t("Approximate ride and transfer time plus your buffer. Add walking time and allow for train waits; no timetable is available.", "زمان تقریبی سفر و تعویض خط به‌اضافه حاشیه اطمینان شما. زمان پیاده‌روی و انتظار قطار را هم در نظر بگیرید؛ جدول حرکت در دسترس نیست."))
                         .font(.app(.caption)).foregroundStyle(.secondary)
-                    Button { trips.requestStart(plan, from: tripOwner) } label: {
-                        Label(t("Start guided trip", "شروع سفر همراه"), systemImage: "play.fill").font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 8)
-                    }.buttonStyle(.borderedProminent).accessibilityIdentifier("journey.startTrip")
                 } else {
                     Text(t("Compare routes, plan your departure and follow every stop offline.", "مسیرها را مقایسه کنید، زمان حرکت را بدانید و سفر را ایستگاه‌به‌ایستگاه آفلاین دنبال کنید."))
                         .font(.app(.subheadline)).foregroundStyle(.secondary)
@@ -75,7 +70,7 @@ struct JourneyProTools: View {
             } label: { Label(t("Remind me when to leave", "زمان حرکت یادآوری کن"), systemImage: "bell.badge") }
                 .disabled(departure.timeIntervalSinceNow < 5 || reminders.busy)
             if let scheduled = reminders.date(for: link) {
-                Text(t("Reminder: ", "یادآوری: ") + scheduled.formatted(.dateTime.month().day().hour().minute().locale(lang.swiftUILocale)))
+                Text(t("Reminder: ", "یادآوری: ") + scheduled.formatted(Date.FormatStyle(locale: lang.swiftUILocale, calendar: lang.calendar).month().day().hour().minute()))
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
             if let message = reminders.message { Text(message).font(.app(.caption)).foregroundStyle(.secondary) }
@@ -102,5 +97,18 @@ struct JourneyProTools: View {
                 }
             }
         }
+    }
+}
+
+/// Sits above the station list, so starting the trip never means scrolling past the whole route.
+struct StartTripButton: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(TripStore.self) private var trips
+    @Environment(\.tripOwner) private var tripOwner
+    let plan: JourneyPlan
+    var body: some View {
+        Button { trips.requestStart(plan, from: tripOwner) } label: {
+            Label(ProCopy.text("Start guided trip", "شروع سفر همراه", settings.language), systemImage: "play.fill").font(.app(.headline)).frame(maxWidth: .infinity).padding(.vertical, 8)
+        }.buttonStyle(.borderedProminent).accessibilityIdentifier("journey.startTrip")
     }
 }

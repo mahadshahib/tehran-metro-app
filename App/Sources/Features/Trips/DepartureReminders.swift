@@ -70,7 +70,7 @@ struct DepartureRemindersView: View {
             ForEach(reminders.scheduled) { reminder in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(reminder.title).font(.app(.headline))
-                    Text(reminder.date, format: .dateTime.month().day().hour().minute().locale(settings.language.swiftUILocale)).font(.app(.subheadline)).foregroundStyle(.secondary)
+                    Text(reminder.date, format: Date.FormatStyle(locale: settings.language.swiftUILocale, calendar: settings.language.calendar).month().day().hour().minute()).font(.app(.subheadline)).foregroundStyle(.secondary)
                 }.padding(.vertical, 6)
             }.onDelete { offsets in for id in offsets.map({ reminders.scheduled[$0].id }) { reminders.remove(id) } }
             Text(ProCopy.text("Local notifications use your estimated departure time and do not monitor live train service. System notification settings control delivery.", "اعلان محلی بر اساس زمان حرکت تخمینی است و وضعیت زنده قطارها را بررسی نمی‌کند. تنظیمات اعلان دستگاه روی تحویل یادآوری اثر دارد.", settings.language))
