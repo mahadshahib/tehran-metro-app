@@ -10,6 +10,7 @@ struct StationDetailView: View {
 
     @Environment(PlacesStore.self) private var places
     @State private var isFavorite = false
+    @ScaledMetric private var facilityWidth = 110.0
     @State private var placeMessage: String?
 
     private var station: Station? { model.station(stationID) }
@@ -91,7 +92,7 @@ struct StationDetailView: View {
         return Group {
             if !items.isEmpty {
                 Section(header: SectionHeaderLabel(Loc.facilities.string(for: settings.language))) {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: DS.Spacing.s)], alignment: .leading) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: facilityWidth), spacing: DS.Spacing.s)], alignment: .leading) {
                         ForEach(items, id: \.label) { item in
                             Label(item.label, systemImage: item.symbol)
                                 .font(.app(.subheadline))

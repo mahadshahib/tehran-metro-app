@@ -150,7 +150,7 @@ enum FontRegistrar {
         }
 
         // Segmented controls.
-        if let seg = AppFont.uiFont(size: 13, weight: .medium, maximum: 15) {
+        if let seg = AppFont.uiFont(size: 13, weight: .medium, maximum: 13) {
             UISegmentedControl.appearance().setTitleTextAttributes([.font: seg], for: .normal)
             UISegmentedControl.appearance().setTitleTextAttributes([.font: seg], for: .selected)
         }
