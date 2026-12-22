@@ -11,17 +11,21 @@ struct TehranMetroApp: App {
     @State private var subscription: SubscriptionStore
     @State private var trips = TripStore.shared
     @State private var places = PlacesStore()
-    @State private var networks = TransitLibrary()
+    @State private var networks: TransitLibrary
     @State private var navigation = JourneyNavigation.shared
     @State private var reminders = DepartureReminders()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         FontRegistrar.registerBundledFonts()
-        let model = AppModel(), settings = AppSettings(), subscription = SubscriptionStore()
+        let model = AppModel(), settings = AppSettings(), subscription = SubscriptionStore(), networks = TransitLibrary()
+        // Before the first frame, and before a background launch updates the Live Activity: both need the rider's own city.
+        if let id = UserDefaults.standard.string(forKey: "networks.active"), id != "bundled",
+           let pack = try? networks.load(id) { try? model.use(pack) }
         _model = State(initialValue: model)
         _settings = State(initialValue: settings)
         _subscription = State(initialValue: subscription)
+        _networks = State(initialValue: networks)
         // Set here, not in a view, so the Lock Screen intent works when iOS launches the app in the background.
         TripStore.shared.onChange = { session in
             TripLiveActivity.sync(session, model: model, settings: settings, isPro: subscription.isPro)
@@ -40,10 +44,6 @@ struct TehranMetroApp: App {
                 .environment(networks)
                 .environment(navigation)
                 .environment(reminders)
-                .task {
-                    if let id = UserDefaults.standard.string(forKey: "networks.active"), id != "bundled",
-                       let pack = try? networks.load(id) { try? model.use(pack) }
-                }
                 .onOpenURL { url in
                     if JourneyLink(url: url) != nil { navigation.open(url) }
                     else { Task { await subscription.handle(url, language: settings.language) } }
