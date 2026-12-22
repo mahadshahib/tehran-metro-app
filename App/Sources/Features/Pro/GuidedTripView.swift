@@ -67,11 +67,17 @@ struct GuidedTripView: View {
                 Text(t("Stops remaining: ", "ایستگاه باقی‌مانده: ") + Numerals.string(session.remainingStops, language: lang))
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
                 if !session.isAtDestination {
-                    Text("≈ " + Numerals.minutes(Int((session.plan.remainingSeconds(rideIndex: session.rideIndex, stopIndex: session.stopIndex) / 60).rounded(.up)), language: lang))
-                        .font(.app(.title3, weight: .semibold))
-                    TimelineView(.everyMinute) { context in
-                        Text(t("Estimated time left · arriving about ", "زمان تقریبی باقی‌مانده · رسیدن حدود ") + Numerals.clock(session.expectedArrival(now: context.date), language: lang))
-                    }.font(.app(.caption)).foregroundStyle(.secondary)
+                    TimelineView(minutes(of: session)) { context in
+                        let arrival = session.expectedArrival(now: context.date)
+                        // A stopover is spent by the clock; a ride only by reaching stations.
+                        let left = session.isAtRideEnd ? arrival.timeIntervalSince(context.date)
+                            : session.plan.remainingSeconds(rideIndex: session.rideIndex, stopIndex: session.stopIndex)
+                        VStack(spacing: 16) {
+                            Text("≈ " + Numerals.minutes(Int((left / 60).rounded(.up)), language: lang)).font(.app(.title3, weight: .semibold))
+                            Text(t("Estimated time left · arriving about ", "زمان تقریبی باقی‌مانده · رسیدن حدود ") + Numerals.clock(arrival, language: lang))
+                                .font(.app(.caption)).foregroundStyle(.secondary)
+                        }
+                    }
                 }
             }.padding(24).frame(maxWidth: .infinity).background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 28))
             if !session.isAtDestination { nextStep(session) }
@@ -121,11 +127,19 @@ struct GuidedTripView: View {
             }.buttonStyle(.borderedProminent).accessibilityIdentifier("trip.nextStop")
         }
     }
+    /// Ticks on whole minutes after the last confirmed stop, so a stopover ends exactly on one.
+    private func minutes(of session: TripSession) -> PeriodicTimelineSchedule { .periodic(from: session.progressAt ?? .now, by: 60) }
     @ViewBuilder private func nextStep(_ session: TripSession) -> some View {
         if session.isAtRideEnd {
             if let ends = session.stopoverEnds {
-                Text(t("Planned stopover: ", "توقف برنامه‌ریزی‌شده: ") + Numerals.minutes(session.plan.stopoverMinutes, language: lang)
-                     + t(" · until ", " · تا ") + Numerals.approximateClock(ends, language: lang)).font(.app(.subheadline))
+                TimelineView(minutes(of: session)) { context in
+                    if ends <= context.date, let guidance = TripGuidance(session, model: model, settings: settings, now: context.date) {
+                        Label(guidance.text, systemImage: guidance.icon).font(.app(.headline)).foregroundStyle(.warning)
+                    } else {
+                        Text(t("Planned stopover: ", "توقف برنامه‌ریزی‌شده: ") + Numerals.minutes(session.plan.stopoverMinutes, language: lang)
+                             + t(" · until ", " · تا ") + Numerals.approximateClock(ends, language: lang)).font(.app(.subheadline))
+                    }
+                }
             }
             if let leg = session.plan.rides.dropFirst(session.rideIndex + 1).first?.legs.first {
                 HStack { LineBadge(lineID: leg.line); Text(Loc.toward.string(for: lang) + " " + name(leg.towardTerminal)).font(.app(.subheadline)) }

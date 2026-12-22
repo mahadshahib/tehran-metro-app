@@ -31,10 +31,16 @@ struct StationPickerView: View {
                     }
                 } else {
                     let results = model.network.search(searchText).filter(\.isInService)
-                    if results.isEmpty {
+                    let byAddress = model.network.searchAddresses(searchText).filter(\.isInService)
+                    if results.isEmpty && byAddress.isEmpty {
                         Text(Loc.noResults.string(for: settings.language)).foregroundStyle(.secondary)
                     }
                     ForEach(results) { row($0) }
+                    if !byAddress.isEmpty {
+                        Section(header: SectionHeaderLabel(ProCopy.text("By address", "بر اساس نشانی", settings.language))) {
+                            ForEach(byAddress) { row($0, showsAddress: true) }
+                        }
+                    }
                 }
             }
             .navigationTitle(title)
@@ -80,13 +86,18 @@ struct StationPickerView: View {
         }
     }
 
-    private func row(_ station: Station) -> some View {
+    private func row(_ station: Station, showsAddress: Bool = false) -> some View {
         Button {
             UserDataStore.recordRecent(station.id, context: context)
             onSelect(station.id)
             dismiss()
         } label: {
-            StationRow(station: station)
+            VStack(alignment: .leading, spacing: 4) {
+                StationRow(station: station)
+                if showsAddress, let address = station.addressFA {
+                    Text(address).font(.app(.caption)).foregroundStyle(.secondary)
+                }
+            }
         }
         .buttonStyle(.plain)
     }

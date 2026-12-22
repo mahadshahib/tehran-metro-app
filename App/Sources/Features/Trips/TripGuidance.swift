@@ -6,7 +6,7 @@ struct TripGuidance {
     let text: String
     let icon: String
 
-    init?(_ session: TripSession, model: AppModel, settings: AppSettings) {
+    init?(_ session: TripSession, model: AppModel, settings: AppSettings, now: Date = .now) {
         let lang = settings.language
         func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
         func change(at stop: JourneyStop, to line: LineID) -> String {
@@ -19,7 +19,7 @@ struct TripGuidance {
             text = t("You have arrived", "به مقصد رسیدید"); icon = "checkmark.seal.fill"
         } else if session.isAtRideEnd {
             let ends = session.stopoverEnds
-            text = ends.map { $0 <= .now } == true ? t("Stopover over: time to continue", "توقف تمام شد؛ وقت ادامه مسیر است")
+            text = ends.map { $0 <= now } == true ? t("Stopover over: time to continue", "توقف تمام شد؛ وقت ادامه مسیر است")
                 : t("Your stopover", "توقف بین راه") + (ends.map { t(" · until ", " · تا ") + Numerals.approximateClock($0, language: lang) } ?? "")
             icon = "cup.and.saucer.fill"
         } else if let line = session.stop.transferTo {
