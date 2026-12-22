@@ -20,11 +20,6 @@ struct ProView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     hero
                     if store.isPro { activeCard } else { purchaseCard }
-                    if let message = store.message {
-                        Label(message, systemImage: store.isPro ? "checkmark.circle.fill" : "info.circle")
-                            .font(.app(.footnote)).foregroundStyle(store.isPro ? .green : .secondary)
-                            .accessibilityIdentifier("subscription.message")
-                    }
                     Text(t("Everything in Pro", "همه امکانات پرو")).font(.app(.title3, weight: .bold)).padding(.top, 4)
                     VStack(alignment: .leading, spacing: 18) {
                         feature("map.fill", .indigo, t("Offline map and route planning", "نقشه آفلاین و مسیریابی"), t("The metro map, station search, nearby stations and journey planning, all without internet.", "نقشه مترو، جست‌وجوی ایستگاه، نزدیک‌ترین ایستگاه و مسیریابی، همه بدون اینترنت."))
@@ -84,6 +79,14 @@ struct ProView: View {
             }
         }
     }
+    /// Shown next to the button that caused it; below the card it was off screen.
+    @ViewBuilder private var statusMessage: some View {
+        if let message = store.message {
+            Label(message, systemImage: store.isPro ? "checkmark.circle.fill" : "exclamationmark.circle")
+                .font(.app(.subheadline)).foregroundStyle(store.isPro ? .green : .orange)
+                .accessibilityIdentifier("subscription.message")
+        }
+    }
     private var activeCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label(t("Pro is active", "اشتراک پرو فعال است"), systemImage: "checkmark.seal.fill").font(.app(.headline)).foregroundStyle(.green)
@@ -92,6 +95,7 @@ struct ProView: View {
             }
             Text(t("Manage renewal in SibApp. Use the same number to restore on another device.", "تمدید اشتراک را در سیب‌اپ مدیریت کنید. برای بازیابی در دستگاه دیگر همین شماره را وارد کنید."))
                 .font(.app(.footnote)).foregroundStyle(.secondary)
+            statusMessage
             accountActions
         }.metroCard()
     }
@@ -110,6 +114,7 @@ struct ProView: View {
                     .environment(\.layoutDirection, .leftToRight)
                     .accessibilityIdentifier("subscription.phone")
                 primary(t("Continue", "ادامه")) { submitPhone() }
+                statusMessage
                 Text(t("Already subscribed? The same number restores Pro on any device.", "قبلاً خریده‌اید؟ با همین شماره، پرو روی هر دستگاهی بازیابی می‌شود."))
                     .font(.app(.footnote)).foregroundStyle(.secondary)
             } else {
@@ -118,6 +123,10 @@ struct ProView: View {
                         openURL(url) { success in if !success { store.couldNotOpen(language: lang) } }
                     }
                 }
+                statusMessage
+                Divider()
+                Text(t("Paid but still locked? Check that this is your SibApp number, then tap Restore purchases.", "پرداخت کرده‌اید ولی فعال نشده؟ مطمئن شوید این شماره حساب سیب‌اپ شماست و بعد «بازیابی خریدها» را بزنید."))
+                    .font(.app(.footnote)).foregroundStyle(.secondary)
                 accountActions
             }
             Label(t("Secure payment in SibApp. Renewal is managed there.", "پرداخت امن در سیب‌اپ. تمدید هم همان‌جا مدیریت می‌شود."), systemImage: "lock.shield")
@@ -166,7 +175,7 @@ struct ProView: View {
 
     private var accountActions: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let phone = store.phone { Text(phone).font(.app(.caption)).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight) }
+            if let phone = store.phone { Text(phone).font(.app(.headline)).environment(\.layoutDirection, .leftToRight) }
             Button { Task { await store.restore(language: lang) } } label: { Label(t("Restore purchases", "بازیابی خریدها"), systemImage: "arrow.clockwise") }.disabled(store.busy)
             Button(t("Change phone number", "تغییر شماره موبایل"), role: .destructive) { store.signOut() }.disabled(store.busy)
         }.font(.app(.subheadline))
