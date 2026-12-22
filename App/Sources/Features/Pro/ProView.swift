@@ -64,9 +64,13 @@ struct ProView: View {
                     .font(.app(.title, weight: .bold)).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            Image(systemName: "tram.fill").font(.system(size: 34, weight: .semibold))
-                .padding(16).background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 22))
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: "tram.fill").font(.system(size: 34, weight: .semibold))
+                    .padding(16).background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 22))
+                    .accessibilityHidden(true)
+            }
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)   // larger, and its words break in the middle
         .foregroundStyle(.white).padding(22)
         .background(LinearGradient(colors: [Color(hex: "#0E302D"), Color(hex: "#247566"), Color(hex: "#3BA58C")], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 28))
     }
@@ -155,11 +159,11 @@ struct ProView: View {
                         row {
                             VStack(alignment: .leading, spacing: 3) {
                                 heading {
-                                    Text(product.annual ? t("Yearly", "سالانه") : t("Monthly", "ماهانه")).font(.app(.headline)).fixedSize()
+                                    Text(product.annual ? t("Yearly", "سالانه") : t("Monthly", "ماهانه")).font(.app(.headline)).fixedSize(horizontal: !stacked, vertical: true)
                                     if product.annual, let saving = store.annualSaving {
                                         Text(t("Save ", "") + Numerals.string(saving, language: lang) + t("%", "٪ صرفه‌جویی"))
-                                            .font(.app(.caption2, weight: .bold)).foregroundStyle(.white).lineLimit(1).fixedSize()
-                                            .padding(.horizontal, 7).padding(.vertical, 3).background(Color(hex: "#A84B00"), in: Capsule())
+                                            .font(.app(.caption2, weight: .bold)).foregroundStyle(.white).lineLimit(stacked ? nil : 1).fixedSize(horizontal: !stacked, vertical: true)
+                                            .padding(.horizontal, 7).padding(.vertical, 3).background(Color(hex: "#A84B00"), in: RoundedRectangle(cornerRadius: 12))
                                     }
                                 }
                                 if product.annual, let info, info.lengthDays > 0 {
@@ -169,7 +173,7 @@ struct ProView: View {
                             }
                             if !stacked { Spacer() }
                             Text(info.map { price($0.priceToman) } ?? t("Price in SibApp", "قیمت در سیب‌اپ"))
-                                .font(.app(.subheadline, weight: .bold)).fixedSize()
+                                .font(.app(.subheadline, weight: .bold)).fixedSize(horizontal: !stacked, vertical: true)
                         }
                         if stacked { Spacer(minLength: 0) }
                     }.padding(14).foregroundStyle(.primary)
@@ -179,6 +183,7 @@ struct ProView: View {
                     .accessibilityIdentifier(product.annual ? "subscription.annual" : "subscription.monthly")
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
     }
 
     private var accountActions: some View {
