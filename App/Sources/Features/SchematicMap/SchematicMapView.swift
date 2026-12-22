@@ -9,6 +9,8 @@ import MetroDomain
 struct SchematicMapView: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
+    @Environment(LocationManager.self) private var location
+    @Environment(\.openURL) private var openURL
 
     @State private var zoom: CGFloat = 1
     @State private var pan: CGSize = .zero
@@ -19,10 +21,15 @@ struct SchematicMapView: View {
     @State private var selected: StationID?
     @State private var selectedLine: LineID?
     @State private var mapSize: CGSize = .zero
+    /// The station closest to the rider, once they ask for it.
+    @State private var nearest: StationID?
+    @State private var isLocating = false
+    @State private var locationProblem: String?
     var plan: JourneyPlan? = nil
     var embedded = false
     /// Opens centered on this station, with a ring around it.
     var focus: StationID? = nil
+    private var ringed: StationID? { nearest ?? focus }
     private var routeStations: Set<StationID> { Set(plan?.rides.flatMap { $0.legs.flatMap(\.stations) } ?? []) }
 
     private let padding: CGFloat = 26
@@ -87,14 +94,32 @@ struct SchematicMapView: View {
                     NavigationLink { StationExplorerView() } label: { Image(systemName: "list.bullet") }
                         .accessibilityLabel(ProCopy.text("Browse stations as a list", "نمایش فهرست ایستگاه‌ها", settings.language))
                 }
+                if plan == nil && focus == nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { findNearest() } label: { Image(systemName: nearest == nil ? "location" : "location.fill") }
+                            .accessibilityLabel(ProCopy.text("Show the station nearest to me", "نمایش نزدیک‌ترین ایستگاه به من", settings.language))
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         withMotion(.spring(duration: 0.35)) {
-                            if plan != nil { fit(routeStations, in: mapSize) } else { resetView(); selectedLine = nil; showFocus(in: mapSize) }
+                            if plan != nil { fit(routeStations, in: mapSize) } else { resetView(); selectedLine = nil; nearest = nil; showFocus(in: mapSize) }
                         }
                     } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
                     .accessibilityLabel(Loc.recenter.string(for: settings.language))
                 }
+            }
+            .modifier(TracksLocation(active: isLocating))
+            .onChange(of: location.fixedAt) { showNearestIfAsked() }
+            .onChange(of: location.failedAt) { if isLocating { giveUp(Loc.locationUnavailable.string(for: settings.language)) } }
+            .onChange(of: location.isDenied) { _, denied in if denied && isLocating { giveUp(locationOff) } }
+            .alert(locationProblem ?? "", isPresented: Binding(get: { locationProblem != nil }, set: { if !$0 { locationProblem = nil } })) {
+                if location.isDenied {
+                    Button(ProCopy.text("Allow location in Settings", "فعال‌کردن موقعیت مکانی در تنظیمات", settings.language)) {
+                        openURL(URL(string: UIApplication.openSettingsURLString)!)
+                    }
+                }
+                Button(ProCopy.text("OK", "باشه", settings.language), role: .cancel) {}
             }
             .sheet(item: Binding(get: { selected.map(Wrapped.init) }, set: { selected = $0?.id })) { w in
                 NavigationStack {
@@ -163,13 +188,13 @@ struct SchematicMapView: View {
         }
 
         ctx.opacity = 1
-        if let focus, let p = layout.screenPoint(focus, in: size, zoom: zoom, pan: pan, padding: padding) {
+        if let ringed, let p = layout.screenPoint(ringed, in: size, zoom: zoom, pan: pan, padding: padding) {
             ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 15, y: p.y - 15, width: 30, height: 30)), with: .color(.accentColor), lineWidth: 4)
         }
         // 3) Labels — interchanges + terminals always; others when zoomed in.
         let showAll = zoom >= 2.2
         let terminals = Set(model.network.sortedLines.flatMap(model.network.openTerminals))
-        func rank(_ station: Station) -> Int { station.id == focus ? -1 : terminals.contains(station.id) ? 0 : station.isInterchange || routeStations.contains(station.id) ? 1 : 2 }
+        func rank(_ station: Station) -> Int { station.id == ringed ? -1 : terminals.contains(station.id) ? 0 : station.isInterchange || routeStations.contains(station.id) ? 1 : 2 }
         // Most important names claim space first; a label that would overlap one already drawn is skipped.
         let ordered = model.network.stations.values.sorted { (rank($0), $0.id) < (rank($1), $1.id) }
         // Dots count as taken space for ordinary names, so they never sit on their line's next stops.
@@ -327,8 +352,36 @@ struct SchematicMapView: View {
                      height: (size.height / 2 - (minY + maxY) / 2) * fit)
     }
 
+    private func findNearest() {
+        Haptics.tap()
+        guard !location.isDenied else { giveUp(locationOff); return }
+        isLocating = true
+        showNearestIfAsked()
+    }
+
+    private func showNearestIfAsked() {
+        guard isLocating, location.isFresh, let here = location.lastCoordinate else { return }
+        guard let station = model.network.nearestStation(to: here) else {
+            giveUp(ProCopy.text("You're far from this network, so no station is within reach.", "از این شبکه دور هستید و ایستگاهی در نزدیکی شما نیست.", settings.language))
+            return
+        }
+        isLocating = false
+        selectedLine = nil
+        nearest = station.id
+        withMotion(.spring(duration: 0.35)) { showFocus(in: mapSize) }
+    }
+
+    private var locationOff: String {
+        ProCopy.text("Location access is off, so the map can't show your nearest station.", "دسترسی به موقعیت مکانی خاموش است و نقشه نمی‌تواند نزدیک‌ترین ایستگاه را نشان دهد.", settings.language)
+    }
+
+    private func giveUp(_ problem: String) {
+        isLocating = false
+        locationProblem = problem
+    }
+
     private func showFocus(in size: CGSize) {
-        guard let focus, let p = layout?.screenPoint(focus, in: size, zoom: 1, pan: .zero, padding: padding) else { return }
+        guard let ringed, let p = layout?.screenPoint(ringed, in: size, zoom: 1, pan: .zero, padding: padding) else { return }
         zoom = 4
         pan = CGSize(width: (size.width / 2 - p.x) * 4, height: (size.height / 2 - p.y) * 4)
     }
