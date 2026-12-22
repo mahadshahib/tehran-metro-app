@@ -9,8 +9,9 @@ struct LineBadge: View {
     let lineID: LineID
     var compact: Bool = false
 
+    private var hex: String { model.line(lineID)?.colorHex ?? "#888888" }
     private var color: Color {
-        Color(hex: model.line(lineID)?.colorHex ?? "#888888")
+        Color(hex: hex)
     }
 
     var body: some View {
@@ -18,7 +19,7 @@ struct LineBadge: View {
         if compact {
             Text(number)
                 .font(.app(.caption, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.text(onHex: hex))
                 .frame(width: 20, height: 20)
                 .background(color, in: Circle())
                 .accessibilityLabel(Loc.lineName(lineID, language: settings.language))
@@ -31,7 +32,7 @@ struct LineBadge: View {
             .padding(.horizontal, DS.Spacing.s)
             .padding(.vertical, DS.Spacing.xs)
             .background(color.opacity(0.12), in: Capsule())
-            .foregroundStyle(color)
+            .foregroundStyle(.primary)   // the dot carries the color; yellow text is unreadable
             .accessibilityElement(children: .combine)
         }
     }

@@ -12,9 +12,12 @@ struct JourneyProTools: View {
     let select: (RouteMode) -> Void
     @Environment(\.tripOwner) private var tripOwner
     @State private var showPro = false
-    @State private var arrival = Date.now.addingTimeInterval(3600)
+    @State private var opened = Date.now
+    @State private var chosenArrival: Date?
     @State private var buffer = 5
     private var lang: AppLanguage { settings.language }
+    /// Until the rider picks a time: reachable for this trip's length, leaving in 15 minutes.
+    private var arrival: Date { chosenArrival ?? opened.addingTimeInterval(plan.totalSeconds + Double(buffer) * 60 + 900) }
     private func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { _ in
@@ -33,7 +36,7 @@ struct JourneyProTools: View {
                             .font(.app(.caption)).foregroundStyle(.secondary)
                     }
                     Divider()
-                    DatePicker(t("Arrive by", "زمان رسیدن"), selection: $arrival, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
+                    DatePicker(t("Arrive by", "زمان رسیدن"), selection: Binding(get: { arrival }, set: { chosenArrival = $0 }), in: Date.now..., displayedComponents: [.date, .hourAndMinute])
                         .font(.app(.subheadline))
                     Stepper(value: $buffer, in: 0...30, step: 5) {
                         Text(t("Buffer: ", "حاشیه اطمینان: ") + Numerals.minutes(buffer, language: lang)).font(.app(.subheadline))
