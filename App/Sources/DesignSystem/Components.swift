@@ -12,7 +12,7 @@ struct LineBadge: View {
 
     private var hex: String { model.line(lineID)?.colorHex ?? "#888888" }
     private var color: Color {
-        Color(hex: hex)
+        Color(lineHex: hex)
     }
 
     var body: some View {

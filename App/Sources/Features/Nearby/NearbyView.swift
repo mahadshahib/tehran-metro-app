@@ -131,7 +131,7 @@ struct NearbyView: View {
                     // Not `Marker`: those pins stay invisible until map tiles have loaded, so offline the map was empty.
                     Annotation(settings.stationName(station), coordinate: station.clLocation) {
                         Circle().fill(Color(.systemBackground))
-                            .overlay(Circle().stroke(Color(hex: station.lines.first.flatMap { model.line($0)?.colorHex } ?? "#888888"), lineWidth: 4))
+                            .overlay(Circle().stroke(Color(lineHex: station.lines.first.flatMap { model.line($0)?.colorHex } ?? "#888888"), lineWidth: 4))
                             .frame(width: 16, height: 16)
                             .padding(8).contentShape(Circle())   // a finger-sized target
                             .overlay(alignment: .top) {

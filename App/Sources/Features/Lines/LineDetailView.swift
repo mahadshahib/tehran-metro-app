@@ -18,7 +18,7 @@ struct LineDetailView: View {
                             NavigationLink { StationDetailView(stationID: stationID) } label: {
                                 StationLineRow(
                                     station: station,
-                                    color: Color(hex: line.colorHex),
+                                    color: Color(lineHex: line.colorHex),
                                     isFirst: index == 0,
                                     isLast: index == line.orderedStations.count - 1,
                                     otherLines: station.lines.filter { $0 != lineID }
@@ -41,7 +41,7 @@ struct LineDetailView: View {
                                     NavigationLink { StationDetailView(stationID: stationID) } label: {
                                         StationLineRow(
                                             station: station,
-                                            color: Color(hex: line.colorHex),
+                                            color: Color(lineHex: line.colorHex),
                                             isFirst: index == 0,
                                             isLast: index == branch.count - 1,
                                             otherLines: station.lines.filter { $0 != lineID }
