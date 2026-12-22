@@ -11,11 +11,18 @@ public struct MetroNetwork: Sendable {
     /// Convenience: stations sorted by English name.
     public let sortedStations: [Station]
 
+    /// Both names of every station, normalized once: search runs on each keystroke.
+    private let searchNames: [(station: Station, names: [String], joined: [String])]
+
     public init(stations: [StationID: Station], lines: [LineID: Line]) {
         self.stations = stations
         self.lines = lines
         self.sortedLines = lines.values.sorted { $0.id < $1.id }
         self.sortedStations = stations.values.sorted { $0.nameEN < $1.nameEN }
+        self.searchNames = sortedStations.map { station in
+            let names = [station.nameEN, station.nameFA].map(PersianNormalizer.normalize)
+            return (station, names, names.map { StationSearch.words($0).joined() })
+        }
     }
 
     public func station(_ id: StationID) -> Station? { stations[id] }
@@ -38,21 +45,29 @@ public struct MetroNetwork: Sendable {
     /// Color hex for a line, or nil if unknown.
     public func color(of lineID: LineID) -> String? { lines[lineID]?.colorHex }
 
-    /// Search stations by query across both languages, returning best-ordered
-    /// matches. Prefix matches rank above interior substring matches.
+    /// Search stations by query across both languages, best matches first: exact, prefix, substring,
+    /// then the same letters ignoring spaces and punctuation, then all words in any order.
+    /// Only when none of those match does it fall back to names within a typo or two.
     public func search(_ query: String, limit: Int = 50) -> [Station] {
         let q = PersianNormalizer.normalize(query)
         guard !q.isEmpty else { return Array(sortedStations.prefix(limit)) }
-        var scored: [(Station, Int)] = []
-        for station in sortedStations {
-            let en = PersianNormalizer.normalize(station.nameEN)
-            let fa = PersianNormalizer.normalize(station.nameFA)
-            let score: Int
-            if en == q || fa == q { score = 0 }
-            else if en.hasPrefix(q) || fa.hasPrefix(q) { score = 1 }
-            else if en.contains(q) || fa.contains(q) { score = 2 }
-            else { continue }
-            scored.append((station, score))
+        let words = StationSearch.words(q), joined = words.joined()
+
+        var scored: [(Station, Int)] = searchNames.compactMap { station, names, joinedNames in
+            if names.contains(q) { return (station, 0) }
+            if names.contains(where: { $0.hasPrefix(q) }) { return (station, 1) }
+            if names.contains(where: { $0.contains(q) }) { return (station, 2) }
+            guard joined.count > 1 else { return nil }
+            if joinedNames.contains(where: { $0.contains(joined) }) { return (station, 3) }
+            let hasAllWords = joinedNames.contains { name in
+                words.allSatisfy { word in StationSearch.spellings(of: word).contains { name.contains($0) } }
+            }
+            return hasAllWords ? (station, 4) : nil
+        }
+        if scored.isEmpty, let allowed = StationSearch.allowedTypos(in: joined) {
+            let distances = searchNames.map { ($0.station, $0.names.map { StationSearch.typos(joined, in: $0) }.min() ?? .max) }
+            let best = distances.map(\.1).min() ?? .max
+            if best <= allowed { scored = distances.filter { $0.1 == best } }
         }
         return scored
             .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.nameEN < $1.0.nameEN }
