@@ -34,3 +34,9 @@ struct ChipButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
+
+/// `withAnimation` for changes that move much of the screen: they jump instead when the rider asked iOS to reduce motion.
+@MainActor
+func withMotion(_ animation: Animation = .default, _ body: () -> Void) {
+    withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : animation, body)
+}

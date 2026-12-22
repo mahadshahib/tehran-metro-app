@@ -62,12 +62,12 @@ struct OnboardingView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
-            .animation(.easeInOut, value: index)
+            .animation(UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut, value: index)
 
             Button {
                 Haptics.tap()
                 if isLast { finish() }
-                else { withAnimation { index += 1 } }
+                else { withMotion { index += 1 } }
             } label: {
                 Text((isLast ? Loc.getStarted : Loc.next).string(for: lang))
             }

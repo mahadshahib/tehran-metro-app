@@ -89,7 +89,7 @@ struct SchematicMapView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        withAnimation(.spring(duration: 0.35)) {
+                        withMotion(.spring(duration: 0.35)) {
                             if plan != nil { fit(routeStations, in: mapSize) } else { resetView(); selectedLine = nil; showFocus(in: mapSize) }
                         }
                     } label: { Image(systemName: "arrow.up.left.and.arrow.down.right") }
@@ -242,7 +242,7 @@ struct SchematicMapView: View {
                 ForEach(model.network.sortedLines) { line in
                     Button {
                         guard plan == nil else { return }
-                        withAnimation {
+                        withMotion {
                             selectedLine = selectedLine == line.id ? nil : line.id
                             fit(selectedLine == nil ? [] : Set(line.allStations), in: mapSize)
                         }
@@ -311,7 +311,7 @@ struct SchematicMapView: View {
     }
 
     private func zoomIn(at location: CGPoint, size: CGSize) {
-        withAnimation(.spring(duration: 0.3)) {
+        withMotion(.spring(duration: 0.3)) {
             if zoom > 1.5 { resetView() } else { setZoom(4, around: location, size: size) }
         }
     }

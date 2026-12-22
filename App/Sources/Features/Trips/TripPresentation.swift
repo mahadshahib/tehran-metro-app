@@ -11,7 +11,15 @@ private struct TripPresentation: ViewModifier {
     @Environment(TripStore.self) private var trips
     @Environment(AppSettings.self) private var settings
     @Environment(JourneyNavigation.self) private var navigation
+    @Environment(AppModel.self) private var model
     @State private var owner = UUID().uuidString
+    /// A journey in another city is hidden from the app, so the rider needs to hear about it here.
+    private var replaceTitle: String {
+        if let active = trips.active, !model.canDisplay(active.plan) {
+            return ProCopy.text("You have a journey in progress in another city. Replace it?", "سفری در شهر دیگری در حال انجام دارید. جایگزین شود؟", settings.language)
+        }
+        return ProCopy.text("Replace the journey in progress?", "سفر در حال انجام جایگزین شود؟", settings.language)
+    }
 
     func body(content: Content) -> some View {
         content
@@ -19,7 +27,7 @@ private struct TripPresentation: ViewModifier {
             .fullScreenCover(isPresented: Binding(get: { trips.presenter == owner },
                                                   set: { if !$0, trips.presenter == owner { trips.presenter = nil } }),
                              onDismiss: { navigation.retry += 1 }) { GuidedTripView() }
-            .confirmationDialog(ProCopy.text("Replace the journey in progress?", "سفر در حال انجام جایگزین شود؟", settings.language),
+            .confirmationDialog(replaceTitle,
                                 isPresented: Binding(get: { trips.replacementPresenter == owner },
                                                      set: { if !$0, trips.replacementPresenter == owner { trips.replacementPresenter = nil } }),
                                 titleVisibility: .visible) {

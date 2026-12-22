@@ -82,7 +82,7 @@ struct NearbyView: View {
             .onAppear { applyMode() }
             .modifier(TracksLocation(active: mode == .myLocation))
             .onChange(of: mode) { _, _ in applyMode() }
-            .onChange(of: nearest.first?.id) { _, _ in if mode == .myLocation { withAnimation { showMeAndNearest() } } }
+            .onChange(of: nearest.first?.id) { _, _ in if mode == .myLocation { withMotion { showMeAndNearest() } } }
         }
     }
 
