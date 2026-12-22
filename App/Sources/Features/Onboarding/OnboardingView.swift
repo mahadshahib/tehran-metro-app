@@ -10,6 +10,13 @@ struct OnboardingView: View {
     @State private var index = 0
     private var lang: AppLanguage { settings.language }
 
+    init(onDone: @escaping () -> Void) {
+        self.onDone = onDone
+        // The default dots are white and vanish on the light background.
+        UIPageControl.appearance().currentPageIndicatorTintColor = .label
+        UIPageControl.appearance().pageIndicatorTintColor = .tertiaryLabel
+    }
+
     private struct Page: Identifiable {
         let id = UUID()
         let symbol: String

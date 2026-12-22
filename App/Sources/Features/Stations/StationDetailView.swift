@@ -54,10 +54,12 @@ struct StationDetailView: View {
     private func headerSection(_ station: Station) -> some View {
         Section {
             VStack(alignment: .leading, spacing: DS.Spacing.s) {
-                Text(station.nameFA).font(.app(.title2, weight: .bold))
-                    .environment(\.layoutDirection, .rightToLeft)
-                Text(station.nameEN).font(.app(.title3)).foregroundStyle(.secondary)
-                    .environment(\.layoutDirection, .leftToRight)
+                // The name the rider reads elsewhere leads; the other script follows, for reading signs.
+                let english = settings.displayLanguage(for: settings.language) == .english
+                Text(english ? station.nameEN : station.nameFA).font(.app(.title2, weight: .bold))
+                    .environment(\.layoutDirection, english ? .leftToRight : .rightToLeft)
+                Text(english ? station.nameFA : station.nameEN).font(.app(.title3)).foregroundStyle(.secondary)
+                    .environment(\.layoutDirection, english ? .rightToLeft : .leftToRight)
                 if !station.isInService {
                     Label(Loc.notInService.string(for: settings.language), systemImage: "exclamationmark.triangle.fill")
                         .font(.app(.subheadline)).foregroundStyle(.orange)

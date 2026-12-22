@@ -19,7 +19,7 @@ struct LocalizedText {
 /// Locale-aware numeral + measurement formatting.
 enum Numerals {
     static func locale(for language: AppLanguage) -> Locale {
-        Locale(identifier: language == .farsi ? "fa_IR" : "en_US")
+        Locale(identifier: language == .farsi ? "fa_IR" : "en_US@hours=h23")   // 24-hour, as Iran reads time
     }
 
     /// Format an integer using the language's native digits (۰۱۲ vs 012).
