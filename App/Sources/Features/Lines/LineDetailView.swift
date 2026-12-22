@@ -97,6 +97,10 @@ private struct StationLineRow: View {
                     Text(Loc.terminal.string(for: settings.language))
                         .font(.app(.caption2)).foregroundStyle(.secondary)
                 }
+                if !station.isInService {
+                    Text(Loc.notInService.string(for: settings.language))
+                        .font(.app(.caption2)).foregroundStyle(.orange)
+                }
             }
             // The track spans the whole row; padding lives on the text so the line has no gaps.
             .padding(.vertical, DS.Spacing.xs)

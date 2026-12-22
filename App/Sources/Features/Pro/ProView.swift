@@ -7,6 +7,7 @@ struct ProView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var phone = ""
     @FocusState private var phoneFocused: Bool
     /// The whole app sits behind this screen, so there is nothing to go back to.
@@ -139,6 +140,10 @@ struct ProView: View {
     }
     private var productChoices: some View {
         @Bindable var store = store
+        // Side by side, the unbreakable price and badge push the whole screen off its edges at large text sizes.
+        let stacked = typeSize.isAccessibilitySize
+        let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 12))
+        let heading = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6)) : AnyLayout(HStackLayout(spacing: 6))
         return VStack(spacing: 10) {
             ForEach(store.products) { product in
                 let selected = store.selectedProductID == product.id
@@ -147,23 +152,26 @@ struct ProView: View {
                     HStack(spacing: 12) {
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.title3)
                             .foregroundStyle(selected ? Color.accentColor : .secondary)
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 6) {
-                                Text(product.annual ? t("Yearly", "سالانه") : t("Monthly", "ماهانه")).font(.app(.headline)).fixedSize()
-                                if product.annual, let saving = store.annualSaving {
-                                    Text(t("Save ", "") + Numerals.string(saving, language: lang) + t("%", "٪ صرفه‌جویی"))
-                                        .font(.app(.caption2, weight: .bold)).foregroundStyle(.white).lineLimit(1).fixedSize()
-                                        .padding(.horizontal, 7).padding(.vertical, 3).background(Color.orange.gradient, in: Capsule())
+                        row {
+                            VStack(alignment: .leading, spacing: 3) {
+                                heading {
+                                    Text(product.annual ? t("Yearly", "سالانه") : t("Monthly", "ماهانه")).font(.app(.headline)).fixedSize()
+                                    if product.annual, let saving = store.annualSaving {
+                                        Text(t("Save ", "") + Numerals.string(saving, language: lang) + t("%", "٪ صرفه‌جویی"))
+                                            .font(.app(.caption2, weight: .bold)).foregroundStyle(.white).lineLimit(1).fixedSize()
+                                            .padding(.horizontal, 7).padding(.vertical, 3).background(Color.orange.gradient, in: Capsule())
+                                    }
+                                }
+                                if product.annual, let info, info.lengthDays > 0 {
+                                    Text(price(info.priceToman * 30 / info.lengthDays) + t(" / month", " در ماه"))
+                                        .font(.app(.caption)).foregroundStyle(.secondary)
                                 }
                             }
-                            if product.annual, let info, info.lengthDays > 0 {
-                                Text(price(info.priceToman * 30 / info.lengthDays) + t(" / month", " در ماه"))
-                                    .font(.app(.caption)).foregroundStyle(.secondary)
-                            }
+                            if !stacked { Spacer() }
+                            Text(info.map { price($0.priceToman) } ?? t("Price in SibApp", "قیمت در سیب‌اپ"))
+                                .font(.app(.subheadline, weight: .bold)).fixedSize()
                         }
-                        Spacer()
-                        Text(info.map { price($0.priceToman) } ?? t("Price in SibApp", "قیمت در سیب‌اپ"))
-                            .font(.app(.subheadline, weight: .bold)).fixedSize()
+                        if stacked { Spacer(minLength: 0) }
                     }.padding(14).foregroundStyle(.primary)
                         .background(selected ? Color.accentColor.opacity(0.10) : Color(.tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
                         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 1.5))
