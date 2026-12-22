@@ -24,7 +24,7 @@ struct TripLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.trailing) {
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(context.state.remaining).font(.yekan(12, .medium, .caption))
-                        if let arrival = context.state.arrival { Text(arrival).font(.yekan(11, .regular, .caption2)) }
+                        if let arrival = context.state.arrival, !context.isStale { Text(arrival).font(.yekan(11, .regular, .caption2)) }
                     }.foregroundStyle(.secondary)
                 }
                 DynamicIslandExpandedRegion(.center) {
@@ -61,7 +61,7 @@ private struct LockScreenTripView: View {
                 HStack {
                     Text(context.attributes.currentLabel)
                     Spacer()
-                    if let arrival = context.state.arrival { Text(arrival) }
+                    if let arrival = context.state.arrival, !context.isStale { Text(arrival) }
                 }.font(.yekan(11, .regular, .caption2)).foregroundStyle(.white.opacity(0.7))
                 Text(context.state.current).font(.yekan(22, .bold, .title2)).foregroundStyle(.white).lineLimit(1)
             }

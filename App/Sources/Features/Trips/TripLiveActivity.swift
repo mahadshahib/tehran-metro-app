@@ -27,7 +27,7 @@ enum TripLiveActivity {
             colorHex: model.line(stop.line)?.colorHex ?? "#247566", arrived: session.isAtDestination,
             arrival: session.isAtDestination ? nil : t("Arrive ", "رسیدن ") + Numerals.approximateClock(session.expectedArrival(), language: lang),
             buttonLabel: session.isAtRideEnd ? t("Continue", "ادامه مسیر") : nil)
-        let content = ActivityContent(state: state, staleDate: nil)
+        let content = ActivityContent(state: state, staleDate: session.isAtDestination ? nil : session.expectedArrival().addingTimeInterval(60))
         if let activity = current {
             Task { await activity.update(content) }
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {
