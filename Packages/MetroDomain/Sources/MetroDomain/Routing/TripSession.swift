@@ -22,7 +22,9 @@ public struct TripSession: Codable, Hashable, Sendable, Identifiable {
     }
     /// Counted from the last confirmed stop, and never in the past.
     public func expectedArrival(now: Date = .now) -> Date {
-        max(now, (progressAt ?? now).addingTimeInterval(plan.remainingSeconds(rideIndex: rideIndex, stopIndex: stopIndex)))
+        // Overstaying the stopover pushes the rest of the journey back.
+        if let stopoverEnds { return max(now, stopoverEnds).addingTimeInterval(plan.remainingSeconds(rideIndex: rideIndex + 1, stopIndex: 0)) }
+        return max(now, (progressAt ?? now).addingTimeInterval(plan.remainingSeconds(rideIndex: rideIndex, stopIndex: stopIndex)))
     }
     public var remainingStops: Int { max(0, plan.totalStops - completedStops) }
 

@@ -18,7 +18,10 @@ struct TripGuidance {
         if session.isAtDestination {
             text = t("You have arrived", "به مقصد رسیدید"); icon = "checkmark.seal.fill"
         } else if session.isAtRideEnd {
-            text = t("Your stopover", "توقف بین راه") + (session.stopoverEnds.map { t(" · until ", " · تا ") + Numerals.approximateClock($0, language: lang) } ?? ""); icon = "cup.and.saucer.fill"
+            let ends = session.stopoverEnds
+            text = ends.map { $0 <= .now } == true ? t("Stopover over: time to continue", "توقف تمام شد؛ وقت ادامه مسیر است")
+                : t("Your stopover", "توقف بین راه") + (ends.map { t(" · until ", " · تا ") + Numerals.approximateClock($0, language: lang) } ?? "")
+            icon = "cup.and.saucer.fill"
         } else if let line = session.stop.transferTo {
             text = t("Change to ", "تعویض به ") + change(at: session.stop, to: line); icon = "arrow.triangle.swap"
         } else if let next = session.nextStop, let line = next.transferTo {

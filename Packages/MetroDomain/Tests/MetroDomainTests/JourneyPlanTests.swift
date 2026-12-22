@@ -64,6 +64,8 @@ final class JourneyPlanTests: XCTestCase {
         XCTAssertNil(session.stopoverEnds)
         session.advance(at: start + 120)
         XCTAssertEqual(session.stopoverEnds, start + 120 + 900)
+        XCTAssertEqual(session.expectedArrival(now: start + 200), start + 1020 + 360)   // three stops after the pause
+        XCTAssertEqual(session.expectedArrival(now: start + 2000), start + 2000 + 360, "Leaving late means arriving late")
         session.advance(at: start + 900)
         XCTAssertNil(session.stopoverEnds)
     }
