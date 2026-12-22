@@ -60,7 +60,7 @@ struct StationRow: View {
                     if !station.isInService {
                         Label(Loc.notInService.string(for: settings.language), systemImage: "exclamationmark.triangle")
                             .font(.app(.caption2))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(.warning)
                     }
                 }
             }

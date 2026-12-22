@@ -99,7 +99,7 @@ private struct StationLineRow: View {
                 }
                 if !station.isInService {
                     Text(Loc.notInService.string(for: settings.language))
-                        .font(.app(.caption2)).foregroundStyle(.orange)
+                        .font(.app(.caption2)).foregroundStyle(.warning)
                 }
             }
             // The track spans the whole row; padding lives on the text so the line has no gaps.

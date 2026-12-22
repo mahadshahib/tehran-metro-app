@@ -121,7 +121,7 @@ struct JourneyPlannerView: View {
                 }
 
                 if let error = vm.errorMessage {
-                    infoCard(error, systemImage: "exclamationmark.triangle.fill", tint: .orange)
+                    infoCard(error, systemImage: "exclamationmark.triangle.fill", tint: .warning)
                 } else if let plan = vm.itinerary {
                     if plan.rides.count > 1 {
                         VStack(alignment: .leading, spacing: 8) {
@@ -162,11 +162,11 @@ struct JourneyPlannerView: View {
                     }.font(.app(.subheadline))
                     if routeSaved {
                         Label(ProCopy.text("Route saved to favorites", "مسیر در علاقه‌مندی‌ها ذخیره شد", lang), systemImage: "checkmark.circle.fill")
-                            .font(.app(.footnote)).foregroundStyle(.green)
+                            .font(.app(.footnote)).foregroundStyle(.success)
                     }
                     if saveFailed {
                         Label(ProCopy.text("Could not save this route. Please try again.", "مسیر ذخیره نشد. دوباره تلاش کنید.", lang), systemImage: "exclamationmark.triangle")
-                            .font(.app(.footnote)).foregroundStyle(.orange)
+                            .font(.app(.footnote)).foregroundStyle(.warning)
                     }
                     ExportJourneyButton(plan: plan).frame(maxWidth: .infinity, alignment: .leading)
                     JourneyProTools(plan: plan, excludedLines: vm.excludedLines) { mode in vm.mode = mode }

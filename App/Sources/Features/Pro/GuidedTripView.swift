@@ -52,13 +52,13 @@ struct GuidedTripView: View {
             }
             VStack(spacing: 16) {
                 Image(systemName: session.isAtDestination ? "checkmark.circle.fill" : session.isAtRideEnd ? "cup.and.saucer.fill" : "tram.fill")
-                    .font(.system(size: 48)).foregroundStyle(session.isAtDestination ? .green : Color(hex: model.line(stop.line)?.colorHex ?? "#247566"))
+                    .font(.system(size: 48)).foregroundStyle(session.isAtDestination ? .success : Color(hex: model.line(stop.line)?.colorHex ?? "#247566"))
                 Text(session.isAtDestination ? t("You have arrived", "به مقصد رسیدید") : session.isAtRideEnd ? t("Your stopover", "توقف بین راه") : t("Current station", "ایستگاه فعلی"))
                     .font(.app(.subheadline)).foregroundStyle(.secondary)
                 Text(name(stop.stationID)).font(.app(.largeTitle, weight: .bold)).multilineTextAlignment(.center)
                 if let line = stop.transferTo {
                     Label(t("Change to ", "تعویض به ") + Loc.lineName(line, language: lang), systemImage: "arrow.triangle.swap")
-                        .font(.app(.headline)).foregroundStyle(.orange)
+                        .font(.app(.headline)).foregroundStyle(.warning)
                     if let nextLeg = session.ride.legs.first(where: { $0.line == line && $0.from == stop.stationID }) {
                         Text(Loc.toward.string(for: lang) + " " + name(nextLeg.towardTerminal)).font(.app(.subheadline))
                     }
@@ -103,7 +103,7 @@ struct GuidedTripView: View {
                                 .foregroundStyle(item.id <= session.stopIndex ? Color.accentColor : .secondary)
                             Text(name(item.stationID)).font(.app(.subheadline))
                             Spacer()
-                            if item.transferTo != nil { Image(systemName: "arrow.triangle.swap").foregroundStyle(.orange) }
+                            if item.transferTo != nil { Image(systemName: "arrow.triangle.swap").foregroundStyle(.warning) }
                         }.padding(.vertical, 6)
                     }
                 }.font(.app(.subheadline))
@@ -124,7 +124,7 @@ struct GuidedTripView: View {
             VStack(spacing: 6) {
                 Text(t("Next station", "ایستگاه بعدی")).font(.app(.caption)).foregroundStyle(.secondary)
                 Text(name(next.stationID)).font(.app(.title2, weight: .semibold))
-                if next.transferTo != nil { Text(t("Transfer at the next stop", "تعویض خط در ایستگاه بعدی")).font(.app(.subheadline)).foregroundStyle(.orange) }
+                if next.transferTo != nil { Text(t("Transfer at the next stop", "تعویض خط در ایستگاه بعدی")).font(.app(.subheadline)).foregroundStyle(.warning) }
             }
         }
     }

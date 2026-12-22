@@ -62,7 +62,7 @@ struct StationDetailView: View {
                     .environment(\.layoutDirection, english ? .rightToLeft : .leftToRight)
                 if !station.isInService {
                     Label(Loc.notInService.string(for: settings.language), systemImage: "exclamationmark.triangle.fill")
-                        .font(.app(.subheadline)).foregroundStyle(.orange)
+                        .font(.app(.subheadline)).foregroundStyle(.warning)
                 }
             }
             .padding(.vertical, DS.Spacing.xs)
@@ -124,7 +124,7 @@ struct StationDetailView: View {
                 placeMessage = ProCopy.text("Work station updated", "ایستگاه محل کار ذخیره شد", settings.language)
                 Haptics.success()
             } label: { Label(ProCopy.text("Set as Work station", "انتخاب به‌عنوان ایستگاه محل کار", settings.language), systemImage: "briefcase") }
-            if let placeMessage { Label(placeMessage, systemImage: "checkmark.circle.fill").font(.app(.caption)).foregroundStyle(.green) }
+            if let placeMessage { Label(placeMessage, systemImage: "checkmark.circle.fill").font(.app(.caption)).foregroundStyle(.success) }
             }
             Button {
                 ExternalMaps.openDirections(to: station, name: settings.stationName(station))

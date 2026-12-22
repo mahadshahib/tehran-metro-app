@@ -32,7 +32,7 @@ struct TimingSettingsView: View {
                     saved = true; Haptics.success()
                 }
                 Button(t("Restore default assumptions", "بازگردانی فرض‌های پیش‌فرض")) { stopSeconds = 120; transferSeconds = 240; saved = false }
-                if saved { Label(t("Saved", "ذخیره شد"), systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
+                if saved { Label(t("Saved", "ذخیره شد"), systemImage: "checkmark.circle.fill").foregroundStyle(.success) }
                 Text(t("These are estimates, not operator timetables. Traffic, waiting and disruptions can make actual journeys longer. Existing reminders keep their scheduled time; reschedule them after changing these assumptions.", "این زمان‌ها تخمینی هستند، نه جدول حرکت بهره‌بردار. ترافیک، انتظار و اختلال می‌تواند سفر را طولانی‌تر کند. زمان یادآوری‌های قبلی تغییر نمی‌کند؛ پس از تغییر فرض‌ها دوباره آن‌ها را تنظیم کنید."))
                     .font(.app(.footnote)).foregroundStyle(.secondary)
             }

@@ -158,7 +158,7 @@ struct NetworkLibraryView: View {
                     Text(pack.metadata.license).font(.app(.caption))
                     if pack.stationsWithoutRideConnections > 0 {
                         Label(Numerals.string(pack.stationsWithoutRideConnections, language: lang) + t(" active stations have no usable ride connection in this dataset. Routes to them may be unavailable.", " ایستگاه فعال در این داده‌ها اتصال قابل استفاده برای سفر ندارند و ممکن است مسیریابی نشوند."), systemImage: "exclamationmark.triangle")
-                            .font(.app(.caption)).foregroundStyle(.orange)
+                            .font(.app(.caption)).foregroundStyle(.warning)
                     }
                     if let source = URL(string: pack.metadata.sourceURL) { Link(t("Declared source", "منبع اعلام‌شده"), destination: source) }
                 }

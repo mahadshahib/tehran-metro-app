@@ -23,3 +23,14 @@ extension Color {
         return 0.299 * r + 0.587 * g + 0.114 * b > 0.7 ? .black : .white
     }
 }
+
+/// Text and icon colors for states. System orange and green are only 2.2:1 on white, so light mode uses darker shades (5:1 or better).
+extension ShapeStyle where Self == Color {
+    static var warning: Color { adaptive(light: "#A84B00", dark: .systemOrange) }
+    static var success: Color { adaptive(light: "#1C7430", dark: .systemGreen) }
+
+    private static func adaptive(light: String, dark: UIColor) -> Color {
+        let light = UIColor(Color(hex: light))
+        return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+}

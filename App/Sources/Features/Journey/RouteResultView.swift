@@ -124,11 +124,11 @@ struct RouteResultView: View {
                     Text(Loc.depart.string(for: lang)).font(.app(.caption2)).foregroundStyle(.secondary)
                 case .transfer(let line):
                     HStack(spacing: DS.Spacing.xs) {
-                        Text(Loc.transferTo.string(for: lang)).font(.app(.caption2)).foregroundStyle(.orange)
+                        Text(Loc.transferTo.string(for: lang)).font(.app(.caption2)).foregroundStyle(.warning)
                         LineBadge(lineID: line, compact: true)
                     }
                 case .arrive:
-                    Text(Loc.arrive.string(for: lang)).font(.app(.caption2)).foregroundStyle(.green)
+                    Text(Loc.arrive.string(for: lang)).font(.app(.caption2)).foregroundStyle(.success)
                 case .normal:
                     EmptyView()
                 }
