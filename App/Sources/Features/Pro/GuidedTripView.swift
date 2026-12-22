@@ -123,7 +123,8 @@ struct GuidedTripView: View {
     }
     @ViewBuilder private func nextStep(_ session: TripSession) -> some View {
         if session.isAtRideEnd {
-            Text(t("Planned stopover: ", "توقف برنامه‌ریزی‌شده: ") + Numerals.minutes(session.plan.stopoverMinutes, language: lang)).font(.app(.subheadline))
+            Text(t("Planned stopover: ", "توقف برنامه‌ریزی‌شده: ") + Numerals.minutes(session.plan.stopoverMinutes, language: lang)
+                 + (session.stopoverEnds.map { t(" · until ", " · تا ") + Numerals.approximateClock($0, language: lang) } ?? "")).font(.app(.subheadline))
             if let leg = session.plan.rides.dropFirst(session.rideIndex + 1).first?.legs.first {
                 HStack { LineBadge(lineID: leg.line); Text(Loc.toward.string(for: lang) + " " + name(leg.towardTerminal)).font(.app(.subheadline)) }
             }
