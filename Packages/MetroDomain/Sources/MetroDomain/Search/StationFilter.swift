@@ -38,7 +38,8 @@ public extension MetroNetwork {
     var filterableAmenities: [StationAmenity] {
         StationAmenity.allCases.filter { amenity in
             let count = serviceStations.count { amenity.isPresent(in: $0.facilities) }
-            return count > 0 && count < serviceStations.count
+            // At least 1 in 20 must drop out: one station with no data doesn't make a filter useful.
+            return count > 0 && (serviceStations.count - count) * 20 >= serviceStations.count
         }
     }
 

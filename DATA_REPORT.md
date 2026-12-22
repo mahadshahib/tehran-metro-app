@@ -88,7 +88,7 @@ each line maps to **exactly one** color (no conflicts):
 | **2** | `#2F4389` (dark blue) | 22 | Farhangsara — Tehran (Sadeghiyeh) |
 | **3** | `#67C5F5` (light blue) | 25 | Qa'em — Azadegan |
 | **4** | `#F8E100` (yellow) | 23 | Shahid Kolahdooz — Mehrabad T4&6 / Allameh Jafari (branch) |
-| **5** | `#007E46` (green) | 12 | Tehran (Sadeghiyeh) — Shahid Sepahbod Qasem Soleimani |
+| **5** | `#007E46` (green) | 13 | Tehran (Sadeghiyeh) — Shahid Sepahbod Qasem Soleimani |
 | **6** | `#EF639F` (pink) | 31 | Haram-e Hazrat-e Abdol Azim — Kouhsar |
 | **7** | `#7F0B74` (purple) | 22 | Varzeshgah-e Takhti — Meydan-e Ketab |
 
@@ -397,3 +397,12 @@ Not covered, because at least one source has no match: the closed stations (Vava
 Shahid Sepahbod Qasem Soleimani (matched by its Wikidata item and OpenStreetMap node 5230301190, 7 m apart) is in Hashtgerd New Town,
 at the end of the 25.8 km extension west of Golshahr, not in Mehrshahr. Its address was corrected too; source: fa.wikipedia,
 "ایستگاه متروی شهید قاسم سلیمانی" and "خط ۵ متروی تهران". That article's own coordinates are Garmdareh's and were not used.
+
+## 14. Station added: Shahid Fakhrizadeh (Mammut), Line 5 (23 December 2026)
+
+The original 150 stations lacked it. It lies between Golshahr and Shahid Sepahbod Qasem Soleimani (Hashtgerd).
+
+- **Opened** 1 Mehr 1402: khabaronline.ir/news/1816680. **Still running** two years later, according to the metro operator: shahr.ir/news/72688 (1 Mehr 1404).
+- **Order on the line:** fa.wikipedia, "خط ۵ متروی تهران" and "ایستگاه متروی شهید فخری‌زاده".
+- **Position:** OpenStreetMap station node 11737927451, which has its own train stop node beside it. Wikidata (Q109548786) has a point about 950 m away.
+- **Amenities:** no source lists them, so all are `null` (no data). The operator says it has one entrance and no ticket gates.
