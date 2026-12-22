@@ -37,6 +37,9 @@ Built 2026-11-29 from OpenStreetMap with `scripts/osm-packs` (`swift run osm-pac
 Mashhad Line 3 gained its Basij interchange with Line 1 (opened 9 August 2026 per
 en.wikipedia.org/wiki/Mashhad_Urban_Railway); the other phase 1 stations have no confirmed opening.
 
+Tabriz's `میدان ساعت` is misspelled `میدان ساعتت` in OpenStreetMap (22 December 2026) and corrected by hand
+in the pack; check it again after regenerating.
+
 The generator writes a pack only if every line can be ridden end to end in both directions.
 A newer bundled pack replaces an older installed copy at launch; a newer download is kept.
 Not available in open data: Tehran and Shiraz BRT (not mapped as ordered routes), Isfahan and
