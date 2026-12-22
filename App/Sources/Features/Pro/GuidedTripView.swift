@@ -124,6 +124,9 @@ struct GuidedTripView: View {
             VStack(spacing: 6) {
                 Text(t("Next station", "ایستگاه بعدی")).font(.app(.caption)).foregroundStyle(.secondary)
                 Text(name(next.stationID)).font(.app(.title2, weight: .semibold))
+                if model.station(next.stationID)?.isInService == false {
+                    Text(t("Closed; the train does not stop", "بسته است؛ قطار توقف نمی‌کند")).font(.app(.subheadline)).foregroundStyle(.orange)
+                }
                 if next.transferTo != nil { Text(t("Transfer at the next stop", "تعویض خط در ایستگاه بعدی")).font(.app(.subheadline)).foregroundStyle(.orange) }
             }
         }

@@ -8,7 +8,8 @@ import Foundation
 /// produce "board Line X toward terminal Y, ride N stops, transfer at Z"
 /// directions and optimize for either fewest transfers or fewest stops.
 ///
-/// Out-of-service (`disabled`) stations are excluded from routing.
+/// Trains pass out-of-service (`disabled`) stations without stopping: a route may ride
+/// through one, but never starts, ends or changes line there.
 public struct RoutingEngine: Sendable {
     private let network: MetroNetwork
     private let timing: RouteTiming
@@ -65,7 +66,6 @@ public struct RoutingEngine: Sendable {
             // Ride edges: move to an adjacent station on the same line.
             for neighborID in station.neighbors {
                 guard let neighbor = network.station(neighborID),
-                      neighbor.isInService,
                       neighbor.lines.contains(current.line) else { continue }
                 relax(
                     to: State(station: neighborID, line: current.line),
@@ -76,7 +76,7 @@ public struct RoutingEngine: Sendable {
             }
 
             // Transfer edges: change line at the same (interchange) station.
-            if station.lines.count > 1 {
+            if station.isInService && station.lines.count > 1 {
                 for otherLine in station.lines where otherLine != current.line && !excludingLines.contains(otherLine) {
                     relax(
                         to: State(station: current.station, line: otherLine),
@@ -166,6 +166,10 @@ public struct RoutingEngine: Sendable {
             let prev = path[i - 1]
             if state.line == prev.line && state.station != prev.station {
                 // Ride edge on the same line.
+                if currentStations.count >= 2, let branch = network.separateBranches[prev.station],
+                   (currentStations[currentStations.count - 2] == branch) != (state.station == branch) {
+                    closeLeg()   // same line, different train
+                }
                 if currentLine == nil { currentLine = state.line; currentStations = [prev.station] }
                 currentStations.append(state.station)
             } else {
@@ -189,13 +193,20 @@ public struct RoutingEngine: Sendable {
         guard let s0 = legStations.first, let sn = legStations.last, let lineModel = network.line(line) else {
             return legStations.last ?? ""
         }
-        let onLine = Set(lineModel.allStations)
+        // Only terminals this train can reach: a branch with its own trains is a service of its own.
+        var onLine = Set(lineModel.allStations)
+        var terminals = lineModel.terminals
+        for (junction, first) in network.separateBranches where onLine.contains(junction) && onLine.contains(first) {
+            let branch = Set(lineDistances(from: first, line: line, members: onLine.subtracting([junction])).keys)
+            if branch.isDisjoint(with: legStations) { onLine.subtract(branch) }
+            else { onLine = branch.union([junction]); terminals.append(junction) }
+        }
         let distFromS0 = lineDistances(from: s0, line: line, members: onLine)
         let distFromSn = lineDistances(from: sn, line: line, members: onLine)
 
         var bestTerminal = sn
         var bestScore = -1
-        for terminal in lineModel.terminals {
+        for terminal in terminals {
             guard let d0 = distFromS0[terminal], let dn = distFromSn[terminal],
                   let d0sn = distFromS0[sn] else { continue }
             // `sn` is between `s0` and `terminal`.
@@ -204,7 +215,14 @@ public struct RoutingEngine: Sendable {
                 bestTerminal = terminal
             }
         }
-        return bestTerminal
+        guard network.station(bestTerminal)?.isInService == false else { return bestTerminal }
+        // No train is signed for a closed terminal; name the last open station on the way there.
+        let toTerminal = lineDistances(from: bestTerminal, line: line, members: onLine)
+        let ahead = onLine.filter { id in
+            guard let d = distFromSn[id], let rest = toTerminal[id], let whole = distFromSn[bestTerminal] else { return false }
+            return d + rest == whole && network.station(id)?.isInService == true
+        }
+        return ahead.max { distFromSn[$0, default: 0] < distFromSn[$1, default: 0] } ?? sn
     }
 
     /// BFS distances on the subgraph induced by a single line.
