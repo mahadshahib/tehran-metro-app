@@ -59,7 +59,7 @@ struct StationExplorerView: View {
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }
         }.navigationTitle(t("Station explorer", "جست‌وجوی ایستگاه‌ها"))
-            .searchable(text: $query, prompt: Loc.searchStations.string(for: lang))
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Loc.searchStations.string(for: lang))
             .toolbar { Button { showFilters = true } label: {
                 Label(t("Filters", "فیلترها") + (filter.activeCount > 0 ? " (" + Numerals.string(filter.activeCount, language: lang) + ")" : ""), systemImage: "line.3.horizontal.decrease.circle")
             } }
