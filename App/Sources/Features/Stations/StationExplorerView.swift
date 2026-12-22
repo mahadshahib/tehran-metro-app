@@ -12,7 +12,11 @@ struct StationExplorerView: View {
     var startNearMe = false
     private var lang: AppLanguage { settings.language }
     private func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
-    private var results: [Station] { model.network.explore(query: query, filter: filter, near: sortNearby ? location.lastCoordinate : nil) }
+    private var results: [Station] {
+        let near = sortNearby ? location.lastCoordinate : nil
+        let found = model.network.explore(query: query, filter: filter, near: near)
+        return near == nil && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? settings.alphabetical(found) : found
+    }
     var body: some View {
         List {
             Section {

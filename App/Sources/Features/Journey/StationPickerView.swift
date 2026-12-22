@@ -27,7 +27,7 @@ struct StationPickerView: View {
                     quickSection(Loc.favorites, ids: favorites.map(\.stationID))
                     quickSection(Loc.recents, ids: recents.map(\.stationID))
                     Section(header: SectionHeaderLabel(Loc.stations.string(for: settings.language))) {
-                        ForEach(model.network.serviceStations) { row($0) }
+                        ForEach(settings.alphabetical(model.network.serviceStations)) { row($0) }
                     }
                 } else {
                     let results = model.network.search(searchText).filter(\.isInService)

@@ -76,4 +76,12 @@ final class AppSettings {
         case .farsi: return station.nameFA
         }
     }
+
+    /// Alphabetical in the script the rider reads; the network's own order follows the English names.
+    func alphabetical(_ stations: [Station]) -> [Station] {
+        let locale = displayLanguage(for: language).swiftUILocale
+        return stations.map { (station: $0, name: stationName($0)) }
+            .sorted { $0.name.compare($1.name, options: .caseInsensitive, locale: locale) == .orderedAscending }
+            .map(\.station)
+    }
 }
