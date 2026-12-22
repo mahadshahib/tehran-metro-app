@@ -84,9 +84,14 @@ public enum MetroDataLoader {
             )
         }
 
+        // Not in the source data: both airport branches run their own trains from the junction.
+        // en.wikipedia.org/wiki/Tehran_Metro_Line_4 and /Shahed_-_Bagher_Shahr_Metro_Station (read December 2026).
+        let separateBranches = ["Bimeh": "Mehrabad Airport Terminal 1&2", "Shahed - BagherShahr": "Namayeshgah-e Shahr-e Aftab"]
+            .filter { stations[$0.key] != nil && stations[$0.value] != nil }
+
         // 3. Build lines (color + ordered stations + branches) from the graph.
         let lines = LineBuilder.buildLines(stations: stations, lineColors: lineColors)
 
-        return MetroNetwork(stations: stations, lines: lines)
+        return MetroNetwork(stations: stations, lines: lines, separateBranches: separateBranches)
     }
 }

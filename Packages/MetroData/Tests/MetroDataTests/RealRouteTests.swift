@@ -54,6 +54,22 @@ final class RealRouteTests: XCTestCase {
         }
     }
 
+    func testAirportBranchesNeedAChangeOfTrain() throws {
+        func legs(_ from: StationID, _ to: StationID) throws -> [[String]] {
+            try engine.route(from: from, to: to, mode: .fewestTransfers).legs.map { ["\($0.line)", $0.to, $0.towardTerminal] }
+        }
+        XCTAssertEqual(try legs("Tajrish", "Imam Khomeini").map { $0[2] }, ["Kahrizak"])
+        XCTAssertEqual(try legs("Meydan-e Azadi", "Mehrabad Airport Terminal 4&6"),
+                       [["4", "Bimeh", try XCTUnwrap(legs("Meydan-e Azadi", "Shahrak-e Ekbatan").first)[2]],
+                        ["4", "Mehrabad Airport Terminal 4&6", "Mehrabad Airport Terminal 4&6"]])
+        let airport = try legs("Tajrish", "Emam Khomeini Airport")
+        XCTAssertEqual(airport.map { $0[1] }, ["Shahed - BagherShahr", "Emam Khomeini Airport"])
+        XCTAssertEqual(airport.first?[2], "Kahrizak")
+        XCTAssertEqual(try legs("Kahrizak", "Emam Khomeini Airport").count, 2)
+        XCTAssertEqual(try legs("Emam Khomeini Airport", "Namayeshgah-e Shahr-e Aftab").map { $0[2] }, ["Shahed - BagherShahr"])
+        XCTAssertEqual(try legs("Emam Khomeini Airport", "Tajrish").map { $0[2] }, ["Shahed - BagherShahr", "Tajrish"])
+    }
+
     func testAdjacentStationsAreOneStop() throws {
         let route = try engine.route(from: "Tajrish", to: "Gheytariyeh", mode: .fewestStops)
         XCTAssertEqual(route.totalStops, 1)

@@ -6,6 +6,9 @@ import Foundation
 public struct MetroNetwork: Sendable {
     public let stations: [StationID: Station]
     public let lines: [LineID: Line]
+    /// Junction → first station of a branch with its own trains: everyone changes trains at the junction,
+    /// although the line stays the same.
+    public let separateBranches: [StationID: StationID]
     /// Convenience: lines sorted by id.
     public let sortedLines: [Line]
     /// Convenience: stations sorted by English name.
@@ -14,8 +17,9 @@ public struct MetroNetwork: Sendable {
     /// Both names of every station, normalized once: search runs on each keystroke.
     private let searchNames: [(station: Station, names: [String], joined: [String])]
 
-    public init(stations: [StationID: Station], lines: [LineID: Line]) {
+    public init(stations: [StationID: Station], lines: [LineID: Line], separateBranches: [StationID: StationID] = [:]) {
         self.stations = stations
+        self.separateBranches = separateBranches
         self.lines = lines
         self.sortedLines = lines.values.sorted { $0.id < $1.id }
         self.sortedStations = stations.values.sorted { $0.nameEN < $1.nameEN }
