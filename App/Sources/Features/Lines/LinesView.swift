@@ -83,7 +83,7 @@ private struct LineRow: View {
     var body: some View {
         HStack(spacing: DS.Spacing.m) {
             RoundedRectangle(cornerRadius: 3)
-                .fill(Color(hex: line.colorHex))
+                .fill(Color(lineHex: line.colorHex))
                 .frame(width: 6, height: 34)
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 Text(Loc.lineName(line.id, language: settings.language))

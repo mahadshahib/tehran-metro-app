@@ -127,7 +127,7 @@ struct SchematicMapView: View {
                 if started { path.addLine(to: p) } else { path.move(to: p); started = true }
             }
             let opacity = plan != nil ? 0.15 : (selectedLine == nil || selectedLine == poly.line ? 1.0 : 0.12)
-            ctx.stroke(path, with: .color(Color(hex: poly.colorHex).opacity(opacity)),
+            ctx.stroke(path, with: .color(Color(lineHex: poly.colorHex).opacity(opacity)),
                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
         }
 
@@ -139,7 +139,7 @@ struct SchematicMapView: View {
                     guard let point = layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
                     if index == 0 { routePath.move(to: point) } else { routePath.addLine(to: point) }
                 }
-                ctx.stroke(routePath, with: .color(Color(hex: leg.colorHex)), style: StrokeStyle(lineWidth: lineWidth + 2, lineCap: .round, lineJoin: .round))
+                ctx.stroke(routePath, with: .color(Color(lineHex: leg.colorHex)), style: StrokeStyle(lineWidth: lineWidth + 2, lineCap: .round, lineJoin: .round))
             }
         }
 
@@ -151,7 +151,7 @@ struct SchematicMapView: View {
             let interchange = station.isInterchange
             let r: CGFloat = interchange ? min(max(5 * zoom, 4.5), 9) : min(max(3 * zoom, 2.5), 6)
             let rect = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
-            let color = station.lines.first.flatMap { model.line($0)?.colorHex }.map { Color(hex: $0) } ?? .gray
+            let color = station.lines.first.flatMap { model.line($0)?.colorHex }.map { Color(lineHex: $0) } ?? .gray
             // White core for contrast, colored (or dark) ring.
             ctx.fill(Path(ellipseIn: rect), with: .color(Color(.systemBackground)))
             ctx.stroke(Path(ellipseIn: rect),
@@ -234,7 +234,7 @@ struct SchematicMapView: View {
                         }
                     } label: {
                     HStack(spacing: DS.Spacing.xs) {
-                        Circle().fill(Color(hex: line.colorHex)).frame(width: 10, height: 10)
+                        Circle().fill(Color(lineHex: line.colorHex)).frame(width: 10, height: 10)
                         Text(Loc.lineName(line.id, language: settings.language))
                             .font(.app(.caption2, weight: .medium))
                     }

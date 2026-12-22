@@ -16,10 +16,29 @@ extension Color {
         self = Color(.sRGB, red: r, green: g, blue: b, opacity: 1)
     }
 
+    /// A line's own color, mixed with white in dark mode until it stands out from black (about 4:1).
+    /// Navy lines such as Tehran's Line 2 all but disappear there otherwise.
+    init(lineHex: String) {
+        let base = UIColor(Color(hex: lineHex))
+        self = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? base.lightenedForDark : base })
+    }
+
     /// White or black text for a "#RRGGBB" background: black only on light colors such as Line 4's yellow.
     static func text(onHex hex: String) -> Color {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
         UIColor(Color(hex: hex)).getRed(&r, green: &g, blue: &b, alpha: nil)
         return 0.299 * r + 0.587 * g + 0.114 * b > 0.7 ? .black : .white
+    }
+}
+
+private extension UIColor {
+    var lightenedForDark: UIColor {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+        getRed(&r, green: &g, blue: &b, alpha: nil)
+        func linear(_ c: CGFloat) -> CGFloat { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        while 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b) < 0.16 {
+            r += (1 - r) * 0.05; g += (1 - g) * 0.05; b += (1 - b) * 0.05
+        }
+        return UIColor(red: r, green: g, blue: b, alpha: 1)
     }
 }
