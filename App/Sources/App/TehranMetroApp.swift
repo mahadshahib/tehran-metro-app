@@ -5,6 +5,7 @@ import MetroDomain
 @main
 struct TehranMetroApp: App {
     @UIApplicationDelegateAdaptor(MetroAppDelegate.self) private var delegate
+    private let container: ModelContainer
     @State private var model: AppModel
     @State private var settings: AppSettings
     @State private var location = LocationManager()
@@ -26,6 +27,13 @@ struct TehranMetroApp: App {
         _settings = State(initialValue: settings)
         _subscription = State(initialValue: subscription)
         _networks = State(initialValue: networks)
+        // A store that cannot be opened (full disk, damaged file) must not stop the whole app; the file is left as it is.
+        let types: [any PersistentModel.Type] = [FavoriteStation.self, SavedRoute.self, RecentStation.self]
+        do { container = try ModelContainer(for: Schema(types)) }
+        catch {
+            NSLog("Saved data unavailable: \(error)")
+            container = try! ModelContainer(for: Schema(types), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        }
         // Set here, not in a view, so the Lock Screen intent works when iOS launches the app in the background.
         TripStore.shared.onChange = { session in
             TripLiveActivity.sync(session, model: model, settings: settings, isPro: subscription.isPro)
@@ -71,6 +79,6 @@ struct TehranMetroApp: App {
                 .preferredColorScheme(settings.colorScheme)
                 .tint(.accentColor)
         }
-        .modelContainer(for: [FavoriteStation.self, SavedRoute.self, RecentStation.self])
+        .modelContainer(container)
     }
 }
