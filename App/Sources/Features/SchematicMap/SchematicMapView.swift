@@ -169,7 +169,7 @@ struct SchematicMapView: View {
         // 3) Labels — interchanges + terminals always; others when zoomed in.
         let showAll = zoom >= 2.2
         let terminals = Set(model.network.sortedLines.flatMap(model.network.openTerminals))
-        func rank(_ station: Station) -> Int { station.id == focus ? -1 : station.isInterchange ? 0 : terminals.contains(station.id) || routeStations.contains(station.id) ? 1 : 2 }
+        func rank(_ station: Station) -> Int { station.id == focus ? -1 : terminals.contains(station.id) ? 0 : station.isInterchange || routeStations.contains(station.id) ? 1 : 2 }
         // Most important names claim space first; a label that would overlap one already drawn is skipped.
         let ordered = model.network.stations.values.sorted { (rank($0), $0.id) < (rank($1), $1.id) }
         // Dots count as taken space for ordinary names, so they never sit on their line's next stops.
@@ -220,7 +220,7 @@ struct SchematicMapView: View {
         ]
         // The end of a line is always worth naming, even a little further from its dot.
         if terminal {
-            for gap in [18.0, 30, 42] {
+            for gap in [18.0, 30] {
                 candidates.append(CGRect(x: centeredX, y: point.y - gap - h, width: w, height: h))
                 candidates.append(CGRect(x: centeredX, y: point.y + gap, width: w, height: h))
             }
