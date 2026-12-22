@@ -333,12 +333,11 @@ Vazirmatn integration. Stop for review at the end.
 
 ## 13. Station positions corrected (23 December 2026)
 
-35 stations, mostly on Lines 6 and 7, were 0.3 to 5.5 km from where they really are, which broke Nearby and walking directions
+39 stations, mostly on Lines 6 and 7, were 0.3 to 5.5 km (one: 21 km) from where they really are, which broke Nearby and walking directions
 there. A position was replaced only where Wikidata (CC0) and OpenStreetMap agree within 300 m of each other and both are more than
 250 m from the old one. The new values are Wikidata's. 27 of the old ones had four decimals or fewer.
 
-Not covered, because at least one source has no match: Vavan, Shahr-e Aftab, both Mehrabad terminals, Milad Tower,
-Shahid Sepahbod Qasem Soleimani and the closed Line 4 and 6 stations. Maryam-e Moghaddas is about 250 m off but the sources differ by 170 m.
+Not covered, because at least one source has no match: the closed stations (Vavan and those on Lines 4 and 6). Maryam-e Moghaddas is about 250 m off but the sources differ by 170 m.
 
 | Station | Off by (m) | Old | New | Wikidata |
 |---|---|---|---|---|
@@ -377,3 +376,11 @@ Shahid Sepahbod Qasem Soleimani and the closed Line 4 and 6 stations. Maryam-e M
 | Daneshgah-e Tarbiat Modarres | 371 | 35.7271, 51.3844 | 35.724139, 51.381278 | Q31069749 |
 | Tehranpars | 311 | 35.7316491, 51.5285321 | 35.730889, 51.531944 | Q5907250 |
 | Sarbaz | 295 | 35.7077, 51.4402 | 35.709076, 51.442977 | Q140770645 |
+| Milad Tower | 458 | 35.7446, 51.3750 | 35.747750, 51.378278 | Q101957215 |
+| Mehrabad Airport Terminal 1&2 | 314 | 35.690689, 51.3196823 | 35.692167, 51.322639 | Q24041752 |
+| Mehrabad Airport Terminal 4&6 | 375 | 35.6886266, 51.3271795 | 35.688528, 51.331333 | Q23962255 |
+| Shahid Sepahbod Qasem Soleimani | 21202 | 35.8261, 50.8881 | 35.958745, 50.719160 | Q85967553 |
+
+Shahid Sepahbod Qasem Soleimani (matched by its Wikidata item and OpenStreetMap node 5230301190, 7 m apart) is in Hashtgerd New Town,
+at the end of the 25.8 km extension west of Golshahr, not in Mehrshahr. Its address was corrected too; source: fa.wikipedia,
+"ایستگاه متروی شهید قاسم سلیمانی" and "خط ۵ متروی تهران". That article's own coordinates are Garmdareh's and were not used.
