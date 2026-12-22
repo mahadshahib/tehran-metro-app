@@ -46,11 +46,35 @@ struct LinesView: View {
                             }
                         }
                     }
+                    if model.network.search(searchText, limit: 1).isEmpty { otherCities }
                 }
             }
             .navigationTitle(model.activeNetwork.map { (settings.language == .farsi ? $0.cityFA : $0.cityEN) + ($0.mode == .brt ? " · BRT" : "") } ?? Loc.appName.string(for: settings.language))
             .toolbar { ToolbarItem(placement: .topBarTrailing) { cityMenu } }
+            .onAppear { if let search = model.carriedSearch { searchText = search; model.carriedSearch = nil } }
             .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: Loc.searchStations.string(for: settings.language))
+        }
+    }
+
+    /// A tap switches city and keeps the search, so the station then shows in the list above.
+    @ViewBuilder private var otherCities: some View {
+        let lang = settings.language
+        let matches = TransitLibrary.matches(searchText, outside: model.activeNetworkID)
+        if !matches.isEmpty {
+            Section(header: SectionHeaderLabel(ProCopy.text("In other cities", "در شهرهای دیگر", lang))) {
+                ForEach(matches, id: \.pack?.metadata.id) { match in
+                    Button {
+                        model.carriedSearch = searchText
+                        if let pack = match.pack { if let ready = try? library.ready(pack) { try? model.use(ready) } } else { try? model.useBundled() }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(settings.stationName(match.station)).foregroundStyle(.primary)
+                            Text(ProCopy.text("Switch to ", "رفتن به ", lang) + (match.pack?.metadata.displayName(lang) ?? ProCopy.text("Tehran · Metro", "تهران · مترو", lang)))
+                                .font(.app(.subheadline)).foregroundStyle(.tint)
+                        }
+                    }
+                }
+            }
         }
     }
 

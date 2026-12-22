@@ -27,7 +27,9 @@ import MetroDomain
             return header.metadata
         }.sorted { $0.cityEN < $1.cityEN }
     }
-    private nonisolated static let tehranStations = (try? MetroDataLoader.loadBundledNetwork())?.serviceStations ?? []
+    private nonisolated static let tehran = try? MetroDataLoader.loadBundledNetwork()
+    private nonisolated static let tehranStations = tehran?.serviceStations ?? []
+    private nonisolated static let bundledNetworks = bundled.compactMap { pack in (try? pack.network()).map { (pack, $0) } }
     static func isNearTehran(_ place: Coordinate) -> Bool { isNear(place, tehranStations) }
     private static func isNear(_ place: Coordinate, _ stations: [Station]) -> Bool {
         stations.contains { $0.coordinate.distance(to: place) < MetroNetwork.reach }
@@ -35,6 +37,12 @@ import MetroDomain
     /// Bundled networks with a station within 20 km of a place, for riders whose app is set to another city.
     static func bundled(near place: Coordinate, in packs: [TransitPack] = bundled) -> [TransitPack] {
         packs.filter { isNear(place, $0.stations) }
+    }
+    /// The best match in each other city, for a search that finds nothing in the active one. A nil pack is Tehran.
+    static func matches(_ query: String, outside activeID: String, in networks: [(TransitPack, MetroNetwork)] = bundledNetworks) -> [(pack: TransitPack?, station: Station)] {
+        let inTehran = activeID == "tehran-metro" ? nil : tehran?.search(query, limit: 1).first
+        return (inTehran.map { [(nil, $0)] } ?? []) + networks.filter { $0.0.metadata.id != activeID }
+            .compactMap { pack, network in network.search(query, limit: 1).first.map { (pack, $0) } }
     }
     /// The saved copy of a bundled network, saving it first if needed.
     func ready(_ pack: TransitPack) throws -> TransitPack {
