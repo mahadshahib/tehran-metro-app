@@ -154,8 +154,8 @@ enum Loc {
     )
     static let onboardOfflineTitle = LocalizedText(en: "Works offline", fa: "آفلاین کار می‌کند")
     static let onboardOfflineBody = LocalizedText(
-        en: "Everything runs without a connection — perfect for underground. Switch language anytime in Settings.",
-        fa: "همه‌چیز بدون اینترنت کار می‌کند — مناسب زیر زمین. زبان را هر زمان در تنظیمات تغییر دهید."
+        en: "Everything runs without a connection — perfect for underground. Switch language anytime in Settings.\n\nMetro Hamrah needs a paid subscription. You choose a plan on the next screen.",
+        fa: "همه‌چیز بدون اینترنت کار می‌کند — مناسب زیر زمین. زبان را هر زمان در تنظیمات تغییر دهید.\n\nاستفاده از مترو همراه به اشتراک پولی نیاز دارد. طرح اشتراک را در صفحه بعد انتخاب می‌کنید."
     )
     static let skip = LocalizedText(en: "Skip", fa: "رد کردن")
     static let next = LocalizedText(en: "Next", fa: "بعدی")
