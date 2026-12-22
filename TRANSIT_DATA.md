@@ -40,6 +40,9 @@ en.wikipedia.org/wiki/Mashhad_Urban_Railway); the other phase 1 stations have no
 Tabriz's `میدان ساعت` is misspelled `میدان ساعتت` in OpenStreetMap (22 December 2026) and corrected by hand
 in the pack; check it again after regenerating.
 
+Mashhad BRT's English names lost their "bus stop" ending on 23 December 2026 (the importer now drops it too). After any
+hand edit to a pack, raise its `version` (here `.1` was added), or phones that saved the old copy keep it.
+
 The generator writes a pack only if every line can be ridden end to end in both directions.
 A newer bundled pack replaces an older installed copy at launch; a newer download is kept.
 Not available in open data: Tehran and Shiraz BRT (not mapped as ordered routes), Isfahan and
