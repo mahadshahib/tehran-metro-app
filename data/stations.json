@@ -608,7 +608,7 @@
         "relations": ["Meydan-e Mohammadiyeh","Payaneh Jonoub(Jonoub Terminal)"]
     },
     "Payaneh Jonoub(Jonoub Terminal)": {
-        "name": "Payaneh Jonoub(Jonoub Terminal)",
+        "name": "Payaneh Jonoubi (South Terminal)",
         "translations": {"fa": "پایانه جنوبی"},
         "lines": [1],
         "longitude": "51.416289",
@@ -800,7 +800,7 @@
         "relations": ["Shahr-e Rey","Shahed - BagherShahr"]
     },
     "Shahed - BagherShahr": {
-        "name": "Shahed - BagherShahr",
+        "name": "Shahed - Baghershahr",
         "translations": {"fa": "شاهد - باقرشهر"},
         "lines": [1],
         "longitude": "51.382606",
@@ -896,7 +896,7 @@
         "relations": ["Namayeshgah-e Shahr-e Aftab","Emam Khomeini Airport"]
     },
     "Emam Khomeini Airport": {
-        "name": "Emam Khomeini Airport",
+        "name": "Imam Khomeini Airport",
         "translations": {"fa": "فرودگاه امام خمینی"},
         "lines": [1],
         "longitude": "51.152221",
@@ -2304,7 +2304,7 @@
         "relations": ["Javadiyeh","Shahrak-e Shariaty"]
     },
     "Shahrak-e Shariaty": {
-        "name": "Shahrak-e Shariaty",
+        "name": "Shahrak-e Shariati",
         "translations": {"fa": "شهرک شریعتی"},
         "lines": [3],
         "longitude": "51.3677387",
@@ -3899,7 +3899,7 @@
         "relations": ["Meydan-e Hazrat Vali Asr","Karagar"]
     },
     "Karagar": {
-        "name": "Karagar",
+        "name": "Kargar",
         "translations": {"fa": "کارگر"},
         "lines": [6],
         "longitude": "51.3875",
@@ -4405,7 +4405,7 @@
         "relations": ["Ahang","Shohada-ye Hefdah-e Shahrivar"]
     },
     "Meydan-e Giyam": {
-        "name": "Meydan-e Giyam",
+        "name": "Meydan-e Ghiyam",
         "translations": {"fa": "میدان قیام"},
         "lines": [7],
         "longitude": "51.4358",

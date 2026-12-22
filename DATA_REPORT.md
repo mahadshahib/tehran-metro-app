@@ -330,3 +330,16 @@ Vazirmatn integration. Stop for review at the end.
 - **Still closed:** Vavan (no opening found), and the Line 6 south extension. On 28 Azar 1405 the Haram-e Abdol Azim
   station was announced for the coming month (khabaronline.ir/news/2316761).
 - The result matches the operating counts on en.wikipedia for Line 6 (26) and Line 7 (22).
+
+## 12. English names corrected (22 December 2026)
+
+Only `name` changed; the station keys, which saved places use, keep the old spelling.
+
+| Key | Shown name | Why |
+|---|---|---|
+| Payaneh Jonoub(Jonoub Terminal) | Payaneh Jonoubi (South Terminal) | Persian پایانه جنوبی; the old text repeated itself |
+| Meydan-e Giyam | Meydan-e Ghiyam | قیام, with ق as "gh" like Gheytariyeh and Ghassab |
+| Karagar | Kargar | کارگر |
+| Shahrak-e Shariaty | Shahrak-e Shariati | Same as Doctor Shariati; en.wikipedia List of Tehran Metro stations |
+| Emam Khomeini Airport | Imam Khomeini Airport | Same as the other Imam Khomeini stations |
+| Shahed - BagherShahr | Shahed - Baghershahr | Stray capital |
