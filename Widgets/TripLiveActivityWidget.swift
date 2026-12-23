@@ -15,6 +15,7 @@ struct TripLiveActivityWidget: Widget {
                 .environment(\.layoutDirection, context.attributes.rightToLeft ? .rightToLeft : .leftToRight)
                 .activityBackgroundTint(Color(red: 0.05, green: 0.19, blue: 0.18))
                 .activitySystemActionForegroundColor(.white)
+                .widgetURL(TripActivityAttributes.tripURL)
         } dynamicIsland: { context in
             let tint = Color(hex: context.state.colorHex)
             return DynamicIsland {
@@ -42,6 +43,7 @@ struct TripLiveActivityWidget: Widget {
                 Image(systemName: context.state.arrived ? "checkmark" : "tram.fill").foregroundStyle(tint)
             }
             .keylineTint(tint)
+            .widgetURL(TripActivityAttributes.tripURL)
         }
     }
 }

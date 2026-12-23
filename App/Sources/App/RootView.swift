@@ -18,6 +18,7 @@ struct RootView: View {
             }
             .sheet(isPresented: $subscription.showPaywall, onDismiss: presentIncomingJourney) { ProView() }
             .onChange(of: navigation.request?.id, initial: true) { _, _ in presentIncomingJourney() }
+            .onChange(of: navigation.showTrip, initial: true) { _, _ in presentTrip() }
             .onChange(of: navigation.retry) { _, _ in presentIncomingJourney() }
             .onChange(of: subscription.isPro) { _, _ in presentIncomingJourney() }
             .fullScreenCover(isPresented: Binding(
@@ -26,6 +27,14 @@ struct RootView: View {
             ), onDismiss: presentIncomingJourney) {
                 OnboardingView { settings.hasCompletedOnboarding = true }
             }
+    }
+
+    /// The planner's banner does the presenting; this makes sure the rider is on that screen, with nothing over it.
+    private func presentTrip() {
+        guard navigation.showTrip else { return }
+        guard !trips.showTrip, let active = trips.active, model.canDisplay(active.plan) else { navigation.showTrip = false; return }
+        showIncomingJourney = false
+        tab = 0
     }
 
     private func presentIncomingJourney() {

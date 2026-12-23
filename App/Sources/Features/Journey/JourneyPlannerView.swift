@@ -103,7 +103,7 @@ struct JourneyPlannerView: View {
         @Bindable var vm = vm
         ScrollView {
             VStack(spacing: DS.Spacing.l) {
-                ResumeTripBanner()
+                ResumeTripBanner(opensFromLink: true)
                 endpointsCard(vm)
                 if vm.itinerary == nil {
                     PlaceShortcuts { station in

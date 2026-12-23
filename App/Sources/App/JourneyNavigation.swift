@@ -8,7 +8,12 @@ import MetroDomain
     var request: Request?
     /// Bumped after a modal closes so the root can present a journey that was waiting for it.
     var retry = 0
-    func open(_ url: URL) { if let link = JourneyLink(url: url) { request = Request(link: link) } }
+    /// Set by the Live Activity or a stopover notification; the planner's resume banner opens the trip and clears it.
+    var showTrip = false
+    func open(_ url: URL) {
+        if url == TripActivityAttributes.tripURL { showTrip = true }
+        else if let link = JourneyLink(url: url) { request = Request(link: link) }
+    }
 }
 
 final class MetroAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {

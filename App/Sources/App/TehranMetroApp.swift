@@ -54,7 +54,7 @@ struct TehranMetroApp: App {
                 .environment(navigation)
                 .environment(reminders)
                 .onOpenURL { url in
-                    if JourneyLink(url: url) != nil { navigation.open(url) }
+                    if JourneyLink(url: url) != nil || url == TripActivityAttributes.tripURL { navigation.open(url) }
                     else { Task { await subscription.handle(url, language: settings.language) } }
                 }
                 .onChange(of: scenePhase) { _, phase in

@@ -6,7 +6,9 @@ struct ResumeTripBanner: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     @Environment(SubscriptionStore.self) private var subscription
+    @Environment(JourneyNavigation.self) private var navigation
     @Environment(\.tripOwner) private var tripOwner
+    var opensFromLink = false
     @State private var showPro = false
     var body: some View {
         if let session = trips.active, model.canDisplay(session.plan) {
@@ -26,6 +28,11 @@ struct ResumeTripBanner: View {
                 }.foregroundStyle(.white).padding(18)
                     .background(LinearGradient(colors: [Color(hex: "#123B38"), Color(hex: "#247566")], startPoint: .leading, endPoint: .trailing), in: RoundedRectangle(cornerRadius: 20))
             }.buttonStyle(.plain).accessibilityIdentifier("trip.resume")
+                .onChange(of: navigation.showTrip, initial: true) { _, show in
+                    guard opensFromLink, show else { return }
+                    navigation.showTrip = false
+                    if trips.presenter == nil { trips.presenter = tripOwner }
+                }
                 .sheet(isPresented: $showPro) { ProView() }
         }
     }

@@ -21,6 +21,7 @@ enum StopoverAlert {
         content.body = ProCopy.text("Time to continue from ", "وقت ادامه مسیر از ", lang) + name(session.stop.stationID)
             + ProCopy.text(" to ", " به ", lang) + name(session.plan.destination)
         content.sound = .default
+        content.userInfo = ["journeyURL": TripActivityAttributes.tripURL.absoluteString]
         Task {
             // The Lock Screen button can get here in the background, where iOS cannot ask for permission.
             if UIApplication.shared.applicationState == .active {
