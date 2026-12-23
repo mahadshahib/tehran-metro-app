@@ -191,8 +191,8 @@ struct SchematicMapView: View {
         if let ringed, let p = layout.screenPoint(ringed, in: size, zoom: zoom, pan: pan, padding: padding) {
             ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 15, y: p.y - 15, width: 30, height: 30)), with: .color(.accentColor), lineWidth: 4)
         }
-        // 3) Labels — interchanges + terminals always; others when zoomed in.
-        let showAll = zoom >= 2.2
+        // 3) Labels — interchanges + terminals always; others when zoomed in, or when the whole network has room for them.
+        let showAll = zoom >= 2.2 || model.network.stations.count <= 45
         let terminals = Set(model.network.sortedLines.flatMap(model.network.openTerminals))
         func rank(_ station: Station) -> Int { station.id == ringed ? -1 : terminals.contains(station.id) ? 0 : station.isInterchange || routeStations.contains(station.id) ? 1 : 2 }
         // Most important names claim space first; a label that would overlap one already drawn is skipped.
@@ -207,6 +207,18 @@ struct SchematicMapView: View {
             guard model.network.stations[id]?.isInterchange == true else { return nil }
             return layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding).map { CGRect(x: $0.x - 3, y: $0.y - 3, width: 6, height: 6) }
         }
+        // Points along the lines: between two equally free spots, a name takes the one that covers less of a line.
+        var track: [CGPoint] = []
+        for poly in layout.polylines where selectedLine == nil || selectedLine == poly.line {
+            let points = poly.points.compactMap { layout.screenPoint($0, in: size, zoom: zoom, pan: pan, padding: padding) }
+            for (a, b) in zip(points, points.dropFirst()) {
+                let steps = min(max(Int(hypot(b.x - a.x, b.y - a.y) / 8), 1), 40)
+                for i in 0..<steps {
+                    let t = CGFloat(i) / CGFloat(steps)
+                    track.append(CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
+                }
+            }
+        }
         var placed: [CGRect] = []
         for station in ordered {
             let important = rank(station) < 2
@@ -216,7 +228,7 @@ struct SchematicMapView: View {
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
             guard CGRect(origin: .zero, size: size).contains(p) else { continue }
             drawLabel(&ctx, text: settings.stationName(station), at: p,
-                      emphasized: station.isInterchange, terminal: terminals.contains(station.id), placed: &placed, dots: dots, hubs: hubs, width: size.width)
+                      emphasized: station.isInterchange, terminal: terminals.contains(station.id), placed: &placed, dots: dots, hubs: hubs, track: track, width: size.width)
         }
     }
 
@@ -224,7 +236,7 @@ struct SchematicMapView: View {
         interchange ? min(max(5 * zoom, 4.5), 9) : min(max(3 * zoom, 2.5), 6)
     }
 
-    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, terminal: Bool, placed: inout [CGRect], dots: [CGRect], hubs: [CGRect], width: CGFloat) {
+    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, terminal: Bool, placed: inout [CGRect], dots: [CGRect], hubs: [CGRect], track: [CGPoint], width: CGFloat) {
         let resolved = ctx.resolve(
             Text(text).font(.app(size: emphasized ? 11 : 10, weight: emphasized ? .semibold : .regular))
         )
@@ -254,7 +266,8 @@ struct SchematicMapView: View {
             }
             func covered(_ c: CGRect) -> Int { dots.count { $0.intersects(c) } }
             let free = candidates.filter { c in c.minX >= 0 && c.maxX <= width && !(placed + hubs).contains { $0.intersects(c) } }
-            guard let pill = free.min(by: { covered($0) < covered($1) }), covered(pill) <= (emphasized ? 2 : 0) else { continue }
+            let costs = free.map { c in (pill: c, dots: covered(c), track: track.count { c.contains($0) }) }
+            guard let pill = costs.min(by: { ($0.dots, $0.track) < ($1.dots, $1.track) })?.pill, covered(pill) <= (emphasized ? 2 : 0) else { continue }
             placed.append(pill)
             ctx.fill(Path(roundedRect: pill, cornerRadius: 4),
                      with: .color(Color(.systemBackground).opacity(0.7)))
