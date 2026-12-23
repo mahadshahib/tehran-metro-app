@@ -14,11 +14,15 @@ struct JourneyProTools: View {
     @State private var chosenArrival: Date?
     @State private var buffer = 5
     private var lang: AppLanguage { settings.language }
-    /// Until the rider picks a time: reachable for this trip's length, leaving in 15 minutes.
-    private var arrival: Date { chosenArrival ?? opened.addingTimeInterval(plan.totalSeconds + Double(buffer) * 60 + 900) }
+    /// Until the rider picks a time: reachable for this trip's length, leaving within 15 minutes. Moves on when that time passes.
+    private func arrival(now: Date) -> Date {
+        let quarters = max(0, (now.timeIntervalSince(opened) / 900).rounded(.down))
+        return chosenArrival ?? opened.addingTimeInterval((quarters + 1) * 900 + plan.totalSeconds + Double(buffer) * 60)
+    }
     private func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { _ in
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let now = context.date, arrival = arrival(now: now)
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     Label(t("Make this trip easier", "این سفر را آسوده‌تر کنید"), systemImage: "sparkles").font(.app(.headline))
@@ -34,15 +38,19 @@ struct JourneyProTools: View {
                         Text(t("Buffer: ", "حاشیه اطمینان: ") + Numerals.minutes(buffer, language: lang)).font(.app(.subheadline))
                     }
                     let departure = plan.suggestedDeparture(arrivingAt: arrival, bufferMinutes: buffer)
+                    let late = departure < now
                     VStack(alignment: .leading, spacing: 5) {
                         Text(t("Suggested departure", "زمان حرکت پیشنهادی")).font(.app(.caption)).foregroundStyle(.secondary)
-                        Text(departure, format: .dateTime.hour().minute().locale(lang.swiftUILocale)).font(.app(.title2, weight: .bold))
-                        if departure < .now {
-                            Label(t("Leave now; this arrival target may be too soon.", "همین حالا حرکت کنید؛ شاید به زمان انتخاب‌شده نرسید."), systemImage: "clock.badge.exclamationmark")
+                        Text(late ? t("Now", "همین حالا") : Numerals.clock(departure, language: lang)).font(.app(.title2, weight: .bold))
+                        if late {
+                            Label(lateNote(arriving: now.addingTimeInterval(plan.totalSeconds), target: arrival), systemImage: "clock.badge.exclamationmark")
                                 .font(.app(.footnote)).foregroundStyle(.warning)
+                        } else if !Calendar.current.isDate(departure, inSameDayAs: now) {
+                            Text(departure, format: Date.FormatStyle(locale: lang.swiftUILocale, calendar: lang.calendar).weekday(.wide).month().day())
+                                .font(.app(.footnote)).foregroundStyle(.secondary)
                         }
-                    }
-                    ServiceHoursNote(departure: departure, seconds: plan.totalSeconds)
+                    }.accessibilityElement(children: .combine).accessibilityIdentifier("journey.departure")
+                    ServiceHoursNote(departure: max(now, departure), seconds: plan.totalSeconds)
                     reminderControls(departure: departure)
                     Text(t("Approximate ride and transfer time plus your buffer. Add walking time and allow for train waits; no timetable is available.", "زمان تقریبی سفر و تعویض خط به‌اضافه حاشیه اطمینان شما. زمان پیاده‌روی و انتظار قطار را هم در نظر بگیرید؛ جدول حرکت در دسترس نیست."))
                         .font(.app(.caption)).foregroundStyle(.secondary)
@@ -55,6 +63,12 @@ struct JourneyProTools: View {
                 }
             }.metroCard()
         }.sheet(isPresented: $showPro) { ProView() }
+    }
+    private func lateNote(arriving: Date, target: Date) -> String {
+        let minutes = Int((arriving.timeIntervalSince(target) / 60).rounded(.up))
+        let arrival = t("You would arrive ", "رسیدن شما ") + Numerals.approximateClock(arriving, language: lang)
+        return minutes > 0 ? arrival + t(", about ", "؛ حدود ") + Numerals.minutes(minutes, language: lang) + t(" late.", " دیرتر.")
+            : arrival + t(", with less than your buffer to spare.", "؛ کمتر از حاشیه اطمینان وقت دارید.")
     }
     private func reminderControls(departure: Date) -> some View {
         let link = JourneyLink(networkID: model.activeNetworkID, origin: plan.origin, destination: plan.destination, via: plan.via,
