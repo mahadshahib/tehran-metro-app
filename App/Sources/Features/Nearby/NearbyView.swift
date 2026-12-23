@@ -212,7 +212,13 @@ struct NearbyView: View {
             statusSection
 
             Section(header: SectionHeaderLabel(Loc.nearestStations.string(for: lang))) {
-                if nearest.isEmpty {
+                if nearest.isEmpty, location.isSearching {
+                    HStack(spacing: DS.Spacing.s) {
+                        ProgressView()
+                        Text(Loc.locating.string(for: lang)).foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                } else if nearest.isEmpty {
                     Text(Loc.locationUnavailable.string(for: lang)).foregroundStyle(.secondary)
                 }
                 if isOutOfReach {
@@ -242,7 +248,7 @@ struct NearbyView: View {
                         openURL(URL(string: UIApplication.openSettingsURLString)!)
                     }
                 }
-            } else if location.lastCoordinate == nil {
+            } else if location.lastCoordinate == nil, !location.isSearching {
                 Section {
                     Button {
                         location.startTracking()

@@ -21,6 +21,11 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     /// A fix from earlier in the day can name the wrong nearest station.
     var isFresh: Bool { fixedAt.map { Date.now.timeIntervalSince($0) < 300 } ?? false }
 
+    /// The live search last ended in an error, as it can underground. The next fix or a new try clears it.
+    private var searchFailed = false
+    /// Live tracking has no position yet but may still get one.
+    var isSearching: Bool { isTracking && lastCoordinate == nil && !searchFailed }
+
     /// When a one-time request last ended without a usable fix.
     private(set) var failedAt: Date?
 
@@ -75,6 +80,8 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
     private func beginUpdates() {
         guard !watchers.isEmpty else { wantsTracking = false; manager.requestLocation(); return }
         isTracking = true
+        // Starting again while already running does nothing, so a new try after an error needs a stop first.
+        if searchFailed { manager.stopUpdatingLocation(); searchFailed = false }
         manager.startUpdatingLocation()
     }
 
@@ -89,6 +96,7 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
         guard let location = locations.last else { return }
         lastCoordinate = Coordinate(latitude: location.coordinate.latitude,
                                     longitude: location.coordinate.longitude)
+        searchFailed = false
         accuracy = location.horizontalAccuracy >= 0 ? location.horizontalAccuracy : nil
         fixedAt = location.timestamp
         if watchers.isEmpty, !isFresh { failedAt = .now }
@@ -96,7 +104,7 @@ final class LocationManager: NSObject, CLLocationManagerDelegate {
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         // Keep last-known coordinate; underground failures are expected.
-        if watchers.isEmpty { failedAt = .now }
+        if watchers.isEmpty { failedAt = .now } else { searchFailed = true }
     }
 }
 
