@@ -406,3 +406,37 @@ The original 150 stations lacked it. It lies between Golshahr and Shahid Sepahbo
 - **Order on the line:** fa.wikipedia, "خط ۵ متروی تهران" and "ایستگاه متروی شهید فخری‌زاده".
 - **Position:** OpenStreetMap station node 11737927451, which has its own train stop node beside it. Wikidata (Q109548786) has a point about 950 m away.
 - **Amenities:** no source lists them, so all are `null` (no data). The operator says it has one entrance and no ticket gates.
+
+## 15. Addresses corrected (23 December 2026)
+
+25 addresses named the wrong street, junction or side of a park, or were empty. Search by street uses them. The new ones come from
+the station tables in fa.wikipedia's "خط ۱ متروی تهران" to "خط ۷ متروی تهران", slightly completed for Bustan-e Laleh, Shahid Dadman and
+Milad Tower. Addresses that only differ in wording were left alone.
+
+| Station | Old | New |
+|---|---|---|
+| Allameh Jafari | none | خیابان پروانه شمالی، تقاطع بزرگراه علامه جعفری |
+| Chaharbagh | none | بلوار جنت آباد، میدان چهارباغ |
+| Ayatollah Kashani | none | تقاطع بلوارهای آیت‌الله کاشانی و جنت آباد |
+| Shohada-ye Hefdah-e Shahrivar | خیابان ۱۷ شهریور، تقاطع خیابان امیرکبیر | خیابان هفده شهریور، چهارراه قیام |
+| Amirkabir | خیابان امیرکبیر، نرسیده به میدان شهدا | خیابان هفده شهریور، روبه‌روی خروجی تونل امیرکبیر |
+| Bustan-e Laleh | بلوار کشاورز، ضلع شمالی پارک لاله | بلوار کشاورز، ضلع جنوبی بوستان لاله |
+| Karagar | خیابان کارگر شمالی، تقاطع بلوار کشاورز | تقاطع خیابان‌های فاطمی و کارگر |
+| Yadegar-e Imam | بزرگراه یادگار امام، تقاطع خیابان سازمان آب | بلوار مرزداران، تقاطع بزرگراه یادگار امام |
+| Shahid Ashrafi Esfahani | بزرگراه شهید اشرفی اصفهانی، تقاطع بزرگراه حکیم | بزرگراه اشرفی اصفهانی، تقاطع خیابان پیامبر |
+| Shahran | شهران، میدان الغدیر | تقاطع بزرگراه همت و بلوار کوهسار |
+| Shohada-ye Kan | بزرگراه همت، ورودی کن | تقاطع بلوار کوهسار و خیابان نظری |
+| Kouhsar | انتهای بزرگراه آبشناسان، شهران شمالی، بلوار کوهسار | کیلومتر ۲ بلوار کوهسار، روبروی شهرک شرکت نفت |
+| Kiyan Shahr | کیانشهر، میدان امام رضا (ع) | کیان‌شهر، تقاطع خیابان‌های صالحی و عزیزخانی |
+| Chehel Tan-e Doulab | خیابان پیروزی، خیابان دولاب | خیابان آل‌آقا، جنب بوستان آبان |
+| Helal Ahmar | خیابان کارگر جنوبی، میدان رازی (گمرک)، خیابان هلال احمر | خیابان هلال احمر، تقاطع خیابان قدمی |
+| Varzeshgah-e Takhti | بزرگراه بسیج، جنب ورزشگاه تختی | بلوار شهیدان ارتش، جنب ورزشگاه تختی |
+| Milad Tower | بزرگراه شهید حکیم، ورودی برج میلاد | بزرگراه همت (غرب به شرق)، میدان آرش، ضلع شرقی مجموعه برج میلاد |
+| Shahid Rezaei | خیابان خراسان، خیابان شهید رضایی (منصور) | خیابان هفده شهریور، تقاطع خیابان‌ رضایی (منصور) |
+| Roudaki | بزرگراه نواب، تقاطع خیابان رودکی (سلسبیل) | تقاطع بزرگراه نواب صفوی و خیابان امام خمینی |
+| Shahid Sattari | بزرگراه شهید ستاری، تقاطع بزرگراه حکیم | خیابان پیامبر، تقاطع بزرگراه حکیم |
+| Shahr-e Ziba | شهران، بلوار شهرزیبا | شهرزیبا، میدان کانون |
+| Ahang | بزرگراه شهید محلاتی، خیابان آهنگ | بزرگراه محلاتی، تقاطع خیابان شاه‌آبادی |
+| Shahid Dadman | شهرک غرب، بلوار شهید دادمان | شهرک غرب، تقاطع بلوارهای دادمان و پاک‌نژاد |
+| Aghdasiyeh | تقاطع خیابان پاسداران و بزرگراه ارتش، اقدسیه | خیابان موحد دانش، نبش خیابان ندا |
+| Aliabad | جاده قدیم قم- سه راه پالایشگاه - خیابان شهید گلشنی | بلوار دستواره، خیابان ابریشم |

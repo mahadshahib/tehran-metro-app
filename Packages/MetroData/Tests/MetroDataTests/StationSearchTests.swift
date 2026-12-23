@@ -11,11 +11,17 @@ final class StationSearchTests: XCTestCase {
         XCTAssertEqual(Self.network.filterableAmenities, [.elevator, .restroom, .prayerRoom, .atm, .coffee, .fastFood, .bicycleParking])
     }
 
+    func testEveryStationHasAnAddress() {
+        XCTAssertEqual(Self.network.stations.values.filter { ($0.addressFA ?? "").isEmpty }.map(\.id), [])
+    }
+
     func testStreetsAndLandmarksFindTheStationBesideThem() {
         func found(_ query: String) -> [StationID] { Self.network.searchAddresses(query).map(\.id) }
         XCTAssertTrue(found("بهشت زهرا").contains("Kahrizak"))
         XCTAssertEqual(found("ستارخان"), ["Modafean-e Salamat"])
         XCTAssertEqual(found("خیابان کریمخان"), ["Maryam-e Moghaddas"])
+        XCTAssertTrue(found("چهارراه قیام").contains("Shohada-ye Hefdah-e Shahrivar"))
+        XCTAssertTrue(found("جنت آباد").contains("Ayatollah Kashani"))
         XCTAssertEqual(found("خیابان"), [])
         XCTAssertFalse(found("شریعتی").contains("Doctor Shariati"), "Name matches are listed already")
     }
