@@ -3,12 +3,21 @@ import MetroDomain
 
 /// Renders a route as shareable plain text in the current language.
 enum RouteFormatter {
-    /// News reports from 2023-24 give 60 to 120 minutes between airport trains; no current timetable was found.
-    static func airportTrainNote(_ route: Route, model: AppModel, language: AppLanguage) -> String? {
-        let branch: Set<StationID> = ["Namayeshgah-e Shahr-e Aftab", "Emam Khomeini Airport", "Shahr-e Parand"]
-        guard model.activeNetwork == nil, route.legs.contains(where: { !branch.isDisjoint(with: $0.stations) }) else { return nil }
-        return ProCopy.text("Airport and Parand trains can be an hour or more apart. This wait is not included; check the departure time first.",
-                            "قطارهای فرودگاه امام و پرند گاهی یک ساعت یا بیشتر با هم فاصله دارند. این انتظار در زمان سفر حساب نشده است؛ پیش از رفتن ساعت حرکت را بررسی کنید.", language)
+    /// Trains too rare to catch by turning up. Airport: news reports from 2023-24 give 60 to 120 minutes between trains.
+    /// Hashtgerd: a March 2026 notice (Mehr 6775729, Shargh 1093720) gives 90 minutes, last trains 17:30 and 18:15.
+    static func infrequentTrainNote(_ route: Route, model: AppModel, language: AppLanguage) -> String? {
+        guard model.activeNetwork == nil else { return nil }
+        let stations = Set(route.legs.flatMap(\.stations))
+        var notes: [String] = []
+        if !stations.isDisjoint(with: ["Namayeshgah-e Shahr-e Aftab", "Emam Khomeini Airport", "Shahr-e Parand"]) {
+            notes.append(ProCopy.text("Airport and Parand trains can be an hour or more apart. This wait is not included; check the departure time first.",
+                                      "قطارهای فرودگاه امام و پرند گاهی یک ساعت یا بیشتر با هم فاصله دارند. این انتظار در زمان سفر حساب نشده است؛ پیش از رفتن ساعت حرکت را بررسی کنید.", language))
+        }
+        if !stations.isDisjoint(with: ["Shahid Fakhrizadeh", "Shahid Sepahbod Qasem Soleimani"]) {
+            notes.append(ProCopy.text("Trains between Golshahr and Hashtgerd are reported to run about every 90 minutes, the last around 17:30 from Golshahr and 18:15 from Hashtgerd. This wait is not included; check the departure time first.",
+                                      "طبق گزارش‌ها، قطارهای بین گلشهر و هشتگرد حدود هر ۹۰ دقیقه حرکت می‌کنند و آخرین قطار حدود ۱۷:۳۰ از گلشهر و ۱۸:۱۵ از هشتگرد است. این انتظار در زمان سفر حساب نشده است؛ پیش از رفتن ساعت حرکت را بررسی کنید.", language))
+        }
+        return notes.isEmpty ? nil : notes.joined(separator: "\n")
     }
 
     static func shareText(_ plan: JourneyPlan, model: AppModel, settings: AppSettings) -> String {
@@ -36,7 +45,7 @@ enum RouteFormatter {
             lines.append("\(step). \(Loc.lineName(leg.line, language: lang)) — \(Loc.toward.string(for: lang)) \(name(leg.towardTerminal))")
             lines.append("   \(Loc.board.string(for: lang)): \(name(leg.from))\(lang.arrow)\(name(leg.to)) (\(Loc.stopsLabel(leg.stopCount, language: lang)))")
         }
-        if let note = airportTrainNote(route, model: model, language: lang) { lines.append(""); lines.append(note) }
+        if let note = infrequentTrainNote(route, model: model, language: lang) { lines.append(""); lines.append(note) }
         lines.append("")
         lines.append(Loc.appName.string(for: lang))
         return lines.joined(separator: "\n")

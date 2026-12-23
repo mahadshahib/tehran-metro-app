@@ -49,7 +49,7 @@ import MetroDomain
             text(t("Travel times are estimates. This is not a timetable or live service report. Walking to the station and extra waiting may take longer.", "زمان سفر تخمینی است؛ این راهنما جدول حرکت یا گزارش زنده وضعیت خطوط نیست. پیاده‌روی تا ایستگاه و انتظار بیشتر می‌تواند سفر را طولانی‌تر کند."), size: 10, color: .darkGray, space: 18)
             for (rideIndex, ride) in plan.rides.enumerated() {
                 if plan.rides.count > 1 { text(t("Ride ", "بخش ") + Numerals.string(rideIndex + 1, language: language), size: 16, bold: true) }
-                if let note = RouteFormatter.airportTrainNote(ride, model: model, language: language) { text(note, size: 11, bold: true, color: UIColor(red: 0.7, green: 0.33, blue: 0, alpha: 1), space: 14) }
+                if let note = RouteFormatter.infrequentTrainNote(ride, model: model, language: language) { text(note, size: 11, bold: true, color: UIColor(red: 0.7, green: 0.33, blue: 0, alpha: 1), space: 14) }
                 for leg in ride.legs {
                     text(Loc.lineName(leg.line, language: language) + " · " + Loc.toward.string(for: language) + " " + name(leg.towardTerminal), size: 14, bold: true)
                     text(name(leg.from) + language.arrow + name(leg.to) + " · " + Loc.stopsLabel(leg.stopCount, language: language), size: 12)
