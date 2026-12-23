@@ -51,6 +51,14 @@ final class StationSearchTests: XCTestCase {
         XCTAssertNil(other("Imam Khomeini", ""))
     }
 
+    func testStationFinderSearchesAddressesToo() {
+        func found(_ query: String, _ filter: StationFilter = StationFilter()) -> [StationID] { Self.network.explore(query: query, filter: filter).map(\.id) }
+        XCTAssertEqual(found("ستارخان"), ["Modafean-e Salamat"])
+        XCTAssertEqual(found("جنت آباد"), ["Ayatollah Kashani"], "Chaharbagh hasn't opened")
+        XCTAssertEqual(found("ستارخان", StationFilter(line: 1)), [])
+        XCTAssertEqual(Set(found("بهشت زهرا")).count, found("بهشت زهرا").count)
+    }
+
     func testExactAndPrefixStayFirst() {
         XCTAssertEqual(ids("تجریش"), ["Tajrish"])
         XCTAssertEqual(ids("imam kho").first, "Imam Khomeini")
