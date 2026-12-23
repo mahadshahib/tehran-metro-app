@@ -164,6 +164,9 @@ public enum OpenTransitImporter {
         _ = try pack.network()
         return Result(pack: pack, includedRoutes: records.count, skippedRoutes: relations.count - records.count)
     }
+    /// Misspelled words in OpenStreetMap's stop names (Mashhad BRT and Tabriz, December 2026), which search would otherwise miss.
+    private static let misspelled = ["بزرگره": "بزرگراه", "تقاظع": "تقاطع", "محیدیه": "مجیدیه", "خیابن": "خیابان", "شعید": "شهید", "ساعتت": "ساعت", "Hosein": "Hossein", "Khayam": "Khayyam"]
+
     /// OSM names often repeat the obvious ("ایستگاه مترو X", "X Metro Station"); the app already says it's a station.
     static func stationName(_ name: String) -> String {
         var value = name.trimmingCharacters(in: .whitespaces)
@@ -173,7 +176,8 @@ public enum OpenTransitImporter {
         for suffix in [" metro station", " bus stop", " bus station", " brt station", " station"] where value.lowercased().hasSuffix(suffix) {
             value = String(value.dropLast(suffix.count)); break
         }
-        value = value.trimmingCharacters(in: .whitespaces)
+        if value.hasSuffix(" (ع)") { value = String(value.dropLast(4)) }   // only some stops of a crossing have it
+        value = value.trimmingCharacters(in: .whitespaces).split(separator: " ").map { misspelled[String($0)] ?? String($0) }.joined(separator: " ")
         return value.isEmpty ? name : value
     }
     private static func lineNumber(_ reference: String) -> Int? {

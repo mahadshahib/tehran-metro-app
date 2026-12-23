@@ -49,6 +49,11 @@ final class OpenTransitImporterTests: XCTestCase {
         let loop = try OpenTransitImporter.decode(document(roundtrip: true), city: .mashhad, mode: .metro).pack.scopedNetwork()
         XCTAssertNoThrow(try RoutingEngine(network: loop).route(from: "mashhad-metro-osm::node-2", to: "mashhad-metro-osm::node-1", mode: .fewestStops))
     }
+    func testMisspelledStopNamesAreCorrected() {
+        XCTAssertEqual(OpenTransitImporter.stationName("ایستگاه انتهای بزرگره بسیج"), "انتهای بزرگراه بسیج")
+        XCTAssertEqual(OpenTransitImporter.stationName("ایستگاه تقاظع امام حسین (ع)"), "تقاطع امام حسین")
+        XCTAssertEqual(OpenTransitImporter.stationName("Khayam square bus stop"), "Khayyam square")
+    }
     func testStationNamesDropRedundantStationWords() {
         XCTAssertEqual(OpenTransitImporter.stationName("ایستگاه مترو امام حسین"), "امام حسین")
         XCTAssertEqual(OpenTransitImporter.stationName("Jaber metro station"), "Jaber")
