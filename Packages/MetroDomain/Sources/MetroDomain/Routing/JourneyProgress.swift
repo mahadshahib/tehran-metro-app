@@ -18,7 +18,7 @@ public extension Route {
         for (index, leg) in legs.enumerated() {
             for (offset, station) in leg.stations.enumerated() {
                 if index > 0 && offset == 0 { continue }
-                if offset > 0 { elapsed += timing.secondsPerStop }
+                if offset > 0 { elapsed += timing.secondsPerStop + (leg.extraSeconds.flatMap { $0.indices.contains(offset - 1) ? $0[offset - 1] : nil } ?? 0) }
                 let transfer = offset == leg.stations.count - 1 && index < legs.count - 1 ? legs[index + 1].line : nil
                 stops.append(JourneyStop(id: stops.count, stationID: station, line: leg.line, transferTo: transfer, elapsedSeconds: elapsed))
                 if transfer != nil { elapsed += timing.secondsPerTransfer }

@@ -69,7 +69,7 @@ public struct RoutingEngine: Sendable {
                       neighbor.lines.contains(current.line) else { continue }
                 relax(
                     to: State(station: neighborID, line: current.line),
-                    weight: rideWeight,
+                    weight: rideWeight + (mode == .fastestEstimated ? TravelEstimate.extraSeconds(from: station.coordinate, to: neighbor.coordinate) : 0),
                     from: current, currentDist: currentDist,
                     dist: &dist, prev: &prev, heap: &heap
                 )
@@ -151,7 +151,10 @@ public struct RoutingEngine: Sendable {
             let toward = forwardTerminal(line: line, legStations: currentStations)
             legs.append(RouteLeg(
                 id: legs.count, line: line, colorHex: colorHex,
-                stations: currentStations, towardTerminal: toward
+                stations: currentStations, towardTerminal: toward,
+                extraSeconds: zip(currentStations, currentStations.dropFirst()).map {
+                    TravelEstimate.extraSeconds(from: network.station($0)?.coordinate, to: network.station($1)?.coordinate)
+                }
             ))
             currentLine = nil; currentStations = []
         }
