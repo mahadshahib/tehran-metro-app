@@ -114,7 +114,7 @@ The full relation graph is **a single connected component (150/150 nodes).**
 
 **Issues found (will be handled in the data layer, source file left untouched unless you approve a fix):**
 
-1. **Self-referential relation bug — `Shahid Sadr`.** Its `relations` are
+1. **Self-referential relation bug — `Shahid Sadr`** (fixed in the data, 23 December 2026)**.** Its `relations` are
    `["Gheytariyeh", "Shahid Sadr"]` — it lists **itself**. It almost certainly
    should list `Qolhak` (because `Qolhak` lists `Shahid Sadr`, but the reverse edge
    is missing). This is the source of 1 of 2 graph asymmetries. **Recommended fix:**

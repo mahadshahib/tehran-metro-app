@@ -5,8 +5,8 @@ import MetroDomain
 /// builds an immutable `MetroNetwork`. Loading never writes to the file.
 ///
 /// Repairs applied (documented in DATA_REPORT.md):
-///   - Adjacency edges are **symmetrized** (heals the `Shahid Sadr` self-edge
-///     and the 2 asymmetric relations).
+///   - Adjacency edges are **symmetrized** (heals the one-way
+///     `Ayatollah Kashani` → `Allameh Jafari` relation).
 ///   - Self-edges are dropped.
 ///   - `disabled` is inverted into `isInService`.
 public enum MetroDataLoader {
