@@ -59,6 +59,7 @@ struct TehranMetroApp: App {
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
+                        trips.closeStale()
                         trips.onChange?(trips.active)
                         Task { await subscription.refresh(language: settings.language) }
                         Task { await reminders.refresh() }

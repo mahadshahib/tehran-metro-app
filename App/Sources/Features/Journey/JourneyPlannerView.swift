@@ -19,6 +19,8 @@ struct JourneyPlannerView: View {
     @State private var viewModel: JourneyViewModel?
     @State private var picking: Endpoint?
     @State private var pendingNearest = false
+    /// Set while switching this journey only, so the rider's usual preference stays as it was.
+    @State private var thisJourneyOnly = false
     @State private var routeSaved = false
     @State private var saveFailed = false
     @State private var mapPlan: JourneyPlan?
@@ -180,7 +182,7 @@ struct JourneyPlannerView: View {
                             .font(.app(.footnote)).foregroundStyle(.warning)
                     }
                     ExportJourneyButton(plan: plan).frame(maxWidth: .infinity, alignment: .leading)
-                    JourneyProTools(plan: plan, excludedLines: vm.excludedLines) { mode in vm.mode = mode }
+                    JourneyProTools(plan: plan, excludedLines: vm.excludedLines) { mode in show(mode, vm) }
                 } else if vm.destinationID != nil {
                     EmptyStateView(systemImage: "tram.fill", message: ProCopy.text("Where are you starting from?", "از کجا راه می‌افتید؟", lang),
                                    description: ProCopy.text("Choose your starting station, or use the one nearest to you.", "ایستگاه مبدأ را انتخاب کنید یا از نزدیک‌ترین ایستگاه به خودتان شروع کنید.", lang))
@@ -213,11 +215,17 @@ struct JourneyPlannerView: View {
         }
     }
 
+    private func show(_ mode: RouteMode, _ vm: JourneyViewModel) {
+        guard mode != vm.mode else { return }
+        thisJourneyOnly = true
+        vm.mode = mode
+    }
+
     /// The full comparison sits below the station list, too far down to notice a route that is much quicker.
     private func quickerRoute(_ quicker: JourneyPlan, than plan: JourneyPlan, _ vm: JourneyViewModel) -> some View {
         let saved = Numerals.minutes(plan.totalMinutes - quicker.totalMinutes, language: lang)
         let changes = Loc.transfersLabel(quicker.rides.reduce(0) { $0 + $1.transferCount }, language: lang)
-        return Button { vm.mode = .fastestEstimated } label: {
+        return Button { show(.fastestEstimated, vm) } label: {
             HStack(spacing: DS.Spacing.m) {
                 Image(systemName: "hare.fill")
                 VStack(alignment: .leading, spacing: 2) {
@@ -356,7 +364,7 @@ struct JourneyPlannerView: View {
         .onChange(of: vm.mode) { old, new in
             if new == .fastestEstimated && !subscription.isPro { vm.mode = old; showPro = true; return }
             Haptics.selection()
-            settings.preferredRouteMode = vm.mode
+            if thisJourneyOnly { thisJourneyOnly = false } else { settings.preferredRouteMode = vm.mode }
             vm.plan()
         }
     }

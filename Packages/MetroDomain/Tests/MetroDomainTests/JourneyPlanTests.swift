@@ -77,6 +77,14 @@ final class JourneyPlanTests: XCTestCase {
         XCTAssertNil(session.stopoverEnds)
         XCTAssertEqual(session.expectedArrival(now: start + 2000), start + 2000 + 360)
     }
+    func testForgottenTripGoesStaleButALongStopoverDoesNot() throws {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        var session = try XCTUnwrap(TripSession(plan: try engine.plan(from: "A", to: "E", via: "B", stopoverMinutes: 240, mode: .fewestTransfers), startedAt: start))
+        session.advance(at: start + 120)
+        let arrival = start + 120 + 240 * 60 + 360
+        XCTAssertFalse(session.isStale(now: arrival + 3 * 3600))
+        XCTAssertTrue(session.isStale(now: arrival + 3 * 3600 + 1))
+    }
     func testServiceHoursUseTehranTime() {
         func at(_ hour: Int, _ minute: Int) -> Date {   // Tehran is UTC+3:30
             Date(timeIntervalSince1970: 1_797_897_600 - 3.5 * 3600 + Double(hour * 3600 + minute * 60))
