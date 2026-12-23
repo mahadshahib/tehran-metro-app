@@ -80,7 +80,8 @@ public enum MetroDataLoader {
                     fireExtinguisher: dto.fireExtinguisher, fireSuppression: dto.fireSuppressionSystem,
                     trashCan: dto.trashCan, freeWifi: dto.freeWifi, prayerRoom: dto.prayerRoom,
                     waterCooler: dto.waterCooler, smokingAllowed: dto.smoking, petsAllowed: dto.petsAllowed
-                )
+                ),
+                otherNames: dto.otherNames
             )
         }
 

@@ -6,6 +6,7 @@ import Foundation
 struct StationDTO: Decodable {
     let name: String
     let translations: Translations
+    let otherNames: [String]?
     let lines: [Int]
     let colors: [String]
     let longitude: String

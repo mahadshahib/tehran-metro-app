@@ -191,21 +191,38 @@ struct SchematicMapView: View {
         if let ringed, let p = layout.screenPoint(ringed, in: size, zoom: zoom, pan: pan, padding: padding) {
             ctx.stroke(Path(ellipseIn: CGRect(x: p.x - 15, y: p.y - 15, width: 30, height: 30)), with: .color(.accentColor), lineWidth: 4)
         }
-        // 3) Labels — interchanges + terminals always; others when zoomed in.
-        let showAll = zoom >= 2.2
+        // 3) Labels — interchanges + terminals always; others when zoomed in, or when the whole network has room for them.
+        let showAll = zoom >= 2.2 || model.network.stations.count <= 45
         let terminals = Set(model.network.sortedLines.flatMap(model.network.openTerminals))
         func rank(_ station: Station) -> Int { station.id == ringed ? -1 : terminals.contains(station.id) ? 0 : station.isInterchange || routeStations.contains(station.id) ? 1 : 2 }
         // Most important names claim space first; a label that would overlap one already drawn is skipped.
         let ordered = model.network.stations.values.sorted { (rank($0), $0.id) < (rank($1), $1.id) }
         // Dots count as taken space for ordinary names, so they never sit on their line's next stops.
         // Interchange names may cover one or two of them, never another interchange: a dense centre has no free room.
-        let shownStations = selectedLine.flatMap { model.line($0)?.allStations } ?? Array(model.network.stations.keys)
+        let visible = CGRect(origin: .zero, size: size).insetBy(dx: -4, dy: -4)
+        let shownStations = (selectedLine.flatMap { model.line($0)?.allStations } ?? Array(model.network.stations.keys)).filter {
+            layout.screenPoint($0, in: size, zoom: zoom, pan: pan, padding: padding).map(visible.contains) ?? false
+        }
         let dots: [CGRect] = shownStations.compactMap { id in
             layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding).map { CGRect(x: $0.x - 3, y: $0.y - 3, width: 6, height: 6) }
         }
         let hubs: [CGRect] = shownStations.compactMap { id in
             guard model.network.stations[id]?.isInterchange == true else { return nil }
             return layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding).map { CGRect(x: $0.x - 3, y: $0.y - 3, width: 6, height: 6) }
+        }
+        // Points along the lines: between two equally free spots, a name takes the one that covers less of a line.
+        var track: [CGPoint] = []
+        for poly in layout.polylines where selectedLine == nil || selectedLine == poly.line {
+            let points = poly.points.compactMap { layout.screenPoint($0, in: size, zoom: zoom, pan: pan, padding: padding) }
+            for (a, b) in zip(points, points.dropFirst()) {
+                // Off-screen lines can't be covered, and this runs on every frame of a pan.
+                guard max(a.x, b.x) > 0, min(a.x, b.x) < size.width, max(a.y, b.y) > 0, min(a.y, b.y) < size.height else { continue }
+                let steps = min(max(Int(hypot(b.x - a.x, b.y - a.y) / 14), 1), 40)
+                for i in 0..<steps {
+                    let t = CGFloat(i) / CGFloat(steps)
+                    track.append(CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
+                }
+            }
         }
         var placed: [CGRect] = []
         for station in ordered {
@@ -216,7 +233,7 @@ struct SchematicMapView: View {
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
             guard CGRect(origin: .zero, size: size).contains(p) else { continue }
             drawLabel(&ctx, text: settings.stationName(station), at: p,
-                      emphasized: station.isInterchange, terminal: terminals.contains(station.id), placed: &placed, dots: dots, hubs: hubs, width: size.width)
+                      emphasized: station.isInterchange, terminal: terminals.contains(station.id), placed: &placed, dots: dots, hubs: hubs, track: track, width: size.width)
         }
     }
 
@@ -224,39 +241,46 @@ struct SchematicMapView: View {
         interchange ? min(max(5 * zoom, 4.5), 9) : min(max(3 * zoom, 2.5), 6)
     }
 
-    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, terminal: Bool, placed: inout [CGRect], dots: [CGRect], hubs: [CGRect], width: CGFloat) {
+    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, terminal: Bool, placed: inout [CGRect], dots: [CGRect], hubs: [CGRect], track: [CGPoint], width: CGFloat) {
         let resolved = ctx.resolve(
             Text(text).font(.app(size: emphasized ? 11 : 10, weight: emphasized ? .semibold : .regular))
         )
-        let textSize = resolved.measure(in: CGSize(width: 200, height: 40))
-        // Try right of the dot, left, above, below, then the corners (for a line that runs diagonally); a label must not run off screen.
-        let w = textSize.width + 8, h = textSize.height + 4
-        let centeredX = min(max(point.x - w / 2, 0), max(width - w, 0))
-        let gap = max(5, dotRadius(interchange: emphasized) + 1), corner = gap - 2
-        var candidates = [
-            CGRect(x: point.x + gap, y: point.y - h / 2, width: w, height: h),
-            CGRect(x: point.x - gap - w, y: point.y - h / 2, width: w, height: h),
-            CGRect(x: centeredX, y: point.y - gap - 2 - h, width: w, height: h),
-            CGRect(x: centeredX, y: point.y + gap + 2, width: w, height: h),
-            CGRect(x: point.x + corner, y: point.y - corner - 1 - h, width: w, height: h),
-            CGRect(x: point.x - corner - w, y: point.y + corner + 1, width: w, height: h),
-            CGRect(x: point.x - corner - w, y: point.y - corner - 1 - h, width: w, height: h),
-            CGRect(x: point.x + corner, y: point.y + corner + 1, width: w, height: h),
-        ]
-        // The end of a line is always worth naming, even a little further from its dot.
-        if terminal {
-            for gap in [18.0, 30] {
-                candidates.append(CGRect(x: centeredX, y: point.y - gap - h, width: w, height: h))
-                candidates.append(CGRect(x: centeredX, y: point.y + gap, width: w, height: h))
+        // A long name at the end of a line goes on two lines when one doesn't fit.
+        for maxWidth in terminal ? [200.0, 100] : [200] {
+            let textSize = resolved.measure(in: CGSize(width: maxWidth, height: 40))
+            // Try right of the dot, left, above, below, then the corners (for a line that runs diagonally); a label must not run off screen.
+            let w = textSize.width + 8, h = textSize.height + 4
+            let centeredX = min(max(point.x - w / 2, 0), max(width - w, 0))
+            let gap = max(5, dotRadius(interchange: emphasized) + 1), corner = gap - 2
+            var candidates = [
+                CGRect(x: point.x + gap, y: point.y - h / 2, width: w, height: h),
+                CGRect(x: point.x - gap - w, y: point.y - h / 2, width: w, height: h),
+                CGRect(x: centeredX, y: point.y - gap - 2 - h, width: w, height: h),
+                CGRect(x: centeredX, y: point.y + gap + 2, width: w, height: h),
+                CGRect(x: point.x + corner, y: point.y - corner - 1 - h, width: w, height: h),
+                CGRect(x: point.x - corner - w, y: point.y + corner + 1, width: w, height: h),
+                CGRect(x: point.x - corner - w, y: point.y - corner - 1 - h, width: w, height: h),
+                CGRect(x: point.x + corner, y: point.y + corner + 1, width: w, height: h),
+            ]
+            // The end of a line is always worth naming, even a little further from its dot.
+            if terminal {
+                for gap in [18.0, 30] {
+                    candidates.append(CGRect(x: centeredX, y: point.y - gap - h, width: w, height: h))
+                    candidates.append(CGRect(x: centeredX, y: point.y + gap, width: w, height: h))
+                }
             }
+            func covered(_ c: CGRect) -> Int { dots.count { $0.intersects(c) } }
+            let free = candidates.filter { c in c.minX >= 0 && c.maxX <= width && !(placed + hubs).contains { $0.intersects(c) } }
+            let costs = free.map { (pill: $0, dots: covered($0)) }
+            guard let fewest = costs.map(\.dots).min(), fewest <= (emphasized ? 2 : 0) else { continue }
+            let best = costs.filter { $0.dots == fewest }.map(\.pill)
+            let pill = best.count == 1 ? best[0] : best.map { c in (c, track.count { c.contains($0) }) }.min { $0.1 < $1.1 }!.0
+            placed.append(pill)
+            ctx.fill(Path(roundedRect: pill, cornerRadius: 4),
+                     with: .color(Color(.systemBackground).opacity(0.7)))
+            ctx.draw(resolved, in: pill.insetBy(dx: 4, dy: 2))
+            return
         }
-        func covered(_ c: CGRect) -> Int { dots.count { $0.intersects(c) } }
-        let free = candidates.filter { c in c.minX >= 0 && c.maxX <= width && !(placed + hubs).contains { $0.intersects(c) } }
-        guard let pill = free.min(by: { covered($0) < covered($1) }), covered(pill) <= (emphasized ? 2 : 0) else { return }
-        placed.append(pill)
-        ctx.fill(Path(roundedRect: pill, cornerRadius: 4),
-                 with: .color(Color(.systemBackground).opacity(0.7)))
-        ctx.draw(resolved, at: CGPoint(x: pill.minX + 4, y: pill.midY), anchor: .leading)
     }
 
     // MARK: - Legend

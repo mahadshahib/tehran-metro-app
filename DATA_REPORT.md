@@ -406,3 +406,76 @@ The original 150 stations lacked it. It lies between Golshahr and Shahid Sepahbo
 - **Order on the line:** fa.wikipedia, "خط ۵ متروی تهران" and "ایستگاه متروی شهید فخری‌زاده".
 - **Position:** OpenStreetMap station node 11737927451, which has its own train stop node beside it. Wikidata (Q109548786) has a point about 950 m away.
 - **Amenities:** no source lists them, so all are `null` (no data). The operator says it has one entrance and no ticket gates.
+
+## 15. Addresses corrected (23 December 2026)
+
+25 addresses named the wrong street, junction or side of a park, or were empty. Search by street uses them. The new ones come from
+the station tables in fa.wikipedia's "خط ۱ متروی تهران" to "خط ۷ متروی تهران", slightly completed for Bustan-e Laleh, Shahid Dadman and
+Milad Tower. Addresses that only differ in wording were left alone.
+
+| Station | Old | New |
+|---|---|---|
+| Allameh Jafari | none | خیابان پروانه شمالی، تقاطع بزرگراه علامه جعفری |
+| Chaharbagh | none | بلوار جنت آباد، میدان چهارباغ |
+| Ayatollah Kashani | none | تقاطع بلوارهای آیت‌الله کاشانی و جنت آباد |
+| Shohada-ye Hefdah-e Shahrivar | خیابان ۱۷ شهریور، تقاطع خیابان امیرکبیر | خیابان هفده شهریور، چهارراه قیام |
+| Amirkabir | خیابان امیرکبیر، نرسیده به میدان شهدا | خیابان هفده شهریور، روبه‌روی خروجی تونل امیرکبیر |
+| Bustan-e Laleh | بلوار کشاورز، ضلع شمالی پارک لاله | بلوار کشاورز، ضلع جنوبی بوستان لاله |
+| Karagar | خیابان کارگر شمالی، تقاطع بلوار کشاورز | تقاطع خیابان‌های فاطمی و کارگر |
+| Yadegar-e Imam | بزرگراه یادگار امام، تقاطع خیابان سازمان آب | بلوار مرزداران، تقاطع بزرگراه یادگار امام |
+| Shahid Ashrafi Esfahani | بزرگراه شهید اشرفی اصفهانی، تقاطع بزرگراه حکیم | بزرگراه اشرفی اصفهانی، تقاطع خیابان پیامبر |
+| Shahran | شهران، میدان الغدیر | تقاطع بزرگراه همت و بلوار کوهسار |
+| Shohada-ye Kan | بزرگراه همت، ورودی کن | تقاطع بلوار کوهسار و خیابان نظری |
+| Kouhsar | انتهای بزرگراه آبشناسان، شهران شمالی، بلوار کوهسار | کیلومتر ۲ بلوار کوهسار، روبروی شهرک شرکت نفت |
+| Kiyan Shahr | کیانشهر، میدان امام رضا (ع) | کیان‌شهر، تقاطع خیابان‌های صالحی و عزیزخانی |
+| Chehel Tan-e Doulab | خیابان پیروزی، خیابان دولاب | خیابان آل‌آقا، جنب بوستان آبان |
+| Helal Ahmar | خیابان کارگر جنوبی، میدان رازی (گمرک)، خیابان هلال احمر | خیابان هلال احمر، تقاطع خیابان قدمی |
+| Varzeshgah-e Takhti | بزرگراه بسیج، جنب ورزشگاه تختی | بلوار شهیدان ارتش، جنب ورزشگاه تختی |
+| Milad Tower | بزرگراه شهید حکیم، ورودی برج میلاد | بزرگراه همت (غرب به شرق)، میدان آرش، ضلع شرقی مجموعه برج میلاد |
+| Shahid Rezaei | خیابان خراسان، خیابان شهید رضایی (منصور) | خیابان هفده شهریور، تقاطع خیابان‌ رضایی (منصور) |
+| Roudaki | بزرگراه نواب، تقاطع خیابان رودکی (سلسبیل) | تقاطع بزرگراه نواب صفوی و خیابان امام خمینی |
+| Shahid Sattari | بزرگراه شهید ستاری، تقاطع بزرگراه حکیم | خیابان پیامبر، تقاطع بزرگراه حکیم |
+| Shahr-e Ziba | شهران، بلوار شهرزیبا | شهرزیبا، میدان کانون |
+| Ahang | بزرگراه شهید محلاتی، خیابان آهنگ | بزرگراه محلاتی، تقاطع خیابان شاه‌آبادی |
+| Shahid Dadman | شهرک غرب، بلوار شهید دادمان | شهرک غرب، تقاطع بلوارهای دادمان و پاک‌نژاد |
+| Aghdasiyeh | تقاطع خیابان پاسداران و بزرگراه ارتش، اقدسیه | خیابان موحد دانش، نبش خیابان ندا |
+| Aliabad | جاده قدیم قم- سه راه پالایشگاه - خیابان شهید گلشنی | بلوار دستواره، خیابان ابریشم |
+
+## 16. Line 5's end is shown with "Hashtgerd" (23 December 2026)
+
+Displayed as "Shahid Soleimani (Hashtgerd)" / «شهید قاسم سلیمانی (هشتگرد)»; the key stays `Shahid Sepahbod Qasem Soleimani`. Riders know it as
+Hashtgerd, and it was renamed on 14 Dey 1398: tasnimnews.com/fa/news/1398/10/14/2174746, headline «ایستگاه مترو هشتگرد به نام شهید قاسم سلیمانی
+نام‌گذاری شد» (cited by fa.wikipedia, "ایستگاه متروی شهید قاسم سلیمانی"). The English name
+leaves out "Qasem" so that it fits on the map.
+
+## 17. Other names, for search only (23 December 2026)
+
+`otherNames` holds former and everyday names. Search uses them, and shows one only under a result it found. Former names that now belong to another station were
+left out (Shademan was "Azadi", Mohammadiyeh "Mowlavi", Shahid Haghani "Mirdamad").
+
+| Station | Other names | Source |
+|---|---|---|
+| Teatr-e Shahr | چهارراه ولیعصر | OpenStreetMap alt_name/old_name |
+| Mohammadshahr | ماهدشت, Mahdasht | OpenStreetMap alt_name/old_name |
+| Karaj | فردیس, Fardis | OpenStreetMap alt_name/old_name |
+| Allameh Jafari | پروانه | OpenStreetMap alt_name/old_name |
+| Maryam-e Moghaddas | شهید نجات اللهی, Shahid Nejatollahi | OpenStreetMap alt_name/old_name |
+| Shahid Bokharaei | خزانه | OpenStreetMap alt_name/old_name |
+| Payaneh Jonoub(Jonoub Terminal) | ترمینال جنوب | OpenStreetMap alt_name/old_name |
+| Janbazan | گلبرگ, Golbarg | OpenStreetMap alt_name/old_name |
+| Meydan-e Jahad | فاطمی, Fatemi | OpenStreetMap alt_name/old_name |
+| Ebn-e Sina | شیخ الرئیس | OpenStreetMap alt_name/old_name |
+| Imam Khomeini | توپخانه, Toopkhaneh | fa.wikipedia line tables; station page |
+| Meydan-e Azadi | پایانه غرب, ترمینال غرب | fa.wikipedia line tables |
+| Holy Shrine of Imam Khomeini | مرقد امام خمینی | fa.wikipedia line tables |
+| Meydan-e Mohammadiyeh | میدان اعدام | this file's earlier address |
+| Tajrish | میدان قدس, Tajrish Square | this file's earlier address |
+| Helal Ahmar | گمرک, میدان رازی | this file's earlier address |
+| Roudaki | سلسبیل | this file's earlier address |
+| Bustan-e Laleh | پارک لاله | this file's earlier address |
+| Tehran (Sadeghiyeh) | آریاشهر, Aryashahr | fa.wikipedia: ایستگاه متروی صادقیه |
+| Meydan-e Enghelab-e Eslami | دانشگاه تهران, University of Tehran | fa.wikipedia: ایستگاه متروی میدان انقلاب اسلامی |
+| Panzdah-e Khordad | بازار بزرگ تهران, Grand Bazaar | fa/en.wikipedia: Grand Bazaar, Tehran |
+| Khayyam | بازار بزرگ تهران, Grand Bazaar | fa/en.wikipedia: Grand Bazaar, Tehran |
+| Emam Khomeini Airport | IKA | airport code |
+| Rahahan | Railway Station | translation |

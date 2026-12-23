@@ -11,13 +11,44 @@ final class StationSearchTests: XCTestCase {
         XCTAssertEqual(Self.network.filterableAmenities, [.elevator, .restroom, .prayerRoom, .atm, .coffee, .fastFood, .bicycleParking])
     }
 
+    func testEveryStationHasAnAddress() {
+        XCTAssertEqual(Self.network.stations.values.filter { ($0.addressFA ?? "").isEmpty }.map(\.id), [])
+    }
+
     func testStreetsAndLandmarksFindTheStationBesideThem() {
         func found(_ query: String) -> [StationID] { Self.network.searchAddresses(query).map(\.id) }
         XCTAssertTrue(found("بهشت زهرا").contains("Kahrizak"))
         XCTAssertEqual(found("ستارخان"), ["Modafean-e Salamat"])
         XCTAssertEqual(found("خیابان کریمخان"), ["Maryam-e Moghaddas"])
+        XCTAssertTrue(found("چهارراه قیام").contains("Shohada-ye Hefdah-e Shahrivar"))
+        XCTAssertTrue(found("جنت آباد").contains("Ayatollah Kashani"))
         XCTAssertEqual(found("خیابان"), [])
         XCTAssertFalse(found("شریعتی").contains("Doctor Shariati"), "Name matches are listed already")
+    }
+
+    func testLineFiveEndIsFoundByTheNameRidersUse() {
+        for query in ["هشتگرد", "Hashtgerd", "شهید سلیمانی", "قاسم سلیمانی"] {
+            XCTAssertEqual(ids(query).first, "Shahid Sepahbod Qasem Soleimani", query)
+        }
+    }
+
+    func testOtherNamesFindTheStation() {
+        for (query, id) in ["چهارراه ولیعصر": "Teatr-e Shahr", "توپخانه": "Imam Khomeini", "آریاشهر": "Tehran (Sadeghiyeh)", "گمرک": "Helal Ahmar",
+                            "ترمینال جنوب": "Payaneh Jonoub(Jonoub Terminal)", "سلسبیل": "Roudaki", "پارک لاله": "Bustan-e Laleh",
+                            "Vali Asr Square": "Meydan-e Hazrat Vali Asr", "Sharif University": "Daneshgah-e Sharif", "Laleh Park": "Bustan-e Laleh",
+                            "Tajrish Square": "Tajrish", "آزادی": "Meydan-e Azadi", "مولوی": "Mowlavi", "میرداماد": "Mirdamad"] {
+            XCTAssertEqual(ids(query).first, id, query)
+        }
+        XCTAssertEqual(ids("بازار"), ["Khayyam", "Panzdah-e Khordad"])
+    }
+
+    func testResultFoundByAnotherNameSaysWhichOne() {
+        func other(_ id: StationID, _ query: String) -> String? { Self.network.station(id)?.otherName(matching: query) }
+        XCTAssertEqual(other("Shahid Bokharaei", "خزانه"), "خزانه")
+        XCTAssertEqual(other("Panzdah-e Khordad", "بازار"), "بازار بزرگ تهران")
+        XCTAssertNil(other("Tajrish", "تجریش"))
+        XCTAssertNil(other("Tajrish", "Tajrish"), "Its own name matches too")
+        XCTAssertNil(other("Imam Khomeini", ""))
     }
 
     func testExactAndPrefixStayFirst() {

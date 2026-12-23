@@ -7,8 +7,9 @@ enum StationSearch {
             .filter { !$0.isEmpty }
     }
 
-    /// Riders type the numbers that these date-named stations spell out ("۷ تیر", "15 Khordad").
-    private static let spelledOut = ["7": ["هفت", "haft"], "15": ["پانزده", "panzdah"], "17": ["هفده", "hefdah"]]
+    /// Riders type the numbers that date-named stations spell out ("۷ تیر", "15 Khordad"), and English for the Persian words in names ("Azadi Square").
+    private static let spelledOut = ["7": ["هفت", "haft"], "15": ["پانزده", "panzdah"], "17": ["هفده", "hefdah"],
+                                    "square": ["meydan"], "university": ["daneshgah"], "park": ["bustan", "boostan"]]
     static func spellings(of word: String) -> [String] { [word] + (spelledOut[word] ?? []) }
 
     /// Words in most addresses, which say nothing about which one.
@@ -35,5 +36,15 @@ enum StationSearch {
             }
             return best
         }.min() ?? .max
+    }
+}
+
+extension Station {
+    /// The other name a search found this station by, or nil when its own name matches too and needs no explaining.
+    public func otherName(matching query: String) -> String? {
+        func letters(_ text: String) -> String { StationSearch.words(PersianNormalizer.normalize(text)).joined() }
+        let q = letters(query)
+        guard q.count > 1, !letters(nameEN).contains(q), !letters(nameFA).contains(q) else { return nil }
+        return otherNames?.first { letters($0).contains(q) }
     }
 }

@@ -9,6 +9,8 @@ public struct Station: Identifiable, Hashable, Sendable, Codable {
     public let id: StationID
     public let nameEN: String
     public let nameFA: String
+    /// Former and everyday names riders search by ("توپخانه" for Imam Khomeini). Shown only to explain a search result.
+    public let otherNames: [String]?
     /// Line numbers this station serves (1...7). More than one ⇒ interchange.
     public let lines: [LineID]
     public let coordinate: Coordinate
@@ -25,7 +27,7 @@ public struct Station: Identifiable, Hashable, Sendable, Codable {
     public init(
         id: StationID, nameEN: String, nameFA: String, lines: [LineID],
         coordinate: Coordinate, addressFA: String?, isInService: Bool,
-        neighbors: [StationID], facilities: Facilities
+        neighbors: [StationID], facilities: Facilities, otherNames: [String]? = nil
     ) {
         self.id = id
         self.nameEN = nameEN
@@ -36,6 +38,7 @@ public struct Station: Identifiable, Hashable, Sendable, Codable {
         self.isInService = isInService
         self.neighbors = neighbors
         self.facilities = facilities
+        self.otherNames = otherNames
     }
 
     /// Localized display name for a language.

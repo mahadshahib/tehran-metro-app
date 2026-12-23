@@ -44,6 +44,8 @@ struct StationRow: View {
     @Environment(AppSettings.self) private var settings
     let station: Station
     var showLines: Bool = true
+    /// What the rider typed, so a station found by another name says which one.
+    var query = ""
 
     var body: some View {
         HStack(spacing: DS.Spacing.m) {
@@ -51,6 +53,9 @@ struct StationRow: View {
                 Text(settings.stationName(station))
                     .font(.app(.body, weight: .medium))
                     .foregroundStyle(.primary)
+                if let other = station.otherName(matching: query) {
+                    Text(other).font(.app(.caption)).foregroundStyle(.secondary)
+                }
                 NextStopLabel(station: station)
                 HStack(spacing: DS.Spacing.s) {
                     if station.isInterchange {
