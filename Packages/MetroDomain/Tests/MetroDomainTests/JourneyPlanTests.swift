@@ -69,6 +69,29 @@ final class JourneyPlanTests: XCTestCase {
         session.advance(at: start + 900)
         XCTAssertNil(session.stopoverEnds)
     }
+    func testStopAlertsComeOneStopEarlyAndFollowTheRider() throws {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        var session = try XCTUnwrap(TripSession(plan: try engine.plan(from: "A", to: "E", mode: .fewestTransfers), startedAt: start))
+        XCTAssertEqual(session.stopAlerts.map(\.stop.stationID), ["E"])
+        XCTAssertEqual(session.stopAlerts.map(\.date), [start + 360], "Three stops in, one before E")
+        session.advance(at: start + 200)
+        XCTAssertEqual(session.stopAlerts.map(\.date), [start + 200 + 240], "Counts from the stop the rider confirmed")
+        session.move(toStop: 3, at: start + 500)
+        XCTAssertTrue(session.stopAlerts.isEmpty, "The next stop is already on screen")
+    }
+    func testStopAlertsCoverEveryChangeOnTheRide() throws {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let ids = SyntheticNetwork.make().stations.keys
+        for origin in ids {
+            for destination in ids where destination != origin {
+                guard let plan = try? engine.plan(from: origin, to: destination, mode: .fewestTransfers), let session = TripSession(plan: plan, startedAt: start) else { continue }
+                let stops = session.ride.journeyStops
+                let expected: [Int] = stops.dropFirst(2).filter { $0.transferTo != nil || $0.id == stops.count - 1 }.map(\.id)
+                XCTAssertEqual(session.stopAlerts.map(\.stop.id), expected)
+                for alert in session.stopAlerts { XCTAssertEqual(alert.date, start + stops[alert.stop.id - 1].elapsedSeconds) }
+            }
+        }
+    }
     func testStopoverWithoutALengthHasNoEnd() throws {
         let start = Date(timeIntervalSince1970: 1_000_000)
         var session = try XCTUnwrap(TripSession(plan: try engine.plan(from: "A", to: "E", via: "B", stopoverMinutes: 0, mode: .fewestTransfers), startedAt: start))

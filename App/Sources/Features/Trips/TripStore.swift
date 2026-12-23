@@ -17,6 +17,8 @@ final class TripStore {
     var showTrip: Bool { presenter != nil }
     var showReplacement: Bool { replacementPresenter != nil }
     var voiceEnabled: Bool { didSet { defaults.set(voiceEnabled, forKey: "trips.voice"); if !voiceEnabled { speaker.stopSpeaking(at: .immediate) } } }
+    /// Notify the rider about one stop before they change trains or get off.
+    var stopAlerts: Bool { didSet { defaults.set(stopAlerts, forKey: "trips.stopAlerts"); onChange?(active) } }
     private var replacement: JourneyPlan?
     private let defaults: UserDefaults
     private let speaker = AVSpeechSynthesizer()
@@ -26,6 +28,7 @@ final class TripStore {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         voiceEnabled = defaults.bool(forKey: "trips.voice")
+        stopAlerts = defaults.bool(forKey: "trips.stopAlerts")
         if let data = defaults.data(forKey: key), let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) {
             active = snapshot.active
             history = Array(snapshot.history.sorted { $0.completedAt > $1.completedAt }.prefix(100))
