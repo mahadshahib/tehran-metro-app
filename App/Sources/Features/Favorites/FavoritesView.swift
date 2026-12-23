@@ -42,20 +42,12 @@ struct FavoritesView: View {
                     Text(Loc.noSavedRoutes.string(for: lang)).foregroundStyle(.secondary)
                 }
                 ForEach(savedRoutes) { route in
-                    if let origin = model.station(route.originID), let dest = model.station(route.destinationID) {
+                    if model.station(route.originID) != nil, model.station(route.destinationID) != nil {
                         NavigationLink {
                             JourneyPlannerView(presetOrigin: route.originID, presetDestination: route.destinationID, presetVia: route.viaID, presetStopoverMinutes: route.stopoverMinutes)
                         } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(route.customName ?? "\(settings.stationName(origin))\(lang.arrow)\(settings.stationName(dest))")
-                                    .font(.app(.body, weight: .medium))
-                                if let via = route.viaID.flatMap({ model.station($0) }) {
-                                    Text(ProCopy.text("Via ", "توقف در ", lang) + settings.stationName(via))
-                                        .font(.app(.caption)).foregroundStyle(.secondary)
-                                }
-                                Text(Loc.tabJourney.string(for: lang))
-                                    .font(.app(.caption)).foregroundStyle(.secondary)
-                            }
+                            SavedRouteLabel(origin: route.originID, destination: route.destinationID, via: route.viaID,
+                                            stopoverMinutes: route.stopoverMinutes, customName: route.customName)
                         }
                         .contextMenu {
                             Button(ProCopy.text("Rename journey", "تغییر نام سفر", lang), systemImage: "pencil") {

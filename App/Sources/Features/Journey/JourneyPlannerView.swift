@@ -450,12 +450,7 @@ struct JourneyPlannerView: View {
         } label: {
             HStack(spacing: DS.Spacing.m) {
                 Image(systemName: icon).foregroundStyle(.tint)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(customName ?? "\(settings.stationName(origin))\(lang.arrow)\(settings.stationName(dest))")
-                        .font(.app(.body, weight: .medium)).foregroundStyle(.primary).lineLimit(1)
-                    Text(via.flatMap { model.station($0) }.map { ProCopy.text("Via ", "توقف در ", lang) + settings.stationName($0) } ?? Loc.findRoute.string(for: lang))
-                        .font(.app(.caption)).foregroundStyle(.secondary)
-                }
+                SavedRouteLabel(origin: origin.id, destination: dest.id, via: via, stopoverMinutes: pause, customName: customName)
                 Spacer()
                 Image(systemName: "arrow.forward.circle.fill").foregroundStyle(.tint)
             }
