@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import MetroDomain
 
 struct GuidedTripView: View {
@@ -9,6 +10,7 @@ struct GuidedTripView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmEnd = false
     @State private var showStops = false
+    @State private var alertsDenied = false
     @State private var showMap = false
     private var lang: AppLanguage { settings.language }
     private func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
@@ -91,6 +93,13 @@ struct GuidedTripView: View {
                 }.font(.app(.subheadline)).onChange(of: trips.voiceEnabled) { _, enabled in if enabled { announceCurrent() } }
                 Text(t("Uses system voices available on your device. Prompts play while the trip screen is open.", "از صداهای موجود در دستگاه استفاده می‌کند. راهنما هنگام باز بودن صفحه سفر پخش می‌شود."))
                     .font(.app(.caption)).foregroundStyle(.secondary)
+                Toggle(isOn: Binding { trips.stopAlerts } set: { setStopAlerts($0) }) {
+                    Label(t("Alert me before my stop", "پیش از ایستگاه خبرم کن"), systemImage: "bell.badge.fill")
+                }.font(.app(.subheadline)).accessibilityIdentifier("trip.stopAlerts")
+                Text(alertsDenied ? t("Notifications are off for this app. Turn them on in iPhone Settings.", "اعلان‌های برنامه خاموش است. آن را از تنظیمات آیفون روشن کنید.")
+                     : t("About one stop before you change trains or get off, even with the phone locked. It goes by estimated time, so a delayed train makes it early.",
+                         "حدود یک ایستگاه پیش از تعویض یا پیاده شدن، حتی با گوشی قفل. بر اساس زمان تقریبی است؛ اگر قطار دیر کند، زودتر خبر می‌دهد."))
+                    .font(.app(.caption)).foregroundStyle(alertsDenied ? .warning : .secondary).frame(maxWidth: .infinity, alignment: .leading)
                 DisclosureGroup(t("All stops on this ride", "همه ایستگاه‌های این بخش"), isExpanded: $showStops) {
                     Text(t("Missed a few? Tap the station you are at.", "چند ایستگاه جا افتاد؟ روی ایستگاهی که در آن هستید بزنید."))
                         .font(.app(.caption)).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
@@ -108,7 +117,7 @@ struct GuidedTripView: View {
             }.metroCard()
             Label(t("Manual progress · Saved automatically · Offline", "پیشرفت دستی · ذخیره خودکار · آفلاین"), systemImage: "hand.tap")
                 .font(.app(.caption)).foregroundStyle(.secondary)
-            Text(t("Confirm each stop yourself. You can minimize this screen or close the app and resume later. No background or GPS arrival alerts are sent.", "رسیدن به هر ایستگاه را خودتان تأیید کنید. می‌توانید صفحه را کوچک کنید یا برنامه را ببندید و بعداً ادامه دهید. اعلان رسیدن بر اساس GPS یا در پس‌زمینه ارسال نمی‌شود."))
+            Text(t("Confirm each stop yourself. You can minimize this screen or close the app and resume later. GPS is not used to follow your trip.", "رسیدن به هر ایستگاه را خودتان تأیید کنید. می‌توانید صفحه را کوچک کنید یا برنامه را ببندید و بعداً ادامه دهید. برای دنبال کردن سفر از GPS استفاده نمی‌شود."))
                 .font(.app(.footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
     }
@@ -156,6 +165,14 @@ struct GuidedTripView: View {
                         .multilineTextAlignment(.center).accessibilityIdentifier("trip.nextAction")
                 }
             }
+        }
+    }
+    private func setStopAlerts(_ on: Bool) {
+        guard on else { trips.stopAlerts = false; return }
+        Task {
+            let allowed = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) == true
+            alertsDenied = !allowed
+            trips.stopAlerts = allowed
         }
     }
     private func announceCurrent() {

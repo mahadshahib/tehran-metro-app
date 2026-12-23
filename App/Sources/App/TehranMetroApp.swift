@@ -37,7 +37,7 @@ struct TehranMetroApp: App {
         // Set here, not in a view, so the Lock Screen intent works when iOS launches the app in the background.
         TripStore.shared.onChange = { session in
             TripLiveActivity.sync(session, model: model, settings: settings, isPro: subscription.isPro)
-            StopoverAlert.sync(session, model: model, settings: settings, isPro: subscription.isPro)
+            TripAlerts.sync(session, model: model, settings: settings, isPro: subscription.isPro)
         }
     }
 

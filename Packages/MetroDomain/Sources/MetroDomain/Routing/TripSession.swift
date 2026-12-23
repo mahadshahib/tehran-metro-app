@@ -31,6 +31,16 @@ public struct TripSession: Codable, Hashable, Sendable, Identifiable {
         if isAtRideEnd && !isAtDestination { return max(now, stopoverEnds ?? now).addingTimeInterval(plan.remainingSeconds(rideIndex: rideIndex + 1, stopIndex: 0)) }
         return max(now, (progressAt ?? now).addingTimeInterval(plan.remainingSeconds(rideIndex: rideIndex, stopIndex: stopIndex)))
     }
+    /// The stops left on this ride where the rider changes trains or gets off, each with the estimated time one stop earlier.
+    /// Leaves out the next stop, which the trip screen already announces.
+    public var stopAlerts: [(stop: JourneyStop, date: Date)] {
+        guard let progressAt else { return [] }
+        let stops = ride.journeyStops
+        return stops.indices.dropFirst(stopIndex + 2).filter { stops[$0].transferTo != nil || $0 == stops.count - 1 }.map {
+            let previous = stops[$0 - 1]
+            return (stops[$0], progressAt.addingTimeInterval(previous.elapsedSeconds - stops[stopIndex].elapsedSeconds))
+        }
+    }
     public var remainingStops: Int { max(0, plan.totalStops - completedStops) }
 
     public init?(plan: JourneyPlan, startedAt: Date = .now) {

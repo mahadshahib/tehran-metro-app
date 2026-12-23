@@ -42,7 +42,7 @@ struct RouteResultView: View {
                 Label(Loc.transfersLabel(route.transferCount, language: lang), systemImage: "arrow.triangle.swap")
             }
             .font(.app(.subheadline)).foregroundStyle(.secondary)
-            if startsAfter != nil, let note = RouteFormatter.airportTrainNote(route, model: model, language: lang) {
+            if startsAfter != nil, let note = RouteFormatter.infrequentTrainNote(route, model: model, language: lang) {
                 Label(note, systemImage: "clock.badge.exclamationmark")
                     .font(.app(.footnote)).foregroundStyle(.warning)
             }
