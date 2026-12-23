@@ -29,7 +29,8 @@ public struct StationFilter: Hashable, Sendable {
     public func matches(_ station: Station) -> Bool {
         (!inServiceOnly || station.isInService) && (!interchangesOnly || station.isInterchange)
             && (line.map { station.lines.contains($0) } ?? true)
-            && amenities.allSatisfy { $0.isPresent(in: station.facilities) }
+            // Nobody can use an amenity at a station that has not opened.
+            && (amenities.isEmpty || station.isInService) && amenities.allSatisfy { $0.isPresent(in: station.facilities) }
     }
 }
 

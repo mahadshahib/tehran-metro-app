@@ -32,5 +32,9 @@ final class StationFilterTests: XCTestCase {
                               isInService: true, neighbors: [], facilities: Facilities(restroom: true, elevator: false, atm: true))
         XCTAssertTrue(StationFilter(amenities: [.restroom, .atm]).matches(station))
         XCTAssertFalse(StationFilter(amenities: [.restroom, .elevator]).matches(station))
+        let unopened = Station(id: "test", nameEN: "Test", nameFA: "تست", lines: [1], coordinate: Coordinate(latitude: 35, longitude: 51), addressFA: nil,
+                               isInService: false, neighbors: [], facilities: Facilities(restroom: true))
+        XCTAssertTrue(StationFilter(inServiceOnly: false).matches(unopened))
+        XCTAssertFalse(StationFilter(amenities: [.restroom], inServiceOnly: false).matches(unopened))
     }
 }

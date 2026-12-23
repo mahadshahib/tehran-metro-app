@@ -148,14 +148,20 @@ struct SchematicMapView: View {
 
         // 1) Line tracks.
         for poly in layout.polylines {
-            var path = Path()
-            var started = false
-            for id in poly.points {
-                guard let p = layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
-                if started { path.addLine(to: p) } else { path.move(to: p); started = true }
+            func track(_ ids: ArraySlice<StationID>) -> Path {
+                var path = Path()
+                path.addLines(ids.compactMap { layout.screenPoint($0, in: size, zoom: zoom, pan: pan, padding: padding) })
+                return path
             }
+            func isOpen(_ id: StationID) -> Bool { model.station(id)?.isInService == true }
+            // Trains don't reach stations past the last open one, so that part is only dashed.
+            let first = poly.points.firstIndex(where: isOpen) ?? 0, last = poly.points.lastIndex(where: isOpen) ?? poly.points.count - 1
             let opacity = plan != nil ? 0.15 : (selectedLine == nil || selectedLine == poly.line ? 1.0 : 0.12)
-            ctx.stroke(path, with: .color(Color(lineHex: poly.colorHex).opacity(opacity)),
+            let color = GraphicsContext.Shading.color(Color(lineHex: poly.colorHex).opacity(opacity))
+            for unopened in [poly.points.prefix(first + 1), poly.points.suffix(from: last)] where unopened.count > 1 {
+                ctx.stroke(track(unopened), with: color, style: StrokeStyle(lineWidth: lineWidth / 2, dash: [lineWidth, lineWidth]))
+            }
+            ctx.stroke(track(poly.points[first...last]), with: color,
                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
         }
 
@@ -232,7 +238,7 @@ struct SchematicMapView: View {
             guard showAll || important else { continue }
             guard let p = layout.screenPoint(station.id, in: size, zoom: zoom, pan: pan, padding: padding) else { continue }
             guard CGRect(origin: .zero, size: size).contains(p) else { continue }
-            drawLabel(&ctx, text: settings.stationName(station), at: p,
+            drawLabel(&ctx, text: settings.stationName(station), at: p, dimmed: !station.isInService,
                       emphasized: station.isInterchange, terminal: terminals.contains(station.id), placed: &placed, dots: dots, hubs: hubs, track: track, width: size.width)
         }
     }
@@ -241,9 +247,10 @@ struct SchematicMapView: View {
         interchange ? min(max(5 * zoom, 4.5), 9) : min(max(3 * zoom, 2.5), 6)
     }
 
-    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, emphasized: Bool, terminal: Bool, placed: inout [CGRect], dots: [CGRect], hubs: [CGRect], track: [CGPoint], width: CGFloat) {
+    private func drawLabel(_ ctx: inout GraphicsContext, text: String, at point: CGPoint, dimmed: Bool, emphasized: Bool, terminal: Bool, placed: inout [CGRect], dots: [CGRect], hubs: [CGRect], track: [CGPoint], width: CGFloat) {
         let resolved = ctx.resolve(
             Text(text).font(.app(size: emphasized ? 11 : 10, weight: emphasized ? .semibold : .regular))
+                .foregroundStyle(dimmed ? .secondary : .primary)
         )
         // A long name at the end of a line goes on two lines when one doesn't fit.
         for maxWidth in terminal ? [200.0, 100] : [200] {
