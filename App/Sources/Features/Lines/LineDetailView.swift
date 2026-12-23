@@ -12,6 +12,7 @@ struct LineDetailView: View {
     var body: some View {
         List {
             if let line {
+                let terminals = Set(model.network.openTerminals(of: line))
                 Section {
                     ForEach(Array(line.orderedStations.enumerated()), id: \.element) { index, stationID in
                         if let station = model.station(stationID) {
@@ -21,6 +22,7 @@ struct LineDetailView: View {
                                     color: Color(lineHex: line.colorHex),
                                     isFirst: index == 0,
                                     isLast: index == line.orderedStations.count - 1,
+                                    isTerminal: terminals.contains(stationID),
                                     otherLines: station.lines.filter { $0 != lineID }
                                 )
                             }
@@ -44,6 +46,8 @@ struct LineDetailView: View {
                                             color: Color(lineHex: line.colorHex),
                                             isFirst: index == 0,
                                             isLast: index == branch.count - 1,
+                                            isTerminal: terminals.contains(stationID),
+                                            joinsMainLine: (index == 0 || index == branch.count - 1) && line.orderedStations.contains(stationID),
                                             otherLines: station.lines.filter { $0 != lineID }
                                         )
                                     }
@@ -75,6 +79,9 @@ private struct StationLineRow: View {
     let color: Color
     let isFirst: Bool
     let isLast: Bool
+    let isTerminal: Bool
+    /// The end of a branch that is on the main line: not where trains end.
+    var joinsMainLine = false
     let otherLines: [LineID]
 
     var body: some View {
@@ -95,11 +102,12 @@ private struct StationLineRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(settings.stationName(station))
-                    .font(.app(.body, weight: isFirst || isLast ? .semibold : .regular))
+                    .font(.app(.body, weight: isTerminal ? .semibold : .regular))
                     .strikethrough(!station.isInService)
                     .foregroundStyle(station.isInService ? .primary : .secondary)
-                if isFirst || isLast {
-                    Text(Loc.terminal.string(for: settings.language))
+                if isTerminal || joinsMainLine {
+                    Text(isTerminal ? Loc.terminal.string(for: settings.language)
+                         : ProCopy.text("Joins the main line", "اتصال به مسیر اصلی", settings.language))
                         .font(.app(.caption2)).foregroundStyle(.secondary)
                 }
                 if !station.isInService {

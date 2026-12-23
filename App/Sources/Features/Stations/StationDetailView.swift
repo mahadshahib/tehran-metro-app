@@ -26,7 +26,7 @@ struct StationDetailView: View {
                             Text(address).font(.app(.body))
                         }
                     }
-                    facilitiesSection(station)
+                    if station.isInService { facilitiesSection(station) }
                     actionSection(station)
                 }
                 .navigationTitle(settings.stationName(station))
@@ -88,10 +88,13 @@ struct StationDetailView: View {
                             LineBadge(lineID: lineID)
                             let departures = model.line(lineID).map { model.network.departures(from: station.id, on: $0) } ?? []
                             ForEach(departures, id: \.next) { Text(departureText($0)).font(.app(.caption)).foregroundStyle(.secondary) }
-                            let beside = station.neighbors.compactMap(model.station).filter { $0.lines.contains(lineID) }
+                            let line = model.line(lineID)
+                            let beside = line.map { model.network.nextOpenStations(from: station.id, on: $0) }?.compactMap(model.station) ?? []
+                            let isTerminal = line.map { model.network.openTerminals(of: $0).contains(station.id) } ?? false
                             // A shared name already shows its next stop in the header.
                             if departures.isEmpty, !beside.isEmpty, model.network.nextStopsIfNameShared(station).isEmpty {
-                                Text(ProCopy.text("Next to ", "کنار ", settings.language)
+                                Text((isTerminal ? Loc.terminal.string(for: settings.language) + " · " : "")
+                                    + ProCopy.text("Next to ", "کنار ", settings.language)
                                     + beside.map(settings.stationName).joined(separator: ProCopy.text(" and ", " و ", settings.language)))
                                     .font(.app(.caption)).foregroundStyle(.secondary)
                             }

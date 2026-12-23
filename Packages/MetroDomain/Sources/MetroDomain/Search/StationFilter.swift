@@ -44,7 +44,8 @@ public extension MetroNetwork {
     }
 
     func explore(query: String = "", filter: StationFilter = StationFilter(), near coordinate: Coordinate? = nil) -> [Station] {
-        let candidates = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? sortedStations : search(query, limit: Int.max)
+        let candidates = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? sortedStations
+            : search(query, limit: Int.max) + searchAddresses(query, limit: Int.max)
         let result = candidates.filter { filter.matches($0) }
         guard let coordinate else { return result }
         return result.sorted {

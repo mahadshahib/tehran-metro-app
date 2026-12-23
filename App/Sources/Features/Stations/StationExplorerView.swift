@@ -17,7 +17,10 @@ struct StationExplorerView: View {
         let found = model.network.explore(query: query, filter: filter, near: near)
         return near == nil && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? settings.alphabetical(found) : found
     }
+    /// Stations found by the street or landmark they are at; their rows show the address that matched.
+    private var foundByAddress: Set<StationID> { Set(model.network.searchAddresses(query, limit: .max).map(\.id)) }
     var body: some View {
+        let foundByAddress = foundByAddress
         List {
             Section {
                 if !amenities.isEmpty { amenityChips }
@@ -42,7 +45,10 @@ struct StationExplorerView: View {
                 ForEach(results) { station in
                     NavigationLink { StationDetailView(stationID: station.id) } label: {
                         VStack(alignment: .leading, spacing: 6) {
-                            StationRow(station: station)
+                            StationRow(station: station, query: query)
+                            if foundByAddress.contains(station.id) {
+                                Text(station.addressFA ?? "").font(.app(.caption)).foregroundStyle(.secondary)
+                            }
                             if sortNearby, let coordinate = location.lastCoordinate {
                                 Label(Numerals.distance(meters: station.coordinate.distance(to: coordinate), language: lang), systemImage: "location")
                                     .font(.app(.caption)).foregroundStyle(.secondary)
