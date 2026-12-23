@@ -60,13 +60,17 @@ struct JourneyProTools: View {
         let link = JourneyLink(networkID: model.activeNetworkID, origin: plan.origin, destination: plan.destination, via: plan.via,
                                stopoverMinutes: plan.stopoverMinutes, mode: plan.mode)
         return VStack(alignment: .leading, spacing: 8) {
-            Button {
-                Task { await reminders.schedule(link: link, departure: departure, destination: model.station(plan.destination).map { settings.stationName($0) } ?? plan.destination, language: lang) }
+            Menu {
+                ForEach(DepartureReminders.Repeat.allCases, id: \.self) { repeats in
+                    Button(repeats.title(lang)) {
+                        Task { await reminders.schedule(link: link, departure: departure, destination: model.station(plan.destination).map { settings.stationName($0) } ?? plan.destination, repeats: repeats, language: lang) }
+                    }
+                }
             } label: { Label(t("Remind me when to leave", "زمان حرکت یادآوری کن"), systemImage: "bell.badge") }
                 .disabled(departure.timeIntervalSinceNow < 5 || reminders.busy)
-            if let scheduled = reminders.date(for: link) {
+            if let scheduled = reminders.reminder(for: link) {
                 HStack {
-                    Text(t("Reminder: ", "یادآوری: ") + scheduled.formatted(Date.FormatStyle(locale: lang.swiftUILocale, calendar: lang.calendar).month().day().hour().minute()))
+                    Text(t("Reminder: ", "یادآوری: ") + scheduled.when(lang))
                         .font(.app(.caption)).foregroundStyle(.secondary)
                     Spacer()
                     Button(t("Cancel reminder", "لغو یادآوری")) { reminders.remove(link) }.font(.app(.caption)).accessibilityIdentifier("journey.cancelReminder")
