@@ -93,7 +93,7 @@ struct StationPickerView: View {
             dismiss()
         } label: {
             VStack(alignment: .leading, spacing: 4) {
-                StationRow(station: station)
+                StationRow(station: station, query: searchText)
                 if showsAddress, let address = station.addressFA {
                     Text(address).font(.app(.caption)).foregroundStyle(.secondary)
                 }
