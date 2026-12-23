@@ -199,7 +199,10 @@ struct SchematicMapView: View {
         let ordered = model.network.stations.values.sorted { (rank($0), $0.id) < (rank($1), $1.id) }
         // Dots count as taken space for ordinary names, so they never sit on their line's next stops.
         // Interchange names may cover one or two of them, never another interchange: a dense centre has no free room.
-        let shownStations = selectedLine.flatMap { model.line($0)?.allStations } ?? Array(model.network.stations.keys)
+        let visible = CGRect(origin: .zero, size: size).insetBy(dx: -4, dy: -4)
+        let shownStations = (selectedLine.flatMap { model.line($0)?.allStations } ?? Array(model.network.stations.keys)).filter {
+            layout.screenPoint($0, in: size, zoom: zoom, pan: pan, padding: padding).map(visible.contains) ?? false
+        }
         let dots: [CGRect] = shownStations.compactMap { id in
             layout.screenPoint(id, in: size, zoom: zoom, pan: pan, padding: padding).map { CGRect(x: $0.x - 3, y: $0.y - 3, width: 6, height: 6) }
         }
@@ -212,7 +215,9 @@ struct SchematicMapView: View {
         for poly in layout.polylines where selectedLine == nil || selectedLine == poly.line {
             let points = poly.points.compactMap { layout.screenPoint($0, in: size, zoom: zoom, pan: pan, padding: padding) }
             for (a, b) in zip(points, points.dropFirst()) {
-                let steps = min(max(Int(hypot(b.x - a.x, b.y - a.y) / 8), 1), 40)
+                // Off-screen lines can't be covered, and this runs on every frame of a pan.
+                guard max(a.x, b.x) > 0, min(a.x, b.x) < size.width, max(a.y, b.y) > 0, min(a.y, b.y) < size.height else { continue }
+                let steps = min(max(Int(hypot(b.x - a.x, b.y - a.y) / 14), 1), 40)
                 for i in 0..<steps {
                     let t = CGFloat(i) / CGFloat(steps)
                     track.append(CGPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
@@ -266,8 +271,10 @@ struct SchematicMapView: View {
             }
             func covered(_ c: CGRect) -> Int { dots.count { $0.intersects(c) } }
             let free = candidates.filter { c in c.minX >= 0 && c.maxX <= width && !(placed + hubs).contains { $0.intersects(c) } }
-            let costs = free.map { c in (pill: c, dots: covered(c), track: track.count { c.contains($0) }) }
-            guard let pill = costs.min(by: { ($0.dots, $0.track) < ($1.dots, $1.track) })?.pill, covered(pill) <= (emphasized ? 2 : 0) else { continue }
+            let costs = free.map { (pill: $0, dots: covered($0)) }
+            guard let fewest = costs.map(\.dots).min(), fewest <= (emphasized ? 2 : 0) else { continue }
+            let best = costs.filter { $0.dots == fewest }.map(\.pill)
+            let pill = best.count == 1 ? best[0] : best.map { c in (c, track.count { c.contains($0) }) }.min { $0.1 < $1.1 }!.0
             placed.append(pill)
             ctx.fill(Path(roundedRect: pill, cornerRadius: 4),
                      with: .color(Color(.systemBackground).opacity(0.7)))
