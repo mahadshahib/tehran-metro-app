@@ -26,6 +26,12 @@ final class StationSearchTests: XCTestCase {
         XCTAssertFalse(found("شریعتی").contains("Doctor Shariati"), "Name matches are listed already")
     }
 
+    func testLineFiveEndIsFoundByTheNameRidersUse() {
+        for query in ["هشتگرد", "Hashtgerd", "شهید سلیمانی", "قاسم سلیمانی"] {
+            XCTAssertEqual(ids(query).first, "Shahid Sepahbod Qasem Soleimani", query)
+        }
+    }
+
     func testExactAndPrefixStayFirst() {
         XCTAssertEqual(ids("تجریش"), ["Tajrish"])
         XCTAssertEqual(ids("imam kho").first, "Imam Khomeini")

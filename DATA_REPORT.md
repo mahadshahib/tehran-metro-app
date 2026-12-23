@@ -440,3 +440,10 @@ Milad Tower. Addresses that only differ in wording were left alone.
 | Shahid Dadman | شهرک غرب، بلوار شهید دادمان | شهرک غرب، تقاطع بلوارهای دادمان و پاک‌نژاد |
 | Aghdasiyeh | تقاطع خیابان پاسداران و بزرگراه ارتش، اقدسیه | خیابان موحد دانش، نبش خیابان ندا |
 | Aliabad | جاده قدیم قم- سه راه پالایشگاه - خیابان شهید گلشنی | بلوار دستواره، خیابان ابریشم |
+
+## 16. Line 5's end is shown with "Hashtgerd" (23 December 2026)
+
+Displayed as "Shahid Soleimani (Hashtgerd)" / «شهید قاسم سلیمانی (هشتگرد)»; the key stays `Shahid Sepahbod Qasem Soleimani`. Riders know it as
+Hashtgerd, and it was renamed on 14 Dey 1398: tasnimnews.com/fa/news/1398/10/14/2174746, headline «ایستگاه مترو هشتگرد به نام شهید قاسم سلیمانی
+نام‌گذاری شد» (cited by fa.wikipedia, "ایستگاه متروی شهید قاسم سلیمانی"). The English name
+leaves out "Qasem" so that it fits on the map.

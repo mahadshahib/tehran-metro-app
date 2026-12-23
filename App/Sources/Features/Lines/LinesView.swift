@@ -136,8 +136,8 @@ private struct LineRow: View {
                     ViewThatFits(in: .horizontal) {
                         Text("\(settings.stationName(a)) — \(settings.stationName(b))").lineLimit(1)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(settings.stationName(a)).lineLimit(1)
-                            Text(settings.stationName(b)).lineLimit(1)
+                            Text(settings.stationName(a))
+                            Text(settings.stationName(b))
                         }
                     }
                     .font(.app(.subheadline))
