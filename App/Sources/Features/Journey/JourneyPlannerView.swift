@@ -140,6 +140,7 @@ struct JourneyPlannerView: View {
                         }.metroCard()
                     }
                     ServiceHoursNote(seconds: plan.totalSeconds)
+                    if subscription.isPro, let quicker = vm.quicker { quickerRoute(quicker, than: plan, vm) }
                     if subscription.isPro { StartTripButton(plan: plan) }
                     ForEach(Array(plan.rides.enumerated()), id: \.offset) { index, route in
                         if plan.rides.count > 1 {
@@ -210,6 +211,26 @@ struct JourneyPlannerView: View {
                 if endpoint == .destination, vm.originID == nil, location.isAuthorized { useNearestOrigin(vm) } else { vm.plan() }
             }
         }
+    }
+
+    /// The full comparison sits below the station list, too far down to notice a route that is much quicker.
+    private func quickerRoute(_ quicker: JourneyPlan, than plan: JourneyPlan, _ vm: JourneyViewModel) -> some View {
+        let saved = Numerals.minutes(plan.totalMinutes - quicker.totalMinutes, language: lang)
+        let changes = Loc.transfersLabel(quicker.rides.reduce(0) { $0 + $1.transferCount }, language: lang)
+        return Button { vm.mode = .fastestEstimated } label: {
+            HStack(spacing: DS.Spacing.m) {
+                Image(systemName: "hare.fill")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ProCopy.text("About \(saved) quicker by another route", "یک مسیر دیگر حدود \(saved) کوتاه‌تر است", lang)).font(.app(.subheadline, weight: .semibold))
+                    Text("≈ " + Numerals.minutes(quicker.totalMinutes, language: lang) + " · " + changes).font(.app(.footnote)).foregroundStyle(Color(.label))
+                }
+                Spacer()
+                Image(systemName: "chevron.forward").font(.app(.footnote))
+            }.padding(DS.Spacing.m).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).foregroundStyle(Color.accentColor)
+        .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
+        .accessibilityIdentifier("journey.quicker")
     }
 
     // MARK: - From / To card
