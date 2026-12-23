@@ -32,6 +32,16 @@ final class StationSearchTests: XCTestCase {
         }
     }
 
+    func testOtherNamesFindTheStation() {
+        for (query, id) in ["چهارراه ولیعصر": "Teatr-e Shahr", "توپخانه": "Imam Khomeini", "آریاشهر": "Tehran (Sadeghiyeh)", "گمرک": "Helal Ahmar",
+                            "ترمینال جنوب": "Payaneh Jonoub(Jonoub Terminal)", "سلسبیل": "Roudaki", "پارک لاله": "Bustan-e Laleh",
+                            "Vali Asr Square": "Meydan-e Hazrat Vali Asr", "Sharif University": "Daneshgah-e Sharif", "Laleh Park": "Bustan-e Laleh",
+                            "Tajrish Square": "Tajrish", "آزادی": "Meydan-e Azadi", "مولوی": "Mowlavi", "میرداماد": "Mirdamad"] {
+            XCTAssertEqual(ids(query).first, id, query)
+        }
+        XCTAssertEqual(ids("بازار"), ["Khayyam", "Panzdah-e Khordad"])
+    }
+
     func testExactAndPrefixStayFirst() {
         XCTAssertEqual(ids("تجریش"), ["Tajrish"])
         XCTAssertEqual(ids("imam kho").first, "Imam Khomeini")

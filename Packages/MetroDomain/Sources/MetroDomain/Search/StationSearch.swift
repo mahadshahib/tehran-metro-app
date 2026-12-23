@@ -7,8 +7,9 @@ enum StationSearch {
             .filter { !$0.isEmpty }
     }
 
-    /// Riders type the numbers that these date-named stations spell out ("۷ تیر", "15 Khordad").
-    private static let spelledOut = ["7": ["هفت", "haft"], "15": ["پانزده", "panzdah"], "17": ["هفده", "hefdah"]]
+    /// Riders type the numbers that date-named stations spell out ("۷ تیر", "15 Khordad"), and English for the Persian words in names ("Azadi Square").
+    private static let spelledOut = ["7": ["هفت", "haft"], "15": ["پانزده", "panzdah"], "17": ["هفده", "hefdah"],
+                                    "square": ["meydan"], "university": ["daneshgah"], "park": ["bustan", "boostan"]]
     static func spellings(of word: String) -> [String] { [word] + (spelledOut[word] ?? []) }
 
     /// Words in most addresses, which say nothing about which one.

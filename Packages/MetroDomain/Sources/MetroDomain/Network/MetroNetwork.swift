@@ -14,7 +14,7 @@ public struct MetroNetwork: Sendable {
     /// Convenience: stations sorted by English name.
     public let sortedStations: [Station]
 
-    /// Both names of every station, normalized once: search runs on each keystroke.
+    /// All names of every station, normalized once: search runs on each keystroke.
     private let searchNames: [(station: Station, names: [String], joined: [String])]
 
     private let sharedNames: Set<String>
@@ -27,7 +27,7 @@ public struct MetroNetwork: Sendable {
         self.sortedStations = stations.values.sorted { $0.nameEN < $1.nameEN }
         self.sharedNames = Set(Dictionary(grouping: stations.values, by: \.nameFA).filter { $1.count > 1 }.keys)
         self.searchNames = sortedStations.map { station in
-            let names = [station.nameEN, station.nameFA].map(PersianNormalizer.normalize)
+            let names = ([station.nameEN, station.nameFA] + (station.otherNames ?? [])).map(PersianNormalizer.normalize)
             return (station, names, names.map { StationSearch.words($0).joined() })
         }
     }

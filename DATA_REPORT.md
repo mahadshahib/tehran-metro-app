@@ -447,3 +447,35 @@ Displayed as "Shahid Soleimani (Hashtgerd)" / «شهید قاسم سلیمانی
 Hashtgerd, and it was renamed on 14 Dey 1398: tasnimnews.com/fa/news/1398/10/14/2174746, headline «ایستگاه مترو هشتگرد به نام شهید قاسم سلیمانی
 نام‌گذاری شد» (cited by fa.wikipedia, "ایستگاه متروی شهید قاسم سلیمانی"). The English name
 leaves out "Qasem" so that it fits on the map.
+
+## 17. Other names, for search only (23 December 2026)
+
+`otherNames` holds former and everyday names. Search uses them; no screen shows them. Former names that now belong to another station were
+left out (Shademan was "Azadi", Mohammadiyeh "Mowlavi", Shahid Haghani "Mirdamad").
+
+| Station | Other names | Source |
+|---|---|---|
+| Teatr-e Shahr | چهارراه ولیعصر | OpenStreetMap alt_name/old_name |
+| Mohammadshahr | ماهدشت, Mahdasht | OpenStreetMap alt_name/old_name |
+| Karaj | فردیس, Fardis | OpenStreetMap alt_name/old_name |
+| Allameh Jafari | پروانه | OpenStreetMap alt_name/old_name |
+| Maryam-e Moghaddas | شهید نجات اللهی, Shahid Nejatollahi | OpenStreetMap alt_name/old_name |
+| Shahid Bokharaei | خزانه | OpenStreetMap alt_name/old_name |
+| Payaneh Jonoub(Jonoub Terminal) | ترمینال جنوب | OpenStreetMap alt_name/old_name |
+| Janbazan | گلبرگ, Golbarg | OpenStreetMap alt_name/old_name |
+| Meydan-e Jahad | فاطمی, Fatemi | OpenStreetMap alt_name/old_name |
+| Ebn-e Sina | شیخ الرئیس | OpenStreetMap alt_name/old_name |
+| Imam Khomeini | توپخانه, Toopkhaneh | fa.wikipedia line tables; station page |
+| Meydan-e Azadi | پایانه غرب, ترمینال غرب | fa.wikipedia line tables |
+| Holy Shrine of Imam Khomeini | مرقد امام خمینی | fa.wikipedia line tables |
+| Meydan-e Mohammadiyeh | میدان اعدام | this file's earlier address |
+| Tajrish | میدان قدس, Tajrish Square | this file's earlier address |
+| Helal Ahmar | گمرک, میدان رازی | this file's earlier address |
+| Roudaki | سلسبیل | this file's earlier address |
+| Bustan-e Laleh | پارک لاله | this file's earlier address |
+| Tehran (Sadeghiyeh) | آریاشهر, Aryashahr | fa.wikipedia: ایستگاه متروی صادقیه |
+| Meydan-e Enghelab-e Eslami | دانشگاه تهران, University of Tehran | fa.wikipedia: ایستگاه متروی میدان انقلاب اسلامی |
+| Panzdah-e Khordad | بازار بزرگ تهران, Grand Bazaar | fa/en.wikipedia: Grand Bazaar, Tehran |
+| Khayyam | بازار بزرگ تهران, Grand Bazaar | fa/en.wikipedia: Grand Bazaar, Tehran |
+| Emam Khomeini Airport | IKA | airport code |
+| Rahahan | Railway Station | translation |
