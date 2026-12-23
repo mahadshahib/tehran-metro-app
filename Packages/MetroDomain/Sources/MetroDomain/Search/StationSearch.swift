@@ -1,15 +1,16 @@
 /// The forgiving half of station search. All input is already `PersianNormalizer.normalize`d.
 enum StationSearch {
     /// Letters and digits only, split at spaces and hyphens. An apostrophe joins: "qa'em" is one word.
+    /// "gh" and "q" are the same Persian sound, so "Gholhak" and "Qolhak" compare equal.
     static func words(_ text: String) -> [String] {
         text.split { $0 == " " || $0 == "-" }
-            .map { $0.filter { $0.isLetter || $0.isNumber } }
+            .map { $0.filter { $0.isLetter || $0.isNumber }.replacingOccurrences(of: "gh", with: "q") }
             .filter { !$0.isEmpty }
     }
 
     /// Riders type the numbers that date-named stations spell out ("۷ تیر", "15 Khordad"), and English for the Persian words in names ("Azadi Square").
     private static let spelledOut = ["7": ["هفت", "haft"], "15": ["پانزده", "panzdah"], "17": ["هفده", "hefdah"],
-                                    "square": ["meydan"], "university": ["daneshgah"], "park": ["bustan", "boostan"]]
+                                    "square": ["meydan"], "sq": ["meydan"], "university": ["daneshgah"], "park": ["bustan", "boostan"]]
     static func spellings(of word: String) -> [String] { [word] + (spelledOut[word] ?? []) }
 
     /// Words in most addresses, which say nothing about which one.

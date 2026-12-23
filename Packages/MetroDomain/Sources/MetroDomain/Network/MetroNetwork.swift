@@ -133,9 +133,13 @@ public struct MetroNetwork: Sendable {
             return hasAllWords ? (station, 4) : nil
         }
         if scored.isEmpty, let allowed = StationSearch.allowedTypos(in: joined) {
-            let distances = searchNames.map { ($0.station, $0.names.map { StationSearch.typos(joined, in: $0) }.min() ?? .max) }
-            let best = distances.map(\.1).min() ?? .max
-            if best <= allowed { scored = distances.filter { $0.1 == best } }
+            // Of equally close names, the one with the fewest extra letters comes first: "Emam Khomeini" is that station before its airport.
+            let closest = searchNames.compactMap { entry in
+                zip(entry.names, entry.joined).map { (typos: StationSearch.typos(joined, in: $0), extra: abs($1.count - joined.count)) }
+                    .min { $0 < $1 }.map { (entry.station, $0) }
+            }
+            let best = closest.map(\.1.typos).min() ?? .max
+            if best <= allowed { scored = closest.filter { $0.1.typos == best }.map { ($0.0, $0.1.extra) } }
         }
         return scored
             .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.nameEN < $1.0.nameEN }

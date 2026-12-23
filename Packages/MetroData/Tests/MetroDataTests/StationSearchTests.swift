@@ -85,6 +85,13 @@ final class StationSearchTests: XCTestCase {
         XCTAssertEqual(ids("tajrsh"), ["Tajrish"])
     }
 
+    func testLatinSpellingsOfTheSameNameAgree() {
+        for (typed, id) in [("gholhak", "Qolhak"), ("enqelab", "Meydan-e Enghelab-e Eslami"), ("azadi sq", "Meydan-e Azadi"), ("azadi sq.", "Meydan-e Azadi"),
+                            ("emam khomeini", "Imam Khomeini"), ("imam khomeyni", "Imam Khomeini"), ("ghods", "Shahid Ghodousi"), ("sadeqiyeh", "Tehran (Sadeghiyeh)")] {
+            XCTAssertEqual(ids(typed).first, id, typed)
+        }
+    }
+
     func testNoFuzzyHitsForShortOrMeaninglessText() {
         XCTAssertEqual(ids("qzx"), [])
         XCTAssertEqual(ids("zzzzzz"), [])
