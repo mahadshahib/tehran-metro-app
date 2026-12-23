@@ -8,7 +8,6 @@ struct TripHistoryView: View {
     @Environment(SubscriptionStore.self) private var subscription
     @State private var clear = false
     @State private var replayError = false
-    @Environment(\.tripOwner) private var tripOwner
     private var lang: AppLanguage { settings.language }
     private func t(_ en: String, _ fa: String) -> String { ProCopy.text(en, fa, lang) }
     private func name(_ id: String) -> String { model.station(id).map { settings.stationName($0) } ?? id }
@@ -58,14 +57,7 @@ struct TripHistoryView: View {
                 Text(name(trip.plan.origin) + lang.arrow + name(trip.plan.destination)).font(.app(.title2, weight: .bold))
                 Label(t("Recorded duration: ", "مدت ثبت‌شده: ") + Numerals.minutes(trip.elapsedMinutes, language: lang), systemImage: "clock")
                 ForEach(Array(trip.plan.rides.enumerated()), id: \.offset) { _, route in RouteResultView(route: route) }
-                Button {
-                    if subscription.isPro {
-                    if let updated = try? model.engine.plan(from: trip.plan.origin, to: trip.plan.destination, via: trip.plan.via,
-                                                           stopoverMinutes: trip.plan.stopoverMinutes, mode: trip.plan.mode) {
-                        trips.requestStart(updated, from: tripOwner)
-                    } else { replayError = true }
-                } else { subscription.showPaywall = true }
-                } label: { Label(t("Travel this journey again", "تکرار این سفر"), systemImage: "arrow.clockwise").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+                TravelAgainButtons(plan: trip.plan, failed: $replayError)
                 ShareLink(item: RouteFormatter.shareText(trip.plan, model: model, settings: settings)) {
                     Label(t("Share journey", "اشتراک‌گذاری سفر"), systemImage: "square.and.arrow.up")
                 }
@@ -74,8 +66,40 @@ struct TripHistoryView: View {
                     .font(.app(.caption)).foregroundStyle(.secondary)
             }.padding(20)
         }.background(Color(.systemGroupedBackground)).navigationTitle(t("Journey details", "جزئیات سفر"))
+            .tripPresentation()   // the list behind this page cannot present over it
             .alert(t("This journey is unavailable", "این سفر در دسترس نیست"), isPresented: $replayError) {
                 Button(t("OK", "باشه"), role: .cancel) {}
             } message: { Text(t("A station may no longer be in service. Plan a new journey using the current network.", "ممکن است ایستگاهی از سرویس خارج شده باشد. با شبکه فعلی مسیر جدیدی انتخاب کنید.")) }
+    }
+}
+
+/// Its own view, so the trip opens from the details page it sits on.
+private struct TravelAgainButtons: View {
+    @Environment(TripStore.self) private var trips
+    @Environment(AppModel.self) private var model
+    @Environment(AppSettings.self) private var settings
+    @Environment(SubscriptionStore.self) private var subscription
+    @Environment(\.tripOwner) private var tripOwner
+    let plan: JourneyPlan
+    @Binding var failed: Bool
+
+    var body: some View {
+        let lang = settings.language
+        Button { travel(from: plan.origin, to: plan.destination) } label: {
+            Label(ProCopy.text("Travel this journey again", "تکرار این سفر", lang), systemImage: "arrow.clockwise").frame(maxWidth: .infinity)
+        }.buttonStyle(.borderedProminent)
+        if plan.origin != plan.destination {
+            Button { travel(from: plan.destination, to: plan.origin) } label: {
+                Label(ProCopy.text("Travel back", "سفر برگشت", lang) + " · " + (model.station(plan.origin).map { settings.stationName($0) } ?? plan.origin),
+                      systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity)
+            }.buttonStyle(.bordered).accessibilityIdentifier("trip.travelBack")
+        }
+    }
+    /// Plans on today's network: stations may have opened or closed since the saved trip.
+    private func travel(from origin: StationID, to destination: StationID) {
+        guard subscription.isPro else { subscription.showPaywall = true; return }
+        guard let updated = try? model.engine.plan(from: origin, to: destination, via: plan.via, stopoverMinutes: plan.stopoverMinutes, mode: plan.mode)
+        else { failed = true; return }
+        trips.requestStart(updated, from: tripOwner)
     }
 }

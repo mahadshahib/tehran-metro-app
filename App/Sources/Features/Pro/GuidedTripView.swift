@@ -10,6 +10,7 @@ struct GuidedTripView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var confirmEnd = false
     @State private var showStops = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var alertsDenied = false
     @State private var showMap = false
     private var lang: AppLanguage { settings.language }
@@ -96,6 +97,11 @@ struct GuidedTripView: View {
                 Toggle(isOn: Binding { trips.stopAlerts } set: { setStopAlerts($0) }) {
                     Label(t("Alert me before my stop", "پیش از ایستگاه خبرم کن"), systemImage: "bell.badge.fill")
                 }.font(.app(.subheadline)).accessibilityIdentifier("trip.stopAlerts")
+                    .task(id: scenePhase) {
+                        // Notifications may have been turned off in Settings since the switch was set.
+                        guard scenePhase == .active, trips.stopAlerts else { return }
+                        alertsDenied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+                    }
                 Text(alertsDenied ? t("Notifications are off for this app. Turn them on in iPhone Settings.", "اعلان‌های برنامه خاموش است. آن را از تنظیمات آیفون روشن کنید.")
                      : t("About one stop before you change trains or get off, even with the phone locked. It goes by estimated time, so a delayed train makes it early.",
                          "حدود یک ایستگاه پیش از تعویض یا پیاده شدن، حتی با گوشی قفل. بر اساس زمان تقریبی است؛ اگر قطار دیر کند، زودتر خبر می‌دهد."))
