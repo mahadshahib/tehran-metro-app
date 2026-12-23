@@ -31,6 +31,9 @@ struct JourneyPlannerView: View {
     var presetVia: StationID? = nil
     var presetStopoverMinutes: Int = 15
     var presetMode: RouteMode? = nil
+    /// The Journey tab only: planners inside sheets must not take over a destination chosen on the app icon.
+    var opensDestinations = false
+    @Environment(JourneyNavigation.self) private var navigation
 
     private enum Endpoint: Identifiable { case origin, destination, via; var id: Int { hashValue } }
     private var lang: AppLanguage { settings.language }
@@ -55,6 +58,15 @@ struct JourneyPlannerView: View {
             .tripPresentation()
             .sheet(item: Binding(get: { mapPlan.map(PlanSheet.init) }, set: { mapPlan = $0?.plan })) { item in JourneyMapView(plan: item.plan) }
             .onAppear(perform: ensureViewModel)
+            .onChange(of: navigation.destination, initial: true) { _, station in
+                guard opensDestinations, let station else { return }
+                navigation.destination = nil
+                ensureViewModel()
+                guard model.station(station) != nil, let vm = viewModel else { return }
+                picking = nil; mapPlan = nil
+                vm.clear(); vm.destinationID = station
+                useNearestOrigin(vm)
+            }
             .onChange(of: subscription.isPro) { _, active in
                 if active, let presetVia, viewModel?.viaID == nil {
                     viewModel?.viaID = presetVia; viewModel?.plan()

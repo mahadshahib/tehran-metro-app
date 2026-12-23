@@ -58,6 +58,7 @@ struct TehranMetroApp: App {
                     else { Task { await subscription.handle(url, language: settings.language) } }
                 }
                 .onChange(of: scenePhase) { _, phase in
+                    if phase == .background { HomeScreenActions.update(places, model: model, language: settings.language) }
                     if phase == .active {
                         trips.closeStale()
                         trips.onChange?(trips.active)
