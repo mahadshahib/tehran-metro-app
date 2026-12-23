@@ -5,6 +5,8 @@ import Foundation
 /// Live Activity for a guided trip. Compiled into the app and the widget extension.
 /// Strings arrive already localized because the extension cannot read the app's language setting.
 struct TripActivityAttributes: ActivityAttributes {
+    /// Opens the trip in progress. Used by the Live Activity and the stopover notification.
+    static let tripURL = URL(string: "metro://trip")!
     struct ContentState: Codable, Hashable {
         var current: String
         var next: String?

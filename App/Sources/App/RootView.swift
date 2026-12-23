@@ -18,6 +18,11 @@ struct RootView: View {
             }
             .sheet(isPresented: $subscription.showPaywall, onDismiss: presentIncomingJourney) { ProView() }
             .onChange(of: navigation.request?.id, initial: true) { _, _ in presentIncomingJourney() }
+            .onChange(of: navigation.showTrip, initial: true) { _, _ in presentTrip() }
+            .onChange(of: navigation.destination, initial: true) { _, station in
+                guard station != nil else { return }
+                trips.presenter = nil; showIncomingJourney = false; tab = 0
+            }
             .onChange(of: navigation.retry) { _, _ in presentIncomingJourney() }
             .onChange(of: subscription.isPro) { _, _ in presentIncomingJourney() }
             .fullScreenCover(isPresented: Binding(
@@ -26,6 +31,14 @@ struct RootView: View {
             ), onDismiss: presentIncomingJourney) {
                 OnboardingView { settings.hasCompletedOnboarding = true }
             }
+    }
+
+    /// The planner's banner does the presenting; this makes sure the rider is on that screen, with nothing over it.
+    private func presentTrip() {
+        guard navigation.showTrip else { return }
+        guard !trips.showTrip, let active = trips.active, model.canDisplay(active.plan) else { navigation.showTrip = false; return }
+        showIncomingJourney = false
+        tab = 0
     }
 
     private func presentIncomingJourney() {
@@ -45,7 +58,7 @@ struct RootView: View {
         } else {
             TabView(selection: $tab) {
                 // Ordered by how often a commuter reaches for them.
-                JourneyPlannerView()
+                JourneyPlannerView(opensDestinations: true)
                     .tabItem { Label(Loc.tabJourney.string(for: settings.language), systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill") }.tag(0)
                 NearbyView()
                     .tabItem { Label(Loc.tabNearby.string(for: settings.language), systemImage: "location.fill") }.tag(1)

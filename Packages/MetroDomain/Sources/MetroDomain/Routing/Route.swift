@@ -25,12 +25,16 @@ public struct RouteLeg: Hashable, Sendable, Identifiable, Codable {
     /// Number of stops ridden on this leg (edges between stations).
     public var stopCount: Int { max(0, stations.count - 1) }
 
-    public init(id: Int, line: LineID, colorHex: String, stations: [StationID], towardTerminal: StationID) {
+    /// Extra riding time for each hop, in station order. Nil in trips saved before long gaps were counted.
+    public let extraSeconds: [Double]?
+
+    public init(id: Int, line: LineID, colorHex: String, stations: [StationID], towardTerminal: StationID, extraSeconds: [Double]? = nil) {
         self.id = id
         self.line = line
         self.colorHex = colorHex
         self.stations = stations
         self.towardTerminal = towardTerminal
+        self.extraSeconds = extraSeconds
     }
 }
 

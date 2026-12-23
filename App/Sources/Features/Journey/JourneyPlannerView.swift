@@ -19,6 +19,8 @@ struct JourneyPlannerView: View {
     @State private var viewModel: JourneyViewModel?
     @State private var picking: Endpoint?
     @State private var pendingNearest = false
+    /// Set while switching this journey only, so the rider's usual preference stays as it was.
+    @State private var thisJourneyOnly = false
     @State private var routeSaved = false
     @State private var saveFailed = false
     @State private var mapPlan: JourneyPlan?
@@ -29,6 +31,9 @@ struct JourneyPlannerView: View {
     var presetVia: StationID? = nil
     var presetStopoverMinutes: Int = 15
     var presetMode: RouteMode? = nil
+    /// The Journey tab only: planners inside sheets must not take over a destination chosen on the app icon.
+    var opensDestinations = false
+    @Environment(JourneyNavigation.self) private var navigation
 
     private enum Endpoint: Identifiable { case origin, destination, via; var id: Int { hashValue } }
     private var lang: AppLanguage { settings.language }
@@ -53,6 +58,15 @@ struct JourneyPlannerView: View {
             .tripPresentation()
             .sheet(item: Binding(get: { mapPlan.map(PlanSheet.init) }, set: { mapPlan = $0?.plan })) { item in JourneyMapView(plan: item.plan) }
             .onAppear(perform: ensureViewModel)
+            .onChange(of: navigation.destination, initial: true) { _, station in
+                guard opensDestinations, let station else { return }
+                navigation.destination = nil
+                ensureViewModel()
+                guard model.station(station) != nil, let vm = viewModel else { return }
+                picking = nil; mapPlan = nil
+                vm.clear(); vm.destinationID = station
+                useNearestOrigin(vm)
+            }
             .onChange(of: subscription.isPro) { _, active in
                 if active, let presetVia, viewModel?.viaID == nil {
                     viewModel?.viaID = presetVia; viewModel?.plan()
@@ -103,7 +117,7 @@ struct JourneyPlannerView: View {
         @Bindable var vm = vm
         ScrollView {
             VStack(spacing: DS.Spacing.l) {
-                ResumeTripBanner()
+                ResumeTripBanner(opensFromLink: true)
                 endpointsCard(vm)
                 if vm.itinerary == nil {
                     PlaceShortcuts { station in
@@ -140,6 +154,7 @@ struct JourneyPlannerView: View {
                         }.metroCard()
                     }
                     ServiceHoursNote(seconds: plan.totalSeconds)
+                    if subscription.isPro, let quicker = vm.quicker { quickerRoute(quicker, than: plan, vm) }
                     if subscription.isPro { StartTripButton(plan: plan) }
                     ForEach(Array(plan.rides.enumerated()), id: \.offset) { index, route in
                         if plan.rides.count > 1 {
@@ -179,7 +194,11 @@ struct JourneyPlannerView: View {
                             .font(.app(.footnote)).foregroundStyle(.warning)
                     }
                     ExportJourneyButton(plan: plan).frame(maxWidth: .infinity, alignment: .leading)
-                    JourneyProTools(plan: plan, excludedLines: vm.excludedLines) { mode in vm.mode = mode }
+                    JourneyProTools(plan: plan, excludedLines: vm.excludedLines) { mode in show(mode, vm) }
+                } else if vm.destinationID != nil {
+                    EmptyStateView(systemImage: "tram.fill", message: ProCopy.text("Where are you starting from?", "از کجا راه می‌افتید؟", lang),
+                                   description: ProCopy.text("Choose your starting station, or use the one nearest to you.", "ایستگاه مبدأ را انتخاب کنید یا از نزدیک‌ترین ایستگاه به خودتان شروع کنید.", lang))
+                        .padding(.top, DS.Spacing.xl)
                 } else {
                     quickStart(vm)
                 }
@@ -202,9 +221,36 @@ struct JourneyPlannerView: View {
                 case .destination: vm.destinationID = id
                 case .via: vm.viaID = id
                 }
-                vm.plan()
+                // As with saved places: start from the nearest station when location is already allowed.
+                if endpoint == .destination, vm.originID == nil, location.isAuthorized { useNearestOrigin(vm) } else { vm.plan() }
             }
         }
+    }
+
+    private func show(_ mode: RouteMode, _ vm: JourneyViewModel) {
+        guard mode != vm.mode else { return }
+        thisJourneyOnly = true
+        vm.mode = mode
+    }
+
+    /// The full comparison sits below the station list, too far down to notice a route that is much quicker.
+    private func quickerRoute(_ quicker: JourneyPlan, than plan: JourneyPlan, _ vm: JourneyViewModel) -> some View {
+        let saved = Numerals.minutes(plan.totalMinutes - quicker.totalMinutes, language: lang)
+        let changes = Loc.transfersLabel(quicker.rides.reduce(0) { $0 + $1.transferCount }, language: lang)
+        return Button { show(.fastestEstimated, vm) } label: {
+            HStack(spacing: DS.Spacing.m) {
+                Image(systemName: "hare.fill")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ProCopy.text("About \(saved) quicker by another route", "یک مسیر دیگر حدود \(saved) کوتاه‌تر است", lang)).font(.app(.subheadline, weight: .semibold))
+                    Text("≈ " + Numerals.minutes(quicker.totalMinutes, language: lang) + " · " + changes).font(.app(.footnote)).foregroundStyle(Color(.label))
+                }
+                Spacer()
+                Image(systemName: "chevron.forward").font(.app(.footnote))
+            }.padding(DS.Spacing.m).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).foregroundStyle(Color.accentColor)
+        .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: DS.Radius.l, style: .continuous))
+        .accessibilityIdentifier("journey.quicker")
     }
 
     // MARK: - From / To card
@@ -330,7 +376,7 @@ struct JourneyPlannerView: View {
         .onChange(of: vm.mode) { old, new in
             if new == .fastestEstimated && !subscription.isPro { vm.mode = old; showPro = true; return }
             Haptics.selection()
-            settings.preferredRouteMode = vm.mode
+            if thisJourneyOnly { thisJourneyOnly = false } else { settings.preferredRouteMode = vm.mode }
             vm.plan()
         }
     }

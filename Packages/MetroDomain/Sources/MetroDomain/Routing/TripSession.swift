@@ -16,6 +16,11 @@ public struct TripSession: Codable, Hashable, Sendable, Identifiable {
     public var completedStops: Int { plan.rides.prefix(rideIndex).reduce(0) { $0 + $1.totalStops } + stopIndex }
     /// The next stop on this ride; nil at a stopover or the destination.
     public var nextStop: JourneyStop? { isAtRideEnd ? nil : ride.journeyStops[stopIndex + 1] }
+    /// Three hours after the rider should have arrived: a trip nobody finished, not a slow one.
+    public func isStale(now: Date = .now) -> Bool {
+        let last = progressAt ?? startedAt
+        return now > expectedArrival(now: last).addingTimeInterval(3 * 3600)
+    }
     /// When the planned stopover is over; nil anywhere else, or when no length was set.
     public var stopoverEnds: Date? {
         plan.stopoverMinutes > 0 && isAtRideEnd && !isAtDestination ? progressAt?.addingTimeInterval(Double(plan.stopoverMinutes * 60)) : nil

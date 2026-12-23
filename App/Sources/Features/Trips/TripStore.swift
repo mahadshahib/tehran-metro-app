@@ -59,6 +59,11 @@ final class TripStore {
         if !history.contains(where: { $0.id == session.id }) { history.insert(CompletedTrip(session: session), at: 0) }
         history = Array(history.prefix(100))
     }
+    /// Closes a trip the rider forgot about, so it doesn't ask to be resumed the next day. One that arrived goes to the history.
+    func closeStale(now: Date = .now) {
+        guard let active, active.isStale(now: now) else { return }
+        if active.isAtDestination { finish() } else { discard() }
+    }
     func discard() { active = nil; presenter = nil; persist(); speaker.stopSpeaking(at: .immediate) }
     func deleteHistory(_ ids: Set<UUID>) { history.removeAll { ids.contains($0.id) }; persist() }
     func clearHistory() { history = []; persist() }

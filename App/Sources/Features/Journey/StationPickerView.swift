@@ -30,12 +30,18 @@ struct StationPickerView: View {
                         ForEach(settings.alphabetical(model.network.serviceStations)) { row($0) }
                     }
                 } else {
-                    let results = model.network.search(searchText).filter(\.isInService)
+                    let matches = model.network.search(searchText)
+                    let results = matches.filter(\.isInService), closed = matches.filter { !$0.isInService }
                     let byAddress = model.network.searchAddresses(searchText).filter(\.isInService)
-                    if results.isEmpty && byAddress.isEmpty {
+                    if matches.isEmpty && byAddress.isEmpty {
                         Text(Loc.noResults.string(for: settings.language)).foregroundStyle(.secondary)
                     }
                     ForEach(results) { row($0) }
+                    // Shown but not selectable: leaving them out would look as if the app didn't know them.
+                    ForEach(closed) { StationRow(station: $0, query: searchText) }
+                    if results.isEmpty, let coordinate = closed.first?.coordinate, let open = model.network.nearestStation(to: coordinate) {
+                        Section(header: SectionHeaderLabel(ProCopy.text("Nearest open station", "نزدیک‌ترین ایستگاه باز", settings.language))) { row(open) }
+                    }
                     if !byAddress.isEmpty {
                         Section(header: SectionHeaderLabel(ProCopy.text("By address", "بر اساس نشانی", settings.language))) {
                             ForEach(byAddress) { row($0, showsAddress: true) }
@@ -93,7 +99,7 @@ struct StationPickerView: View {
             dismiss()
         } label: {
             VStack(alignment: .leading, spacing: 4) {
-                StationRow(station: station)
+                StationRow(station: station, query: searchText)
                 if showsAddress, let address = station.addressFA {
                     Text(address).font(.app(.caption)).foregroundStyle(.secondary)
                 }

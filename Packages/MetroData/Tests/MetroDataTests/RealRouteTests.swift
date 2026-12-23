@@ -21,6 +21,21 @@ final class RealRouteTests: XCTestCase {
         XCTAssertNotEqual(route.legs[0].towardTerminal, "Tajrish")
     }
 
+    func testLongGapsTakeLonger() throws {
+        func minutes(_ from: String, _ to: String) throws -> Int {
+            let route = try engine.route(from: from, to: to, mode: .fewestTransfers)
+            XCTAssertEqual(route.journeyStops.last?.elapsedSeconds ?? 0, route.estimate.totalSeconds, accuracy: 0.001)
+            print("ESTIMATE", from, "-", to, route.totalStops, "stops", route.transferCount, "changes", route.estimate.totalMinutes, "min")
+            return route.estimate.totalMinutes
+        }
+        // The operator gives 56 minutes for this ride with all stops.
+        XCTAssertEqual(Double(try minutes("Tehran (Sadeghiyeh)", "Golshahr")), 56, accuracy: 5)
+        XCTAssertGreaterThan(try minutes("Golshahr", "Shahid Sepahbod Qasem Soleimani"), 25)
+        XCTAssertGreaterThan(try minutes("Shahed - BagherShahr", "Emam Khomeini Airport"), 25)
+        XCTAssertGreaterThan(try minutes("Shahed - BagherShahr", "Shahr-e Parand"), 45)
+        _ = try minutes("Tajrish", "Imam Khomeini"); _ = try minutes("Tajrish", "Kahrizak")
+    }
+
     func testTajrishToAzadeganSingleTransfer() throws {
         let route = try engine.route(from: "Tajrish", to: "Azadegan", mode: .fewestStops)
         XCTAssertEqual(route.transferCount, 1)
