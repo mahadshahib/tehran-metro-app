@@ -49,6 +49,21 @@ final class MetroDataLoaderTests: XCTestCase {
         XCTAssertFalse(net.station("Golshahr")!.neighbors.contains("Shahid Sepahbod Qasem Soleimani"))
     }
 
+    func testNextStationsSkipUnopenedOnes() {
+        func next(_ id: StationID, _ line: LineID) -> Set<StationID> { Set(net.nextOpenStations(from: id, on: net.line(line)!)) }
+        XCTAssertEqual(next("Shohada-ye Dowlat Abad", 6), ["Kiyan Shahr"])
+        XCTAssertEqual(next("Emam Khomeini Airport", 1), ["Shahr-e Parand", "Namayeshgah-e Shahr-e Aftab"])
+        XCTAssertEqual(next("Vavan", 1), ["Emam Khomeini Airport", "Namayeshgah-e Shahr-e Aftab"])
+        XCTAssertEqual(next("Bimeh", 4), ["Shahrak-e Ekbatan", "Meydan-e Azadi", "Mehrabad Airport Terminal 1&2"])
+        // Everywhere else it agrees with the station's own neighbors.
+        for line in net.sortedLines {
+            for station in line.allStations.compactMap(net.station) {
+                let beside = station.neighbors.compactMap(net.station).filter { $0.lines.contains(line.id) }
+                if beside.allSatisfy(\.isInService) { XCTAssertEqual(next(station.id, line.id), Set(beside.map(\.id)), "\(station.id) \(line.id)") }
+            }
+        }
+    }
+
     func testInterchangeCount() {
         // 17 stations serve more than one line.
         let interchanges = net.stations.values.filter(\.isInterchange)

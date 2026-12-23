@@ -76,6 +76,17 @@ public struct MetroNetwork: Sendable {
         sharedNames.contains(station.nameFA) ? station.neighbors.compactMap { stations[$0] } : []
     }
 
+    /// The open stations on either side along a line. Trains run past a station that has not opened, so this does too.
+    public func nextOpenStations(from station: StationID, on line: Line) -> [StationID] {
+        var found: [StationID] = []
+        for path in [line.orderedStations] + line.branches {
+            guard let i = path.firstIndex(of: station) else { continue }
+            let sides = [path[..<i].last { stations[$0]?.isInService == true }, path[(i + 1)...].first { stations[$0]?.isInService == true }]
+            for next in sides.compactMap({ $0 }) where !found.contains(next) { found.append(next) }
+        }
+        return found
+    }
+
     /// Where a line's trains end today: a terminal that has not opened gives way to the last open station before it.
     public func openTerminals(of line: Line) -> [StationID] {
         line.terminals.compactMap { terminal in
