@@ -9,7 +9,7 @@ public struct Station: Identifiable, Hashable, Sendable, Codable {
     public let id: StationID
     public let nameEN: String
     public let nameFA: String
-    /// Former and everyday names riders search by ("توپخانه" for Imam Khomeini). Never shown.
+    /// Former and everyday names riders search by ("توپخانه" for Imam Khomeini). Shown only to explain a search result.
     public let otherNames: [String]?
     /// Line numbers this station serves (1...7). More than one ⇒ interchange.
     public let lines: [LineID]

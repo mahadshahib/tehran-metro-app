@@ -38,3 +38,13 @@ enum StationSearch {
         }.min() ?? .max
     }
 }
+
+extension Station {
+    /// The other name a search found this station by, or nil when its own name matches too and needs no explaining.
+    public func otherName(matching query: String) -> String? {
+        func letters(_ text: String) -> String { StationSearch.words(PersianNormalizer.normalize(text)).joined() }
+        let q = letters(query)
+        guard q.count > 1, !letters(nameEN).contains(q), !letters(nameFA).contains(q) else { return nil }
+        return otherNames?.first { letters($0).contains(q) }
+    }
+}

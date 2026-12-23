@@ -450,7 +450,7 @@ leaves out "Qasem" so that it fits on the map.
 
 ## 17. Other names, for search only (23 December 2026)
 
-`otherNames` holds former and everyday names. Search uses them; no screen shows them. Former names that now belong to another station were
+`otherNames` holds former and everyday names. Search uses them, and shows one only under a result it found. Former names that now belong to another station were
 left out (Shademan was "Azadi", Mohammadiyeh "Mowlavi", Shahid Haghani "Mirdamad").
 
 | Station | Other names | Source |

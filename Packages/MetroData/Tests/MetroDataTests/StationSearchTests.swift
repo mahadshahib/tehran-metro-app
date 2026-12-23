@@ -42,6 +42,15 @@ final class StationSearchTests: XCTestCase {
         XCTAssertEqual(ids("بازار"), ["Khayyam", "Panzdah-e Khordad"])
     }
 
+    func testResultFoundByAnotherNameSaysWhichOne() {
+        func other(_ id: StationID, _ query: String) -> String? { Self.network.station(id)?.otherName(matching: query) }
+        XCTAssertEqual(other("Shahid Bokharaei", "خزانه"), "خزانه")
+        XCTAssertEqual(other("Panzdah-e Khordad", "بازار"), "بازار بزرگ تهران")
+        XCTAssertNil(other("Tajrish", "تجریش"))
+        XCTAssertNil(other("Tajrish", "Tajrish"), "Its own name matches too")
+        XCTAssertNil(other("Imam Khomeini", ""))
+    }
+
     func testExactAndPrefixStayFirst() {
         XCTAssertEqual(ids("تجریش"), ["Tajrish"])
         XCTAssertEqual(ids("imam kho").first, "Imam Khomeini")

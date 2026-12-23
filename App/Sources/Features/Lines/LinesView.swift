@@ -44,7 +44,7 @@ struct LinesView: View {
                             }
                             ForEach(results) { station in
                                 NavigationLink { StationDetailView(stationID: station.id) } label: {
-                                    StationRow(station: station)
+                                    StationRow(station: station, query: searchText)
                                 }
                             }
                         }
